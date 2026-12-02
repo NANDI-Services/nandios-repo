@@ -157,3 +157,13 @@ jobs:
           grep -q '^X-KDE-Shortcuts=Ctrl+Shift+Esc' /usr/share/kglobalaccel/nandios-taskmanager.desktop
           grep -q '^Exec=missioncenter' /usr/share/kglobalaccel/nandios-taskmanager.desktop
           echo "OK: factory defaults in place"
+
+      - name: os-release says NandiOS and survives a filesystem upgrade
+        run: |
+          pacman -S --noconfirm nandios-release
+          grep -qx 'ID=nandios' /usr/lib/os-release
+          grep -qx 'ID_LIKE=arch' /usr/lib/os-release
+          pacman -S --noconfirm filesystem          # rewrites usr/lib/os-release
+          grep -qx 'ID_LIKE=arch' /usr/lib/os-release
+          grep '^PRETTY_NAME' /etc/os-release
+          echo "OK: NandiOS identity kept after filesystem reinstall"

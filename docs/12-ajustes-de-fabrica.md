@@ -87,6 +87,22 @@ mecanismo que usan Konsole (Ctrl+Alt+T) y Spectacle (Win+Shift+S).
 - ⚠️ No se puede probar en CI porque requiere una sesión de Plasma. Queda en la
   lista de pruebas de la ISO en máquina virtual.
 
+## Identidad del sistema (`nandios-release`)
+
+Paquete aparte de `nandios-defaults`. `/usr/lib/os-release` dice
+`ID=nandios` e `ID_LIKE=arch`:
+
+- **`ID_LIKE=arch`** hace que el software que reconoce Arch (UniGetUI,
+  instaladores, scripts) trate a NandiOS como Arch. Sin esto, UniGetUI no
+  ofrece Pacman.
+- El archivo pertenece al paquete `filesystem` de Arch, que lo reescribe en
+  cada actualización. Un hook de pacman
+  (`/usr/share/libalpm/hooks/nandios-os-release.hook`) vuelve a aplicar la
+  versión NandiOS en el mismo momento.
+- `LOGO=archlinux-logo` queda provisorio hasta que esté el logo del toro.
+- `verify` lo prueba: instala `nandios-release`, reinstala `filesystem` y
+  comprueba que la identidad se mantiene.
+
 ## Servicios y presets
 
 Los servicios se habilitan con un **preset de systemd**

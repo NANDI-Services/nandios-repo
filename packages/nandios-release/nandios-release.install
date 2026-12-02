@@ -1,0 +1,11 @@
+_apply() {
+  install -m644 usr/lib/nandios/os-release usr/lib/os-release
+}
+
+post_install() { _apply; }
+post_upgrade() { _apply; }
+
+# Give the system back Arch's identity when the package is removed.
+post_remove() {
+  echo "NandiOS identity removed: reinstall 'filesystem' to restore Arch's os-release (pacman -S filesystem)."
+}

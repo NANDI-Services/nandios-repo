@@ -16,9 +16,10 @@
 version: 1
 
 preinstalado:
-  - grupo: Confianza del repo NandiOS
+  - grupo: Identidad y confianza de NandiOS
     paquetes:
       - { nombre: nandios-keyring, origen: nandios }
+      - { nombre: nandios-release, origen: nandios, nota: "os-release: ID=nandios, ID_LIKE=arch (lo necesita UniGetUI)" }
   - grupo: Ajustes de fábrica NandiOS
     nota: >
       Sonido en notebooks (SOF), zram, limpieza de caché de pacman, perfiles de

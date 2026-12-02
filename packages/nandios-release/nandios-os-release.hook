@@ -1,0 +1,13 @@
+# NandiOS: /usr/lib/os-release belongs to Arch's filesystem package. Every time
+# pacman installs or upgrades it, put NandiOS' identity back (ID_LIKE=arch
+# keeps Arch-aware software working: UniGetUI, installers, scripts).
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/os-release
+
+[Action]
+Description = Applying NandiOS identity (os-release)...
+When = PostTransaction
+Exec = /usr/bin/install -m644 /usr/lib/nandios/os-release /usr/lib/os-release

@@ -1,0 +1,23 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# System identity: /usr/lib/os-release says NandiOS, ID_LIKE=arch.
+# The file belongs to Arch's filesystem package, so a pacman hook re-applies
+# it after every filesystem install/upgrade. See docs/12-ajustes-de-fabrica.md.
+pkgname=nandios-release
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS release identity (os-release)"
+arch=('any')
+url="https://github.com/Rettercorp/nandios-repo"
+license=('MIT')
+depends=('filesystem')
+install=nandios-release.install
+source=("os-release"
+        "nandios-os-release.hook")
+sha256sums=('2ff09fd122c9567a8ab1f9f0a99c7e9411da564f709318229ae908a4b443d267'
+            'd3c6a114c54b1361a733f154dccd58dd6ba4aba782da25c86e447b408779c421')
+
+package() {
+  install -Dm644 os-release "$pkgdir/usr/lib/nandios/os-release"
+  install -Dm644 nandios-os-release.hook "$pkgdir/usr/share/libalpm/hooks/nandios-os-release.hook"
+}
