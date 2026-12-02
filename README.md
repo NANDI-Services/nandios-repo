@@ -1,79 +1,73 @@
-# NandiOS package repository
+# NandiOS · Repositorio de paquetes
 
-Precompiled packages (`.pkg.tar.zst`) for NandiOS, an Arch-based distribution.
-Users never compile anything: GitHub Actions builds every package here and
-publishes a signed pacman repository.
+Repositorio pacman propio de **NandiOS**, una distribución basada en Arch Linux
+pensada para reemplazar a Windows en el escritorio del usuario común.
+
+Acá viven los `PKGBUILD` de las aplicaciones que no están en los repositorios
+oficiales de Arch. GitHub Actions los compila, los **firma** y los publica ya
+listos (`.pkg.tar.zst`) en Cloudflare R2. La PC del usuario **nunca compila
+nada**: solo descarga e instala, igual que con los paquetes oficiales.
 
 ```
-packages/<name>/PKGBUILD  ──push──▶  GitHub Actions (archlinux container)
-                                       makepkg + repo-add (signed)
-                                              │ rclone
-                                              ▼
-                                   Cloudflare R2  bucket "nandios-repo"
-                                              │ custom domain
-                                              ▼
-                              https://repo.rettercorp.com/x86_64/
+packages/<app>/PKGBUILD ──push──▶ GitHub Actions (contenedor Arch Linux)
+                                   makepkg ▸ firma GPG ▸ repo-add
+                                          │ rclone (S3)
+                                          ▼
+                                 Cloudflare R2 · bucket "nandios-repo"
+                                          │ dominio propio
+                                          ▼
+                           https://repo.rettercorp.com/x86_64/
+                                          │
+                                          ▼
+                                 pacman en cada PC NandiOS
 ```
 
-## Use the repository
+**Estado:** ✅ pipeline funcionando de punta a punta. Cada publicación la
+verifica automáticamente un Arch limpio que instala el paquete de prueba
+`nandios-hello` desde el repo público.
+
+## Uso rápido
 
 ```bash
-# 1. Trust the NandiOS signing key
 curl -fsSLO https://repo.rettercorp.com/nandios.asc
 sudo pacman-key --add nandios.asc
 sudo pacman-key --lsign-key B62712DF251946895F7A5617504E424481698866
+```
 
-# 2. Add to /etc/pacman.conf (after [extra])
+Agregar al final de `/etc/pacman.conf`:
+
+```ini
 [nandios]
 SigLevel = Required
 Server = https://repo.rettercorp.com/$arch
-
-# 3. Check
-sudo pacman -Sy
-pacman -Sl nandios          # lists the packages in the repo
-sudo pacman -S nandios-hello && nandios-hello
 ```
 
-## Add a package
+```bash
+sudo pacman -Sy && pacman -Sl nandios
+```
 
-1. Create `packages/<name>/PKGBUILD` (plus any local source files).
-2. Push to `main`. The workflow builds only packages whose exact
-   `name-version-release` file is not published yet, adds them to the DB,
-   signs everything and uploads it.
-3. **To ship an update, bump `pkgver` or `pkgrel`.** A published file is never
-   overwritten (clients cache it by name).
-4. Delete the folder to remove the package from the repo; its files are pruned
-   from R2 on the next run.
+## Documentación
 
-Pull requests build everything but publish nothing (the packages are kept as a
-workflow artifact for 7 days).
-
-## Layout
-
-| Path | Purpose |
+| Documento | Para qué sirve |
 |---|---|
-| `packages/` | One folder per package, each with a `PKGBUILD` |
-| `scripts/build-repo.sh` | Build, `repo-add`, upload, prune (runs in CI) |
-| `.github/workflows/build.yml` | `build` job + `verify` job (installs from the live repo) |
-| `keys/nandios.asc` | Public signing key, also served at `/nandios.asc` |
+| [Arquitectura](docs/01-arquitectura.md) | Cómo encajan las piezas y por qué se eligió cada una |
+| [Infraestructura Cloudflare R2](docs/02-cloudflare-r2.md) | Bucket, dominio, token: qué hay creado y cómo rehacerlo |
+| [GitHub y Secrets](docs/03-github.md) | Estructura del repo, Secrets, permisos |
+| [Pipeline de CI](docs/04-pipeline-ci.md) | Qué hace el workflow paso a paso |
+| [Agregar o actualizar paquetes](docs/05-paquetes.md) | La guía del día a día para mantenedores |
+| [Usar el repositorio](docs/06-usar-el-repo.md) | Configuración de pacman y verificación |
+| [Seguridad y claves](docs/07-seguridad.md) | Clave GPG, tokens, rotación, backups |
+| [Solución de problemas](docs/08-troubleshooting.md) | Errores conocidos y cómo resolverlos |
+| [Hoja de ruta](docs/09-roadmap.md) | Próximas etapas de NandiOS |
 
-## Infrastructure
+## Estructura
 
-**Cloudflare R2**
-- Bucket: `nandios-repo` (no public `r2.dev` URL)
-- Custom domain: `repo.rettercorp.com` → serves the bucket publicly
-- CI token: account API token limited to *Workers R2 Storage Bucket Item
-  Read + Write* on bucket `nandios-repo` only. Its S3 credentials are
-  `Access Key ID = token id`, `Secret = sha256(token value)`.
-
-**GitHub Actions secrets**
-
-| Secret | Value |
-|---|---|
-| `R2_ACCOUNT_ID` | Cloudflare account ID |
-| `R2_ACCESS_KEY_ID` | S3 access key of the bucket-scoped R2 token |
-| `R2_SECRET_ACCESS_KEY` | S3 secret of that token |
-| `GPG_PRIVATE_KEY` | Armored private key `B627…8866` (no passphrase) |
-
-The DB files are uploaded with `Cache-Control: no-cache`; package files are
-immutable and cached for a year.
+```
+.
+├── .github/workflows/build.yml   # CI: build + verify
+├── packages/                     # un directorio por paquete
+│   └── nandios-hello/            # paquete de prueba del pipeline
+├── scripts/build-repo.sh         # compila, firma, arma la DB, sube a R2
+├── keys/nandios.asc              # clave pública de firma
+└── docs/                         # documentación
+```
