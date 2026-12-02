@@ -11,7 +11,7 @@ pkgdesc="NandiOS look: wallpaper, global theme, start button logo, gold accent a
 arch=('any')
 url="https://github.com/Rettercorp/nandios-repo"
 license=('MIT' 'LicenseRef-NANDI-brand' 'OFL-1.1')
-makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'binutils')   # freetype2: grub-mkfont
+makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'python')   # freetype2: grub-mkfont
 optdepends=('plasma-desktop: Plasma desktop and the Breeze SDDM theme'
             'sddm: login screen'
             'grub: boot menu theme')
@@ -75,8 +75,23 @@ build() {
   done
   grub-mkfont -n "JetBrains Mono SemiBold" -s 20 -o jbm-semibold-20.pf2 "$ttf/JetBrainsMono-SemiBold.ttf" 2>/dev/null
 
+  # Read each font's NAME chunk (PF2: 4-byte tag, 4-byte big-endian length, data).
   local names wanted
-  names=$(cat ./*.pf2 | strings | grep '^JetBrains Mono')
+  names=$(python3 - ./*.pf2 <<'PY'
+import struct, sys
+for path in sys.argv[1:]:
+    data = open(path, "rb").read()
+    pos = 0
+    while pos + 8 <= len(data):
+        tag, size = data[pos:pos + 4], struct.unpack(">I", data[pos + 4:pos + 8])[0]
+        if tag == b"NAME":
+            print(data[pos + 8:pos + 8 + size].rstrip(b"\x00").decode())
+            break
+        if tag == b"DATA":
+            break
+        pos += 8 + size
+PY
+)
   echo "GRUB fonts generated:"; sed 's/^/  /' <<<"$names"
   while read -r wanted; do
     [ -z "$wanted" ] && continue
