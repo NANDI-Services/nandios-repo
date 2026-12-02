@@ -5,7 +5,8 @@ desktop-image: "background.png"
 desktop-image-scale-method: "crop"
 desktop-color: "#152331"
 terminal-font: "JetBrains Mono Regular 16"
-terminal-box: ""
+# Boot messages ("Loading Linux...") in a Navy Lifted box, not GRUB's black one.
+terminal-box: "terminal_box_*.png"
 
 + boot_menu {
     left = 32%

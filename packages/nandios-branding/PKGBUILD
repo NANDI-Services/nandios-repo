@@ -5,7 +5,7 @@
 # the nandios-logo icon and the GRUB theme. System defaults only: users' own
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc="NandiOS look: wallpaper, global theme, start button logo, gold accent and GRUB theme"
 arch=('any')
@@ -23,6 +23,15 @@ source=("LICENSE"
         "select_e.png"
         "select_w.png"
         "theme.txt"
+        "terminal_box_c.png"
+        "terminal_box_n.png"
+        "terminal_box_s.png"
+        "terminal_box_e.png"
+        "terminal_box_w.png"
+        "terminal_box_ne.png"
+        "terminal_box_nw.png"
+        "terminal_box_se.png"
+        "terminal_box_sw.png"
         "nandios-logo-128.png"
         "nandios-logo-16.png"
         "nandios-logo-22.png"
@@ -47,7 +56,16 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
             '26f42fe5503fbd1514947741162e91846340d2ff283997fdf900a1a4d166f238'
             '26f42fe5503fbd1514947741162e91846340d2ff283997fdf900a1a4d166f238'
             '6eeb8e99dbd1f83929124e765fdbf67bafcd02ece365d7c62de6a612305fb9ff'
-            '8b6fc944a5717f5f2abae09436df576506556cd34d7caa82442b1a0f5c5c1e5b'
+            '9d91fc7c888b15cb087e3b7e0bc643deac4c743119e8cd57097fdf49720673fd'
+            '01dbc806c5d033568ea905b999a430bfce7b88d0d62b9bc47109fe990164851f'
+            '079c1460901794785355aa5bf09f8019d9dbfb40e2d6ceb6b4c5d740c77152df'
+            '079c1460901794785355aa5bf09f8019d9dbfb40e2d6ceb6b4c5d740c77152df'
+            '2209d3e26b8df1cfaee70a831cb4c5347648475c31a369867f974384fbce0981'
+            '2209d3e26b8df1cfaee70a831cb4c5347648475c31a369867f974384fbce0981'
+            '33ec6f73d78420b0be93eadc158e82daa8b15c37ac262fc5e1a2756c05fa55a3'
+            '33ec6f73d78420b0be93eadc158e82daa8b15c37ac262fc5e1a2756c05fa55a3'
+            '33ec6f73d78420b0be93eadc158e82daa8b15c37ac262fc5e1a2756c05fa55a3'
+            '33ec6f73d78420b0be93eadc158e82daa8b15c37ac262fc5e1a2756c05fa55a3'
             '63a0a89d5426c231faf2fd0f612c30f07fb575e5537b82ef09f6432407a03193'
             '5d1d9e4f1eb4492efefc1ebe910d130502ca4a588cce3000c3879af553f36cef'
             '1c058b2843271985ecd606d652e0fdbe0a3057a72824765878d1c4a3813c0108'
@@ -131,7 +149,7 @@ package() {
 
   # GRUB theme (enabled by the installer: GRUB_THEME in /etc/default/grub)
   install -Dm644 -t "$pkgdir/usr/share/grub/themes/nandios" \
-    theme.txt background.png select_w.png select_c.png select_e.png ./*.pf2
+    theme.txt background.png select_w.png select_c.png select_e.png terminal_box_*.png ./*.pf2
 
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
