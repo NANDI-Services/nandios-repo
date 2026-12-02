@@ -37,9 +37,21 @@ saltea. Subí `pkgrel` ([reglas](05-paquetes.md#reglas-de-oro)).
 
 ### `makepkg: error: target not found: <dep>`
 
-La dependencia no está en los repos oficiales (puede ser del AUR o de otro
-paquete de `nandios`). Hoy no se resuelve: hay que empaquetarla y agregar el
-repo `nandios` al contenedor de build (ver [roadmap](09-roadmap.md)).
+La dependencia no está ni en los repos oficiales ni en `[nandios]`. Casi
+siempre es un paquete del AUR: empaquetalo en `packages/` y el pipeline lo
+compila antes. Si es un paquete propio que falló en la misma corrida, arreglá
+ese primero.
+
+### `ERROR: dependency cycle between packages`
+
+Dos o más paquetes propios dependen entre sí (`tsort` muestra cuáles). Hay
+que cortar el ciclo: normalmente una de las dependencias es opcional
+(`optdepends`).
+
+### `ERROR: keys/nandios.asc and packages/nandios-keyring/nandios.asc differ`
+
+Se cambió la clave en un lugar y no en el otro. Tienen que ser idénticas
+(ver rotación en [seguridad](07-seguridad.md)).
 
 ### Aviso `Node.js 20 is deprecated`
 

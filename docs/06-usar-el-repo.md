@@ -13,8 +13,9 @@ sudo pacman-key --lsign-key B62712DF251946895F7A5617504E424481698866
 Comprobá que la huella que imprime coincida **exactamente** con
 `B627 12DF 2519 4689 5F7A  5617 504E 4244 8169 8866`.
 
-> En NandiOS final esto no va a hacer falta: la clave va a venir en el paquete
-> `nandios-keyring` preinstalado (ver [roadmap](09-roadmap.md)).
+> En NandiOS esto no hace falta: la ISO trae preinstalado `nandios-keyring`,
+> que carga y mantiene la clave solo. El paso manual es para una PC con Arch
+> común que quiera usar el repo.
 
 ### 2. Agregar el repo a `/etc/pacman.conf`
 
@@ -44,10 +45,21 @@ nandios-hello                  # imprime el toro
 Resultado esperado de `pacman -Sl nandios`:
 
 ```
-nandios nandios-hello 0.1.0-1
+nandios nandios-hello 0.1.0-2
+nandios nandios-keyring 20261202-1
 ```
 
 Para desinstalar el paquete de prueba: `sudo pacman -Rns nandios-hello`.
+
+### 4. Dejar la confianza en manos del keyring
+
+```bash
+sudo pacman -S nandios-keyring
+```
+
+Instala la clave en `/usr/share/pacman/keyrings/` y ejecuta
+`pacman-key --populate nandios`. A partir de ahí, si la clave rota o se suma
+una, llega como una actualización más (`pacman -Syu`).
 
 ## Probar sin una PC con Arch (Docker)
 

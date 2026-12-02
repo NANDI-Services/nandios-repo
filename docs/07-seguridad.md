@@ -20,15 +20,16 @@ DB que no esté firmado con la clave privada.
 | Huella | `B62712DF251946895F7A5617504E424481698866` |
 | Vencimiento | ninguno |
 | Pública | `keys/nandios.asc` y `https://repo.rettercorp.com/nandios.asc` |
-| Privada | Secret `GPG_PRIVATE_KEY` + backup offline (ver abajo) |
+| Distribución | Paquete `nandios-keyring` (`/usr/share/pacman/keyrings/nandios{.gpg,-trusted,-revoked}`) |
+| Privada | Secret `GPG_PRIVATE_KEY` + backup en el NAS de casa (ver abajo) |
 | Revocación | certificado generado al crear la clave (en el backup) |
 
 ### Backup (obligatorio)
 
-La privada y el certificado de revocación se generaron en la máquina del
-mantenedor, **fuera del repositorio** (`F:\NandiOS\secrets\`). Guardalos en al
-menos dos lugares offline (por ejemplo un gestor de contraseñas y un pendrive
-cifrado) y después borrá la copia en texto plano del disco de trabajo.
+La privada, el keyring GPG y el certificado de revocación se generaron en la
+máquina del mantenedor, **fuera del repositorio**, y tienen copia en el NAS de
+casa (dataset `Backups_NandiOS`, solo accesible por el administrador).
+Restaurar: `gpg --import nandios-signing-PRIVATE.asc`.
 
 Si se pierde la privada no se pueden firmar más paquetes: habría que rotar la
 clave y que todas las PCs confíen en la nueva.
@@ -36,10 +37,14 @@ clave y que todas las PCs confíen en la nueva.
 ### Rotación de la clave
 
 1. Generar la nueva (`gpg --quick-gen-key "..." ed25519 sign 0`).
-2. Publicar un `nandios-keyring` que incluya **ambas** claves, firmado con la vieja.
+2. En `packages/nandios-keyring/`: agregar la clave nueva a `nandios.asc`
+   (las dos claves en el mismo archivo), su huella a `nandios-trusted` y
+   `pkgver` = fecha. Copiar ese `nandios.asc` a `keys/`. Publicar (todavía
+   firma la vieja).
 3. Esperar a que las PCs actualicen.
-4. Cambiar `GPG_PRIVATE_KEY` y `keys/nandios.asc` por la nueva.
-5. Sacar la vieja del keyring y, si estuvo comprometida, publicar su revocación.
+4. Cambiar `GPG_PRIVATE_KEY` por la nueva.
+5. Nueva versión de `nandios-keyring` sin la vieja. Si estuvo comprometida,
+   su huella va a `nandios-revoked`.
 
 ## Token de R2
 

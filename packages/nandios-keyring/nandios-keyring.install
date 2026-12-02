@@ -1,0 +1,12 @@
+# Load the NandiOS keys into pacman's keyring (same approach as archlinux-keyring).
+# Skipped when the pacman keyring is not initialized yet (e.g. inside pacstrap);
+# pacman-key --populate run later picks up every keyring in /usr/share/pacman/keyrings.
+post_upgrade() {
+  if usr/bin/pacman-key -l >/dev/null 2>&1; then
+    usr/bin/pacman-key --populate nandios
+  fi
+}
+
+post_install() {
+  post_upgrade
+}

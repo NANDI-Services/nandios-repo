@@ -1,11 +1,12 @@
 # Maintainer: NandiOS <repo@rettercorp.com>
 pkgname=nandios-hello
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="NandiOS test package: verifies the package repository pipeline"
 arch=('any')
 url="https://github.com/Rettercorp/nandios-repo"
 license=('MIT')
+depends=('nandios-keyring')   # exercises dependencies between [nandios] packages
 source=("nandios-hello.sh")
 sha256sums=('11c7e67d5572ab07f3d39b28cae4906b86876979870f16ad52dfb9b760a872d0')
 

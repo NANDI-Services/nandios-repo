@@ -11,9 +11,11 @@
    `updpkgsums` o `makepkg -g`.
 4. **Fuentes versionadas.** URLs que incluyan `$pkgver`, no `latest`. Si no,
    el build no es reproducible.
-5. **Dependencias de los repos oficiales.** `makepkg --syncdeps` las instala
-   desde `core`/`extra`. Todavía no se resuelven dependencias entre paquetes
-   de `nandios` (ver [roadmap](09-roadmap.md)).
+5. **Dependencias.** `makepkg --syncdeps` las instala desde `core`/`extra` y
+   desde `[nandios]`. Un paquete puede depender de otro paquete propio: el
+   pipeline los compila en el orden correcto, aunque los dos cambien en el
+   mismo push. Lo que **no** se resuelve es el AUR: cada dependencia del AUR
+   se empaqueta acá como un paquete más.
 6. **Licencia de redistribución.** Publicar un binario es redistribuirlo. Antes
    de agregar software propietario, confirmá que su licencia lo permite (ver
    abajo).
@@ -67,6 +69,21 @@ El pipeline publica la versión nueva y borra de R2 la anterior.
 Borrá la carpeta y hacé push. El paquete sale de la DB y sus archivos se
 borran de R2. Las PCs que ya lo tienen instalado lo conservan (pacman no
 desinstala paquetes que desaparecen del repo).
+
+## Dependencias entre paquetes propios
+
+```bash
+# packages/nandios-hello/PKGBUILD
+depends=('nandios-keyring')
+```
+
+El pipeline arma el grafo con `depends`, `makedepends` y `checkdepends` y
+compila primero `nandios-keyring`. Si hay un ciclo (A depende de B y B de A),
+el build se corta con un error claro.
+
+Si cambia una dependencia, los paquetes que dependen de ella **no** se
+recompilan solos (igual que en Arch). Cuando haga falta (cambio de ABI,
+`.so` nuevo), subí el `pkgrel` de esos paquetes en el mismo commit.
 
 ## Paquetes divididos (split packages)
 

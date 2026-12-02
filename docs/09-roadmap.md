@@ -11,12 +11,17 @@
 - [x] Paquete de prueba `nandios-hello`
 - [x] Documentación
 
-## Etapa 1.5 · Completar el repo (siguiente)
+## Etapa 1.5 · Completar el repo ✅
 
-- [ ] **`nandios-keyring`**: paquete con la clave pública y el hook de
-      `pacman-key`, para que ninguna PC tenga que confiar en la clave a mano.
-- [ ] **Dependencias entre paquetes propios**: agregar `[nandios]` al
-      `pacman.conf` del contenedor de build y compilar en orden.
+- [x] **`nandios-keyring`**: clave pública + `pacman-key --populate nandios`;
+      verificado en CI reconstruyendo el keyring sin confianza manual.
+- [x] **Dependencias entre paquetes propios**: `[nandios]` local en el
+      contenedor de build + orden por `tsort`.
+- [x] Backup de la clave de firma en el NAS.
+
+## Etapa 1.6 · Paquetes del sistema (siguiente)
+
+- [ ] Definir la lista de software de NandiOS y empaquetarla.
 - [ ] **Paquetes del AUR con dependencias del AUR**: evaluar
       `aurutils`/`paru` dentro del CI o empaquetar cada dependencia.
 - [ ] **Actualizaciones automáticas**: workflow programado que detecte

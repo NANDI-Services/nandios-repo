@@ -1,0 +1,28 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+# Trust anchor of the [nandios] repo. Preinstalled on the NandiOS ISO.
+# To rotate or add keys: see docs/07-seguridad.md (bump pkgver to the date).
+pkgname=nandios-keyring
+pkgver=20261202
+pkgrel=1
+pkgdesc="NandiOS PGP keyring for the [nandios] package repository"
+arch=('any')
+url="https://github.com/Rettercorp/nandios-repo"
+license=('MIT')
+makedepends=('gnupg')
+install=nandios-keyring.install
+source=("nandios.asc"
+        "nandios-trusted"
+        "nandios-revoked")
+sha256sums=('565489fb7f0732102829ef2e822167512b372beac3e052d6b5044668b8c32bb0'
+            '5676c5f0b2ce37f7d5eb63c4e25e65d721a68e365a63183380554660ea797073'
+            'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+
+build() {
+  gpg --dearmor < nandios.asc > nandios.gpg
+}
+
+package() {
+  install -Dm644 nandios.gpg      "$pkgdir/usr/share/pacman/keyrings/nandios.gpg"
+  install -Dm644 nandios-trusted  "$pkgdir/usr/share/pacman/keyrings/nandios-trusted"
+  install -Dm644 nandios-revoked  "$pkgdir/usr/share/pacman/keyrings/nandios-revoked"
+}

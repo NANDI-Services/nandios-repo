@@ -52,7 +52,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: packages
-          path: /build/out/
+          path: |
+            /build/repo/*.pkg.tar.zst
+            /build/repo/*.pkg.tar.zst.sig
           if-no-files-found: ignore
           retention-days: 7
 
@@ -81,9 +83,24 @@ jobs:
           Server = $REPO_URL/\$arch
           EOF
 
-      - name: Sync and install
+      - name: Sync and install (pulls nandios-keyring as a dependency)
         run: |
           pacman -Sy --noconfirm
           pacman -Sl "$REPO_NAME"
           pacman -S --noconfirm nandios-hello
+          pacman -Qi nandios-keyring | grep -E '^(Name|Version|Required By)'
+          nandios-hello | grep -q 'El repositorio funciona'
           nandios-hello
+
+      # What the ISO will do: no manual key trust at all. The pacman keyring is
+      # rebuilt only from the keyrings installed in /usr/share/pacman/keyrings
+      # (archlinux + nandios), and [nandios] must still verify.
+      - name: Trust comes from nandios-keyring alone
+        run: |
+          rm -rf /etc/pacman.d/gnupg
+          pacman-key --init
+          pacman-key --populate
+          pacman-key --list-keys B62712DF251946895F7A5617504E424481698866
+          pacman -Syy --noconfirm
+          pacman -S --noconfirm nandios-hello
+          echo "OK: [nandios] verified using only nandios-keyring"

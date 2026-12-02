@@ -44,7 +44,11 @@ Server = https://repo.rettercorp.com/$arch
 
 ```bash
 sudo pacman -Sy && pacman -Sl nandios
+sudo pacman -S nandios-keyring   # desde acá la confianza la mantiene el paquete
 ```
+
+En NandiOS todo esto ya viene hecho: la ISO trae `nandios-keyring` y el repo
+configurado.
 
 ## Documentación
 
@@ -66,6 +70,7 @@ sudo pacman -Sy && pacman -Sl nandios
 .
 ├── .github/workflows/build.yml   # CI: build + verify
 ├── packages/                     # un directorio por paquete
+│   ├── nandios-keyring/          # clave de firma del repo (ancla de confianza)
 │   └── nandios-hello/            # paquete de prueba del pipeline
 ├── scripts/build-repo.sh         # compila, firma, arma la DB, sube a R2
 ├── keys/nandios.asc              # clave pública de firma
