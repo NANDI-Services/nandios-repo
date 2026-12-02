@@ -5,8 +5,9 @@
 #   1. nvchecker reads updates/nvchecker.toml and finds the upstream versions,
 #   2. for each package where upstream is newer: pkgver=<new>, pkgrel=1, and
 #      updpkgsums downloads the new sources and writes their checksums,
-#   3. one commit per package is pushed to main; the build workflow is then
-#      dispatched (pushes made with GITHUB_TOKEN do not trigger workflows).
+#   3. one commit per package is pushed to the current branch (main when
+#      scheduled); on main the build workflow is then dispatched (pushes made
+#      with GITHUB_TOKEN do not trigger workflows).
 #
 # Environment: GITHUB_TOKEN (nvchecker API quota, push, workflow dispatch)
 #              DRY_RUN=1 to only report what would change.
@@ -91,5 +92,11 @@ fi
 
 log "Publishing ${#UPDATED[@]} update(s)"
 printf '  %s\n' "${UPDATED[@]}"
-git push origin HEAD:main
-gh workflow run build.yml --ref main
+BRANCH="${GITHUB_REF_NAME:-main}"
+git push origin "HEAD:$BRANCH"
+# Publishing only happens from main; other branches are for testing the updater.
+if [[ "$BRANCH" == main ]]; then
+  gh workflow run build.yml --ref main
+else
+  warn "branch $BRANCH: pushed, build not dispatched (only main publishes)"
+fi
