@@ -125,7 +125,9 @@ PY
   echo "GRUB fonts generated:"; sed 's/^/  /' <<<"$names"
   while read -r wanted; do
     [ -z "$wanted" ] && continue
-    grep -qxF "$wanted" <<<"$names" || { echo "theme.txt uses font '$wanted', not generated"; return 1; 
+    grep -qxF "$wanted" <<<"$names" || { echo "theme.txt uses font '$wanted', not generated"; return 1; }
+  done < <(grep -oE '"JetBrains Mono[A-Za-z ]* [0-9]+"' theme.txt | tr -d '"' | sort -u)
+
   # Icon themes "Papirus-Nandi" / "Papirus-Nandi-Dark": Papirus with
   # $_folder_color folders. Same idea as papirus-folders, but in a theme of our
   # own instead of rewriting papirus-icon-theme's files (which pacman owns).
@@ -152,8 +154,6 @@ PY
   done
   echo "Papirus-Nandi: $n folder icons -> $_folder_color"
   [ "$n" -gt 100 ] || { echo "too few folder icons, Papirus layout changed?"; return 1; }
-}
-  done < <(grep -oE '"JetBrains Mono[A-Za-z ]* [0-9]+"' theme.txt | tr -d '"' | sort -u)
 }
 
 package() {
