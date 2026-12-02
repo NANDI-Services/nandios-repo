@@ -1,0 +1,116 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# NandiOS look: wallpaper (desktop, lock screen, login screen), the "NandiOS"
+# global theme (Breeze + wallpaper + NANDI start button + Warm Gold accent),
+# the nandios-logo icon and the GRUB theme. System defaults only: users' own
+# settings always win. See docs/14-branding.md.
+pkgname=nandios-branding
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS look: wallpaper, global theme, start button logo, gold accent and GRUB theme"
+arch=('any')
+url="https://github.com/Rettercorp/nandios-repo"
+license=('MIT' 'LicenseRef-NANDI-brand' 'OFL-1.1')
+makedepends=('grub' 'ttf-jetbrains-mono' 'binutils')
+optdepends=('plasma-desktop: Plasma desktop and the Breeze SDDM theme'
+            'sddm: login screen'
+            'grub: boot menu theme')
+backup=('etc/xdg/kdeglobals' 'etc/xdg/kscreenlockerrc')
+source=("LICENSE"
+        "fondo-2752x1536.jpg"
+        "grub/background.png"
+        "grub/select_c.png"
+        "grub/select_e.png"
+        "grub/select_w.png"
+        "grub/theme.txt"
+        "icons/nandios-logo-128.png"
+        "icons/nandios-logo-16.png"
+        "icons/nandios-logo-22.png"
+        "icons/nandios-logo-24.png"
+        "icons/nandios-logo-256.png"
+        "icons/nandios-logo-32.png"
+        "icons/nandios-logo-48.png"
+        "icons/nandios-logo-64.png"
+        "kdeglobals"
+        "kscreenlockerrc"
+        "lnf-defaults"
+        "lnf-layouts/org.kde.plasma.desktop-layout.js"
+        "lnf-metadata.json"
+        "screenshot.jpg"
+        "sddm-nandios-theme.conf"
+        "sddm-theme.conf.user"
+        "wallpaper-metadata.json")
+sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
+            '35596a84580b382a2991ff65a24b617f696dccacbdae1fd98ab525305d791ffb'
+            '42829458254276969abb78cd0bd1b5812be3dd3c5cc0f211c8bc7350c721f423'
+            '26f42fe5503fbd1514947741162e91846340d2ff283997fdf900a1a4d166f238'
+            '26f42fe5503fbd1514947741162e91846340d2ff283997fdf900a1a4d166f238'
+            '6eeb8e99dbd1f83929124e765fdbf67bafcd02ece365d7c62de6a612305fb9ff'
+            '202547c0d2bd3ded00e9dbb53af4599bd244f88daaaf55d726fdd8f1c64125ea'
+            '63a0a89d5426c231faf2fd0f612c30f07fb575e5537b82ef09f6432407a03193'
+            '5d1d9e4f1eb4492efefc1ebe910d130502ca4a588cce3000c3879af553f36cef'
+            '1c058b2843271985ecd606d652e0fdbe0a3057a72824765878d1c4a3813c0108'
+            '3c9b742819482c2330ab81c59ebfc5861acb967a7bbfad71602b650255b8fa04'
+            '7635f18e940de000d42594a4ad36426eb031a9db4582a5dc59b365bf380e4215'
+            'a9030fb86037b5eaed90b1164f42db177f0c009ef208fbb9506400ecaca78fe5'
+            '472f034e78629b255697018ebb5068beedbeec5d027f729d25ed917e497f2f3d'
+            '20725f77054707e0e30bf8eaaebfe1eaee671e1c18bfb6695ab06f01a378ed2b'
+            'fa714701f984da29e51733498d468146b76885aa1a9ecc116724128919ba4538'
+            'e61c00e3407abc8d93785106a6f5bdbb60c4d224fda834cad52849a31b8ccacf'
+            '81a3f0c669c821bac44cb5f2a98a703642370384a171e6850c841a6d10378a10'
+            '954cdcffa04cab7b425a674950254f25f717d869647c26db826c03c1f2fd2dbd'
+            '724490dafba44ced6407c082e2372faf6b233e3447165a849b17ba845f79e926'
+            'd6f05b5211e868b802021625a7653158c45cb166a32e83dfec6b5585ded98eb0'
+            '59ad4b6ffaa6e173be151098d29886e50ce930651365eeddbe5b44cdc6519c02'
+            '0ca2e7930e8c669467b2c77c7640c40b676981a6049298a18f4ae4c1283b9396'
+            'c68df3c8cb95ec37045c82541c893139bb13b267555ef54f5eb5fe58f0ed174d')
+
+build() {
+  # GRUB fonts (JetBrains Mono, SIL OFL). theme.txt refers to them by name.
+  local ttf=/usr/share/fonts/TTF size
+  for size in 14 16 20; do
+    grub-mkfont -s "$size" -o "jbm-regular-$size.pf2" "$ttf/JetBrainsMono-Regular.ttf"
+  done
+  grub-mkfont -s 20 -o jbm-semibold-20.pf2 "$ttf/JetBrainsMono-SemiBold.ttf"
+
+  local names wanted
+  names=$(cat ./*.pf2 | strings)
+  while read -r wanted; do
+    [ -z "$wanted" ] && continue
+    grep -qxF "$wanted" <<<"$names" || { echo "theme.txt uses font '$wanted', not generated"; return 1; }
+  done < <(grep -oE '"JetBrains Mono [A-Za-z]+ [0-9]+"' theme.txt | tr -d '"' | sort -u)
+}
+
+package() {
+  # Wallpaper package "NandiOS"
+  local wp="$pkgdir/usr/share/wallpapers/NandiOS"
+  install -Dm644 fondo-2752x1536.jpg "$wp/contents/images/2752x1536.jpg"
+  install -Dm644 screenshot.jpg "$wp/contents/screenshot.jpg"
+  install -Dm644 wallpaper-metadata.json "$wp/metadata.json"
+
+  # Global theme "NandiOS" (anything not defined falls back to Breeze)
+  local lnf="$pkgdir/usr/share/plasma/look-and-feel/org.nandios.desktop"
+  install -Dm644 lnf-metadata.json "$lnf/metadata.json"
+  install -Dm644 lnf-defaults "$lnf/contents/defaults"
+  install -Dm644 org.kde.plasma.desktop-layout.js "$lnf/contents/layouts/org.kde.plasma.desktop-layout.js"
+
+  # nandios-logo: start button, "About this system", installer
+  local size
+  for size in 16 22 24 32 48 64 128 256; do
+    install -Dm644 "nandios-logo-$size.png" "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/nandios-logo.png"
+  done
+
+  # System-wide defaults
+  install -Dm644 kdeglobals "$pkgdir/etc/xdg/kdeglobals"
+  install -Dm644 kscreenlockerrc "$pkgdir/etc/xdg/kscreenlockerrc"
+
+  # Login screen: Breeze theme with the NandiOS background
+  install -Dm644 sddm-theme.conf.user "$pkgdir/usr/share/sddm/themes/breeze/theme.conf.user"
+  install -Dm644 sddm-nandios-theme.conf "$pkgdir/usr/lib/sddm/sddm.conf.d/nandios-theme.conf"
+
+  # GRUB theme (enabled by the installer: GRUB_THEME in /etc/default/grub)
+  install -Dm644 -t "$pkgdir/usr/share/grub/themes/nandios" \
+    theme.txt background.png select_w.png select_c.png select_e.png ./*.pf2
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar NandiOS
+Name[en]=Install NandiOS
+Comment=Instalar NandiOS en este equipo
+Exec=pkexec calamares
+Icon=/etc/calamares/branding/nandios/logo.png
+Terminal=false
+Categories=System;

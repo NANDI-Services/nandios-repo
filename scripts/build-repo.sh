@@ -52,7 +52,7 @@ fi
 
 # ---------------------------------------------------------------- setup
 log "Preparing build environment"
-pacman -Syu --noconfirm --needed base-devel git rclone sudo >/dev/null
+pacman -Syu --noconfirm --needed base-devel git rclone sudo python python-yaml >/dev/null
 id builder &>/dev/null || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 rm -rf "$WORK"; mkdir -p "$WORK/src" "$REPO_DIR"
@@ -150,6 +150,13 @@ if [[ -f "$CATALOG" ]]; then
   done < <(grep -oE '(paquete|nombre): *[A-Za-z0-9@._+-]+, *origen: *nandios' "$CATALOG" | sed -E 's/^[a-z]+: *([^,]+),.*/\1/')
   (( ${#missing_cat[@]} == 0 )) || die "catalog lists packages not in packages/: ${missing_cat[*]}"
   echo "  catalog OK"
+
+  # The installer's app list is generated from the catalog: it must be current.
+  if [[ -d "$WORKSPACE/packages/nandios-calamares" ]]; then
+    python3 "$WORKSPACE/scripts/catalog-netinstall.py" --check "$CATALOG" "$WORKSPACE/packages/nandios-calamares" \
+      || die "installer app list out of date (see message above), then update nandios-calamares checksums and pkgver"
+    echo "  installer app list OK"
+  fi
 fi
 
 edges() {

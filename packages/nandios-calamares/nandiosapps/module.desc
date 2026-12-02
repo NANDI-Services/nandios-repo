@@ -1,0 +1,5 @@
+---
+type:      "job"
+name:      "nandiosapps"
+interface: "python"
+script:    "main.py"

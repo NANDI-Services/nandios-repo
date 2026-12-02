@@ -1,0 +1,3 @@
+# NandiOS: lock screen wallpaper.
+[Greeter][Wallpaper][org.kde.image][General]
+Image=/usr/share/wallpapers/NandiOS/contents/images/2752x1536.jpg

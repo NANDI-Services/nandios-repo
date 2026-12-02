@@ -4,7 +4,7 @@
 # The file belongs to Arch's filesystem package, so a pacman hook re-applies
 # it after every filesystem install/upgrade. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-release
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc="NandiOS release identity (os-release)"
 arch=('any')
@@ -15,7 +15,7 @@ install=nandios-release.install
 source=("os-release"
         "nandios-os-release.hook"
         "nandios-apply-os-release")
-sha256sums=('2ff09fd122c9567a8ab1f9f0a99c7e9411da564f709318229ae908a4b443d267'
+sha256sums=('2ddf0f70a484100231c17ce853c29f8fdb44c37e8f86ef6de8faddc40f4e2cec'
             '0afef9af6b390b02dc0e2a38a0bfc019bbc64e8123013b50ef82d80f8669cb24'
             '0dfa24f1b4997295e067557e53214de47e31c9c3a6ee72a2b5e570f41e399fd8')
 

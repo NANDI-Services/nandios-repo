@@ -1,0 +1,4 @@
+# NandiOS: login screen (SDDM Breeze theme) background.
+[General]
+background=/usr/share/wallpapers/NandiOS/contents/images/2752x1536.jpg
+type=image

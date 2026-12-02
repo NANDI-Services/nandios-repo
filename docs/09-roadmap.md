@@ -46,6 +46,16 @@
 - [x] Preinstalados: KolourPaint, Mission Center (Ctrl+Shift+Esc), EasyEffects.
 - [x] Seleccionables (Periféricos): Piper, Solaar, OpenRGB.
 
+## Etapa 1.9 · Identidad visual e instalador
+
+- [x] Suite ArtCraft: PdfCraft y MailCraft preinstalados.
+- [x] `nandios-branding`: fondo, tema global, isotipo en el botón de inicio,
+      acento dorado, SDDM, tema de GRUB ([detalle](14-branding.md)).
+- [x] Pantalla de arranque `nandi-os` en la ISO.
+- [x] `calamares` + `nandios-calamares`: instalación offline + selección de
+      apps del catálogo ([detalle](15-instalador.md)).
+- [ ] Primera instalación de prueba en VM (UEFI y BIOS).
+
 ## Etapa 2 · ISO con `archiso`
 
 - Perfil propio basado en `releng`, con `[nandios]` y `nandios-keyring`.

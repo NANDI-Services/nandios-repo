@@ -1,0 +1,8 @@
+# NandiOS: system-wide KDE defaults (users' own settings still win).
+# The NandiOS global theme = Breeze + the NandiOS wallpaper.
+[KDE]
+LookAndFeelPackage=org.nandios.desktop
+
+# Warm Gold #C18E3A, the only accent colour of the NANDI brand.
+[General]
+AccentColor=193,142,58

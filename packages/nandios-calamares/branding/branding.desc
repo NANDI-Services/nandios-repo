@@ -1,0 +1,37 @@
+---
+componentName:  nandios
+welcomeStyleCalamares:   false
+welcomeExpandingLogo:    false
+windowExpanding:    normal
+windowSize: 1000px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "NandiOS"
+    shortProductName:    "NandiOS"
+    version:             "rolling"
+    shortVersion:        "rolling"
+    versionedName:       "NandiOS"
+    shortVersionedName:  "NandiOS"
+    bootloaderEntryName: "NandiOS"
+    productUrl:          "https://github.com/Rettercorp/nandios-repo"
+    supportUrl:          "https://github.com/Rettercorp/nandios-repo/issues"
+    knownIssuesUrl:      "https://github.com/Rettercorp/nandios-repo/issues"
+    releaseNotesUrl:     "https://github.com/Rettercorp/nandios-repo"
+
+images:
+    productIcon:         "icon.png"
+    productLogo:         "logo.png"
+    productWelcome:      "welcome.png"
+
+# NANDI brand: Deep Navy sidebar, Warm Gold for the current step.
+style:
+   SidebarBackground:        "#152331"
+   SidebarText:              "#A0AEC0"
+   SidebarTextCurrent:       "#152331"
+   SidebarBackgroundCurrent: "#C18E3A"
+
+slideshow:               "show.qml"
+slideshowAPI: 2

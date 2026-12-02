@@ -58,3 +58,11 @@ source = "github"
 github = "UCSLabs/mailcraft"
 use_latest_release = true
 prefix = "v"
+
+[calamares]
+source = "gitea"
+host = "codeberg.org"
+gitea = "Calamares/calamares"
+use_max_tag = true
+prefix = "v"
+exclude_regex = ".*(alpha|beta|rc).*"

@@ -1,0 +1,55 @@
+#!/bin/bash
+# NandiOS installer: turns the copied live system into an installed one.
+# Runs inside the target (chroot) from Calamares (shellprocess@cleanup).
+set -u
+log() { echo "nandios-cleanup: $*"; }
+
+# 1. Kernel. archiso moves /boot out of the live image, so copy each
+#    kernel from its module directory, like mkinitcpio's install hook does.
+for vmlinuz in /usr/lib/modules/*/vmlinuz; do
+  [ -f "$vmlinuz" ] || continue
+  base=$(cat "${vmlinuz%/vmlinuz}/pkgbase" 2>/dev/null || echo linux)
+  install -Dm644 "$vmlinuz" "/boot/vmlinuz-$base"
+  log "kernel -> /boot/vmlinuz-$base"
+done
+
+# 2. Live-session-only configuration.
+rm -f /etc/sudoers.d/live \
+      /etc/polkit-1/rules.d/49-nandios-live.rules \
+      /etc/sddm.conf.d/autologin.conf \
+      /etc/mkinitcpio.conf.d/archiso.conf \
+      /etc/xdg/kxkbrc \
+      /etc/motd \
+      /root/.automated_script.sh /root/.zlogin \
+      /etc/systemd/journald.conf.d/volatile-storage.conf \
+      /etc/systemd/logind.conf.d/do-not-suspend.conf \
+      /etc/systemd/system-generators/systemd-gpt-auto-generator \
+      /etc/systemd/system/choose-mirror.service \
+      /etc/systemd/system/livecd-alsa-unmuter.service \
+      /etc/systemd/system/livecd-talk.service \
+      /etc/systemd/system/pacman-init.service \
+      /etc/systemd/system/etc-pacman.d-gnupg.mount \
+      /usr/local/bin/choose-mirror /usr/local/bin/Installation_guide /usr/local/bin/livecd-sound
+rm -rf /usr/local/share/livecd-sound
+# Enablement symlinks that pointed to the units removed above.
+find /etc/systemd/system -xtype l -print -delete | sed 's/^/nandios-cleanup: removed dangling /'
+
+# 3. pacman keyring: in the live session it lived in RAM.
+rm -rf /etc/pacman.d/gnupg
+pacman-key --init >/dev/null 2>&1
+pacman-key --populate >/dev/null 2>&1 && log "pacman keyring: archlinux + nandios"
+
+# 4. Live-only packages (the installer itself and archiso's initramfs hooks).
+pacman -Rns --noconfirm calamares nandios-calamares mkinitcpio-archiso 2>/dev/null \
+  && log "removed installer packages"
+
+# 5. Snapshots before every update (snapper + snap-pac + grub-btrfs).
+if [ "$(findmnt -no FSTYPE /)" = btrfs ] && [ ! -f /etc/snapper/configs/root ]; then
+  if snapper --no-dbus -c root create-config / ; then
+    sed -i -e 's/^TIMELINE_CREATE=.*/TIMELINE_CREATE="no"/' \
+           -e 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="10"/' \
+           -e 's/^NUMBER_LIMIT_IMPORTANT=.*/NUMBER_LIMIT_IMPORTANT="5"/' /etc/snapper/configs/root
+    log "snapper: config 'root' (snapshots on pacman updates, keep 10)"
+  fi
+fi
+exit 0

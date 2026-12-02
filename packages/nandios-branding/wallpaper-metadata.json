@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NANDI Services"
+            }
+        ],
+        "Id": "NandiOS",
+        "License": "LicenseRef-NANDI-brand",
+        "Name": "NandiOS"
+    }
+}

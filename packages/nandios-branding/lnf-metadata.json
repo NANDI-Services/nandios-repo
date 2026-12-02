@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NandiOS"
+            }
+        ],
+        "Description": "NandiOS: Breeze with the NandiOS wallpaper",
+        "Description[es]": "NandiOS: Breeze con el fondo de NandiOS",
+        "Id": "org.nandios.desktop",
+        "License": "MIT",
+        "Name": "NandiOS",
+        "Website": "https://github.com/Rettercorp/nandios-repo"
+    },
+    "X-Plasma-MainScript": "defaults"
+}

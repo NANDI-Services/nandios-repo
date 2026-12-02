@@ -180,3 +180,18 @@ jobs:
           done
           [ "$(plymouth-set-default-theme)" = nandi-os ]
           echo "OK: nandi-os is the default Plymouth theme"
+
+      - name: Branding installs (wallpaper, global theme, start button, GRUB theme)
+        run: |
+          pacman -S --noconfirm nandios-branding
+          test -s /usr/share/wallpapers/NandiOS/contents/images/2752x1536.jpg
+          L=/usr/share/plasma/look-and-feel/org.nandios.desktop/contents
+          grep -qx 'Image=NandiOS' $L/defaults
+          grep -q 'writeConfig("icon", "nandios-logo")' $L/layouts/org.kde.plasma.desktop-layout.js
+          grep -qx 'LookAndFeelPackage=org.nandios.desktop' /etc/xdg/kdeglobals
+          test -s /usr/share/icons/hicolor/256x256/apps/nandios-logo.png
+          G=/usr/share/grub/themes/nandios
+          test -s $G/theme.txt && test -s $G/background.png
+          ls $G/*.pf2
+          grep -q 'LOGO=nandios-logo' /usr/lib/os-release
+          echo "OK: NandiOS branding in place"
