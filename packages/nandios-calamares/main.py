@@ -6,9 +6,10 @@ The installed system starts as a copy of the live one, which already has every
 packages, so this job, which runs before the 'packages' module:
 
 1. removes default apps the user unticked (pacman -Rns),
-2. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations and
-   installs them from Flathub; without internet they are installed on the
-   first boot with a connection (nandios-firstboot-flatpaks.service).
+2. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
+   they are installed on the first boot with internet
+   (nandios-firstboot-flatpaks.service), since the Chrome Flatpak cannot be
+   installed from inside the installer's chroot.
 """
 import os
 
@@ -106,13 +107,11 @@ def run():
     flatpaks = sorted(n[len(FLATPAK):] for n in selected if n.startswith(FLATPAK))
     gs.insert("packageOperations", _without_flatpaks(ops))
     if flatpaks:
-        debug("flatpak apps: " + " ".join(flatpaks))
-        target_env_call(["flatpak", "remote-add", "--system", "--if-not-exists",
-                         "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"])
-        if target_env_call(["flatpak", "install", "--system", "--noninteractive",
-                            "flathub"] + flatpaks) != 0:
-            warning("Flatpak install deferred to first boot: " + " ".join(flatpaks))
-            _write_target("/var/lib/nandios/firstboot-flatpaks", " ".join(flatpaks) + "\n")
-            _write_target("/etc/systemd/system/nandios-firstboot-flatpaks.service", FIRSTBOOT_UNIT)
-            target_env_call(["systemctl", "enable", "nandios-firstboot-flatpaks.service"])
+        # Not installed from the installer: the Chrome Flatpak downloads Chrome
+        # with an extra-data script that cannot run inside the chroot. A
+        # service installs them on the first boot with internet (retrying).
+        debug("flatpak apps for first boot: " + " ".join(flatpaks))
+        _write_target("/var/lib/nandios/firstboot-flatpaks", " ".join(flatpaks) + "\n")
+        _write_target("/etc/systemd/system/nandios-firstboot-flatpaks.service", FIRSTBOOT_UNIT)
+        target_env_call(["systemctl", "enable", "nandios-firstboot-flatpaks.service"])
     return None

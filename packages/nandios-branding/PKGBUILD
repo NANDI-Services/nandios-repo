@@ -5,7 +5,7 @@
 # the nandios-logo icon and the GRUB theme. System defaults only: users' own
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="NandiOS look: wallpaper, global theme, start button logo, gold accent and GRUB theme"
 arch=('any')
@@ -15,7 +15,7 @@ makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'python')   # freetype2: gr
 optdepends=('plasma-desktop: Plasma desktop and the Breeze SDDM theme'
             'sddm: login screen'
             'grub: boot menu theme')
-backup=('etc/xdg/kdeglobals' 'etc/xdg/kscreenlockerrc')
+backup=('etc/xdg/kdeglobals' 'etc/xdg/kscreenlockerrc' 'etc/xdg/ksplashrc')
 source=("LICENSE"
         "fondo-2752x1536.jpg"
         "background.png"
@@ -33,6 +33,7 @@ source=("LICENSE"
         "nandios-logo-64.png"
         "kdeglobals"
         "kscreenlockerrc"
+        "ksplashrc"
         "lnf-defaults"
         "org.kde.plasma.desktop-layout.js"
         "lnf-metadata.json"
@@ -57,7 +58,8 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
             '20725f77054707e0e30bf8eaaebfe1eaee671e1c18bfb6695ab06f01a378ed2b'
             'fa714701f984da29e51733498d468146b76885aa1a9ecc116724128919ba4538'
             'e61c00e3407abc8d93785106a6f5bdbb60c4d224fda834cad52849a31b8ccacf'
-            '81a3f0c669c821bac44cb5f2a98a703642370384a171e6850c841a6d10378a10'
+            'c01d7f69abf583087fb0df6698725cda082255f1c83f93991d13a732526bbf0e'
+            'c061ba0e367416c043757328fc013abe920d42f93e65cd6b00f96d064a0edf58'
             '954cdcffa04cab7b425a674950254f25f717d869647c26db826c03c1f2fd2dbd'
             '724490dafba44ced6407c082e2372faf6b233e3447165a849b17ba845f79e926'
             'd6f05b5211e868b802021625a7653158c45cb166a32e83dfec6b5585ded98eb0'
@@ -121,6 +123,7 @@ package() {
   # System-wide defaults
   install -Dm644 kdeglobals "$pkgdir/etc/xdg/kdeglobals"
   install -Dm644 kscreenlockerrc "$pkgdir/etc/xdg/kscreenlockerrc"
+  install -Dm644 ksplashrc "$pkgdir/etc/xdg/ksplashrc"
 
   # Login screen: Breeze theme with the NandiOS background
   install -Dm644 sddm-theme.conf.user "$pkgdir/usr/share/sddm/themes/breeze/theme.conf.user"

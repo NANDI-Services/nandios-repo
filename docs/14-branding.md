@@ -15,6 +15,7 @@ manda.
 | Ícono `nandios-logo` | Isotipo, de 16 a 256 px | `/usr/share/icons/hicolor/*/apps/` |
 | Logo del sistema | "Acerca de este sistema" muestra el toro | `LOGO=nandios-logo` en `os-release` (`nandios-release`) |
 | Bloqueo de pantalla | Mismo fondo | `/etc/xdg/kscreenlockerrc` |
+| Sin pantalla de carga de Plasma | La de KDE usa un spinner (prohibido por el manual): de Plymouth se pasa directo al escritorio | `/etc/xdg/ksplashrc` |
 | Inicio de sesión (SDDM) | Tema Breeze con el fondo de NandiOS | `/usr/share/sddm/themes/breeze/theme.conf.user` |
 | Menú de arranque (GRUB) | Tema "nandios" | `/usr/share/grub/themes/nandios` |
 

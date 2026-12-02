@@ -1,0 +1,4 @@
+# NandiOS: no Plasma splash (it uses a spinner); Plymouth hands over to the desktop.
+[KSplash]
+Engine=none
+Theme=None

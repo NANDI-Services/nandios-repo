@@ -6,7 +6,7 @@
 # Live ISO only: the installer removes it from the installed system.
 # See docs/15-instalador.md.
 pkgname=nandios-calamares
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="NandiOS installer configuration and branding for Calamares"
 arch=('any')
@@ -45,20 +45,22 @@ source=("branding.desc"
         "main.py"
         "module.desc"
         "netinstall.yaml"
-        "settings.conf")
+        "settings.conf"
+        "shellprocess-finalize.conf"
+        "nandiosapps.conf")
 sha256sums=('903b3aa33c57cb8065d461780d0aa7bc197b457998e8817aea633e894971f352'
             '9188c2accfe0cf5e7b52a5cf8f22c6f0e7f3011891deba266898a3be0b8304b7'
             '8a6951c2dab7346f694fe7d40442ab66549cbe7dd85b1f192e8ec41b0147e891'
             '5a0c1c59fbcb3f702309d57fe6615bdc2f6b06a6cd8b87a17360d3d27ee67c3b'
             'f2ff008168e7c1bbeb959b5f1958bdae865463ab05baa9471057cf922536dc2e'
-            '54cf3dd7d0a85252a06ab833900a56f5770e51ee7ef497442a71ed2c22786f7a'
-            '6eaa62aed3651384459a3c4ce962672f22358deed9a9920e64321137999e981a'
+            'b8c4a5773b2e682c177a1f9359e7a404c0105988d6893b70ad63b062662609b7'
+            '885358699b13475c862612444e4ab6c0e96c06eafcfded1e8d5ecb92322229a5'
             '469c5db603aabfd6921d671ad5ad7edc342a2b71a064587b024e31eb794261e8'
             'f96f76a12adb4fe14b6fece4821d4359a5a7ef268bddc27806ee284c50ceb2ed'
             'bf0808ac7b2d4a47b117054c5cc940e58c0bed2fc3e4b143535b01f31c6983ad'
             'ddc5ef488b79c6ff5c37322be2e6dd27434c19432ec1a59eac24cd4f35d8de60'
             '0129c0eb8ea4586ae51042189829f3c6454556c81b87b8d8740e48609ffd2358'
-            'c02efda8f08b048433859a427715f9d573344b59d941cb5547b1c8445a1c745c'
+            'dab6fa4365a70bf48fa6ea523c343202206b2988b245b62e255e5ad06fa5ff31'
             '2228d533c7f076d3af2f5bb861d6c1361daab2d86b58d81c6342101205e749c3'
             'a50cc68af3811530286e0c364a5555967e30a648209a981ef4ef5e55165dab71'
             '1cb20a6b989ebfb3612d7748e900cc199bf9b303851e4d6a2ddcc22b2319e563'
@@ -75,10 +77,12 @@ sha256sums=('903b3aa33c57cb8065d461780d0aa7bc197b457998e8817aea633e894971f352'
             'bc840a9ebf4e6e1a5973903517d4a5fabeca4b987601ce30459221039455d2a8'
             '56d711eba1fc190204065912701aec7208c9a450e7bda09302f8818e0aa3b35b'
             '9f90d0aeab2ed6f5701c77c79ca41ddbb77b12318b9a94ad4cd0ff60071c0e69'
-            '52712ece401d4ddbc01f9f7cbef5292568dd4b2879b285ea1290cc769904b1d4'
+            'dedcb273a56e1d6acd067854bd07b241143d33c436ec9fa02e628ffe4cc8c127'
             'ef6e3e69878aec10a4e42c5541f25f6333d425d4934c1b2b56b80cdf0c55f952'
             'c10074c055f00393d9aaf6bc43a836da13a37d9efe9594c8034daa62e04d0f6c'
-            '16b5fa2c1a7a24c39935c19201774ada6ee4cd7355e42809b9af13e8192917bd')
+            '67c59c395f9d9c51f269e42a6f5d5a2e572febcc7f47de7326e405036efd3ff9'
+            '4ee55cb1272973816509db9ef5e9abbc83d11001fe80f382afb443e8846f6cc6'
+            '3cdf3bf922f661aa08ef7cfb3d58f13598ab4a42b4a3df88c1c84b03287380e0')
 
 package() {
   # Sources are flat (makepkg looks them up by name next to the PKGBUILD);

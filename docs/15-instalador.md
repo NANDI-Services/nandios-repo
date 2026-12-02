@@ -65,9 +65,12 @@ python3 scripts/catalog-netinstall.py catalog/nandios-apps.yaml packages/nandios
 
 1. Toma lo que el usuario tildó (`packageOperations` de netinstall).
 2. **Desinstala** las apps de `default-apps.txt` que quedaron destildadas.
-3. **Flatpak**: los saca de la lista de pacman y los instala desde Flathub.
-   Sin internet, deja `nandios-firstboot-flatpaks.service`, que los instala en
-   el primer arranque con conexión y se reintenta cada minuto.
+3. **Flatpak** (Chrome): los saca de la lista de pacman y los deja para el
+   **primer arranque**. `nandios-firstboot-flatpaks.service` los instala apenas
+   hay internet y reintenta cada minuto. No se instalan desde el instalador
+   porque el Flatpak de Chrome descarga Chrome con un script (`apply_extra`)
+   que no puede correr dentro del chroot. Probado: falla ahí y funciona al
+   primer arranque.
 4. Seguridad: si no encuentra la marca de netinstall (`nandios-release`, en un
    grupo oculto y siempre tildado), **no desinstala nada**.
 
@@ -76,14 +79,21 @@ python3 scripts/catalog-netinstall.py catalog/nandios-apps.yaml packages/nandios
 Corre dentro del sistema nuevo:
 
 - Copia el kernel a `/boot`. archiso saca `/boot` de la imagen live; el kernel
-  está en `/usr/lib/modules/<versión>/vmlinuz`.
+  está en `/usr/lib/modules/<versión>/vmlinuz`. Se copia con
+  `cp --sparse=never --reflink=never`: la copia del sistema (`rsync --sparse`)
+  deja los últimos 512 bytes del kernel como un hueco que btrfs no registra
+  (`NO_HOLES`). Linux lo lee bien, pero el lector btrfs de GRUB no ("premature
+  end of file") y el sistema no arranca. Lo encontró la primera instalación de
+  prueba.
 - Borra lo exclusivo de la sesión live: `sudo` sin contraseña, regla de polkit,
   autologin, `kxkbrc` latam fijo, servicios de la ISO, hooks de archiso.
 - Regenera el keyring de pacman, que en el live vive en memoria.
 - Quita `calamares`, `nandios-calamares` y `mkinitcpio-archiso`.
-- En btrfs crea la config `root` de **snapper**: instantáneas en cada
+- **Snapper** se configura en un paso aparte (`shellprocess@finalize`),
+  **después** de instalar las apps, así la instalación no deja decenas de
+  instantáneas. En btrfs crea la config `root`: instantáneas en cada
   actualización (snap-pac), sin instantáneas por hora, con un máximo de 10.
-  `grub-btrfsd` las agrega al menú de GRUB.
+  `grub-btrfsd` (necesita `inotify-tools`) las agrega al menú de GRUB.
 
 ## Disco (btrfs)
 
@@ -95,8 +105,12 @@ Subvolúmenes `@`, `@home`, `@cache`, `@log` y `@swap`, con `compress=zstd:1` y
 
 - `initcpiocfg`: initramfs basado en systemd; agrega `kms` y `plymouth` solos,
   porque el tema está instalado.
-- `grubcfg`: `quiet splash`, `GRUB_THEME` de NandiOS, `os-prober` activo
-  (Windows en el menú), recuerda la última opción elegida.
+- `grubcfg`: `quiet splash`, `GRUB_THEME` de NandiOS (terminal gráfica),
+  `os-prober` activo (Windows en el menú). No usa `GRUB_DEFAULT=saved`: GRUB
+  no puede escribir su archivo de entorno en btrfs y frenaba cada arranque con
+  "sparse file not allowed". `GRUB_DISABLE_BOOTNEXT=true` oculta las entradas
+  propias del firmware (DVD, discos, BootManager); queda "UEFI Firmware
+  Settings" para entrar al BIOS.
 - `bootloader`: GRUB en BIOS y UEFI (id `NandiOS`, más la ruta de respaldo
   `EFI/BOOT/BOOTX64.EFI`).
 

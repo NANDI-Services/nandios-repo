@@ -9,7 +9,10 @@ log() { echo "nandios-cleanup: $*"; }
 for vmlinuz in /usr/lib/modules/*/vmlinuz; do
   [ -f "$vmlinuz" ] || continue
   base=$(cat "${vmlinuz%/vmlinuz}/pkgbase" 2>/dev/null || echo linux)
-  install -Dm644 "$vmlinuz" "/boot/vmlinuz-$base"
+  # No holes, no shared extents: GRUB's btrfs reader fails on a file whose last
+  # block is an implicit hole (rsync --sparse + NO_HOLES): "premature end of file".
+  cp --sparse=never --reflink=never "$vmlinuz" "/boot/vmlinuz-$base.new"
+  chmod 644 "/boot/vmlinuz-$base.new" && mv -f "/boot/vmlinuz-$base.new" "/boot/vmlinuz-$base"
   log "kernel -> /boot/vmlinuz-$base"
 done
 
@@ -43,13 +46,6 @@ pacman-key --populate >/dev/null 2>&1 && log "pacman keyring: archlinux + nandio
 pacman -Rns --noconfirm calamares nandios-calamares mkinitcpio-archiso 2>/dev/null \
   && log "removed installer packages"
 
-# 5. Snapshots before every update (snapper + snap-pac + grub-btrfs).
-if [ "$(findmnt -no FSTYPE /)" = btrfs ] && [ ! -f /etc/snapper/configs/root ]; then
-  if snapper --no-dbus -c root create-config / ; then
-    sed -i -e 's/^TIMELINE_CREATE=.*/TIMELINE_CREATE="no"/' \
-           -e 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="10"/' \
-           -e 's/^NUMBER_LIMIT_IMPORTANT=.*/NUMBER_LIMIT_IMPORTANT="5"/' /etc/snapper/configs/root
-    log "snapper: config 'root' (snapshots on pacman updates, keep 10)"
-  fi
-fi
+# 5. Snapper is configured after the packages step (shellprocess@finalize),
+#    so installing apps does not leave a pile of snapshots.
 exit 0

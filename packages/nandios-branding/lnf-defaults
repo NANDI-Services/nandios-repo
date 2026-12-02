@@ -22,7 +22,8 @@ library=org.kde.breeze
 theme=Breeze
 
 [ksplashrc][KSplash]
-Theme=org.kde.breeze.desktop
+Engine=none
+Theme=None
 
 [kscreenlockerrc][Greeter][Wallpaper][org.kde.image][General]
 Image=NandiOS

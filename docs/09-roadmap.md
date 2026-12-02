@@ -54,7 +54,10 @@
 - [x] Pantalla de arranque `nandi-os` en la ISO.
 - [x] `calamares` + `nandios-calamares`: instalación offline + selección de
       apps del catálogo ([detalle](15-instalador.md)).
-- [ ] Primera instalación de prueba en VM (UEFI y BIOS).
+- [x] Primera instalación de prueba en VM (UEFI): instala, respeta la
+      selección de apps, Chrome en el primer arranque. Corregido: kernel con
+      hueco (no arrancaba), tema de GRUB, instantáneas durante la instalación.
+- [ ] Segunda prueba con las correcciones; prueba en BIOS y junto a Windows.
 
 ## Etapa 2 · ISO con `archiso`
 
