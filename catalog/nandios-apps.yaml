@@ -19,16 +19,13 @@ preinstalado:
   - grupo: Confianza del repo NandiOS
     paquetes:
       - { nombre: nandios-keyring, origen: nandios }
-  - grupo: Tienda de apps
+  - grupo: Base de la tienda de apps
     nota: >
-      UniGetUI no existe para Linux (es una app WinUI solo para Windows).
-      Propuesta: Discover de KDE con Flatpak/Flathub y PackageKit para los
-      repos pacman. Pendiente de confirmación.
+      Flatpak + Flathub siempre presentes (Stremio y otras apps vienen de ahí).
+      polkit permite que UniGetUI pida la contraseña de forma gráfica (pkexec).
     paquetes:
       - { nombre: flatpak, origen: extra }
-      - { nombre: discover, origen: extra, estado: propuesta }
-      - { nombre: flatpak-kcm, origen: extra, estado: propuesta }
-      - { nombre: packagekit-qt6, origen: extra, estado: propuesta }
+      - { nombre: polkit, origen: extra }
   - grupo: Multimedia y fotos
     paquetes:
       - { nombre: vlc, origen: extra }
@@ -78,6 +75,14 @@ preinstalado:
       - { nombre: lib32-vulkan-icd-loader, origen: multilib }
 
 seleccionable:
+  - grupo: Tienda de apps
+    nota: >
+      UniGetUI maneja Pacman (repos de Arch + [nandios]) y Flatpak/Flathub.
+      Se actualiza por pacman desde [nandios]. Requiere ID_LIKE=arch en
+      /etc/os-release para ofrecer Pacman.
+    apps:
+      - { app: UniGetUI, paquete: unigetui-bin, origen: nandios, modo: por_defecto }
+
   - grupo: Navegadores
     apps:
       - { app: Google Chrome, paquete: google-chrome, origen: nandios, modo: por_defecto, navegador_predeterminado: true }

@@ -45,3 +45,9 @@ source = "github"
 github = "storytold/craft-launcher"
 use_latest_release = true
 prefix = "v"
+
+[unigetui-bin]
+source = "github"
+github = "Devolutions/UniGetUI"
+use_latest_release = true
+prefix = "v"

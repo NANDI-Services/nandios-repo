@@ -25,6 +25,7 @@ El CI controla que todo lo marcado como `origen: nandios` exista en
 | Heroic Games Launcher | `heroic-games-launcher-bin` | `.pacman` oficial | GPL-3.0 | PKGBUILD mantenido por el equipo de Heroic |
 | LocalSend | `localsend-bin` | `.deb` oficial | Apache-2.0 | |
 | RustDesk | `rustdesk-bin` | `.pkg.tar.zst` oficial | AGPL-3.0 | Trae servicio `rustdesk.service` (ver abajo) |
+| UniGetUI | `unigetui-bin` | `.deb` oficial NativeAOT (GitHub Devolutions/UniGetUI) | MIT | Ver [UniGetUI](#unigetui) |
 | WebApps | `nandios-webapp-*` | propio | MIT | Ver [WebApps](#webapps) |
 
 Los PKGBUILD de terceros salen del AUR. Se revisaron completos antes de
@@ -59,11 +60,36 @@ Agregar una WebApp: una línea en `_apps` de
 `packages/nandios-webapps/PKGBUILD`, su ícono en `source`/`sha256sums`, subir
 `pkgver` y sumarla al catálogo.
 
+## UniGetUI
+
+Tienda de apps de NandiOS: una sola interfaz para **Pacman** (repos de Arch +
+`[nandios]`) y **Flatpak/Flathub**, además de pip, npm y otros.
+
+- **Por qué no se compila:** el proyecto publica binarios oficiales para Linux
+  compilados con NativeAOT (autocontenidos, sin .NET). Compilarlos nosotros
+  daría lo mismo, más lento y con más riesgo. Se reempaqueta el `.deb` oficial,
+  verificado contra el `checksums.txt` del release.
+- **Cómo se actualiza:** como cualquier paquete de `[nandios]`. El
+  actualizador diario detecta la versión nueva, el CI la publica y la PC la
+  recibe con `pacman -Syu` o desde el propio UniGetUI, que lista sus propias
+  actualizaciones de Pacman.
+- **Auto-actualizador interno apagado:** con `/opt/unigetui` en manos de
+  pacman, UniGetUI no puede reemplazarse a sí mismo y mostraría un aviso de
+  "no me puedo actualizar". El lanzador `/usr/bin/unigetui` activa
+  `DisableAutoUpdateWingetUI` en la configuración del usuario
+  (`~/.local/share/UniGetUI/Configuration/`) antes de abrirlo.
+- **Contraseña gráfica:** usa `pkexec`, por eso `polkit` va de base.
+- **Requisitos para la ISO:**
+  - `/etc/os-release` con `ID_LIKE=arch`. Sin eso, UniGetUI no ofrece Pacman.
+  - Flathub habilitado.
+- **AUR:** UniGetUI lo soporta a través de `paru` o `yay`, pero eso compila en
+  la PC del usuario. NandiOS no los instala, así que esa sección queda
+  inactiva. Lo que haga falta del AUR se empaqueta en `[nandios]`.
+
 ## Cambios respecto de la lista original
 
 | Pedido | Resolución | Motivo |
 |---|---|---|
-| UniGetUI (tienda) | **Propuesta:** Discover de KDE + Flatpak/Flathub + PackageKit | UniGetUI es una app WinUI solo para Windows: no existe para Linux |
 | Spotify (repo propio) | WebApp | La licencia de Spotify no permite redistribuir su cliente. Alternativa nativa: Flatpak `com.spotify.Client` |
 | Stremio (repo propio) | Flatpak `com.stremio.Stremio` | Es la vía oficial en Linux. El cliente nativo (`stremio-linux-shell`) está en beta |
 | Jan o LM Studio | Jan | Open source; LM Studio es privativo |
@@ -87,6 +113,7 @@ Agregar una WebApp: una línea en `_apps` de
   recibir conexiones remotas: por seguridad, se sugiere **no** habilitarlo
   por defecto).
 - Habilitar Flathub y `multilib`.
+- `/etc/os-release` con `ID=nandios` e `ID_LIKE=arch` (lo necesita UniGetUI).
 
 ## Actualizaciones de estos paquetes
 

@@ -129,3 +129,13 @@ jobs:
           grep -E '^(Name|Exec|Icon)=' /usr/share/applications/nandios-webapp-whatsapp.desktop
           test -x /usr/bin/nandios-webapp
           test -f /usr/share/icons/hicolor/scalable/apps/nandios-webapp-whatsapp.svg
+
+      - name: UniGetUI installs and all its libraries resolve
+        run: |
+          pacman -S --noconfirm unigetui-bin
+          test -x /usr/bin/unigetui && test -x /usr/bin/uniget
+          for f in /opt/unigetui/UniGetUI /opt/unigetui/uniget /opt/unigetui/*.so; do
+            if ldd "$f" | grep -q 'not found'; then echo "missing libs for $f:"; ldd "$f" | grep 'not found'; exit 1; fi
+          done
+          grep -E '^(Name|Exec|Icon)=' /usr/share/applications/unigetui.desktop
+          echo "OK: UniGetUI ready"
