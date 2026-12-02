@@ -223,7 +223,8 @@ if [[ "$PUBLISH" == 1 && "$CHANGED" == 1 ]]; then
     --header-upload 'Cache-Control: public, max-age=31536000, immutable' -v
   log "Uploading database"
   rclone copy "$REPO_DIR" "$REMOTE" \
-    --filter '- *.old' --filter "+ $REPO_NAME.db*" --filter "+ $REPO_NAME.files*" --filter '- *' \
+    --filter '- *.old' --filter '- *.old.sig' \
+    --filter "+ $REPO_NAME.db*" --filter "+ $REPO_NAME.files*" --filter '- *' \
     --header-upload 'Cache-Control: no-cache, max-age=0' -v
 
   log "Pruning files no longer referenced by the DB"
@@ -231,6 +232,10 @@ if [[ "$PUBLISH" == 1 && "$CHANGED" == 1 ]]; then
   { grep -E '\.pkg\.tar\.zst(\.sig)?$' <<<"$REMOTE_FILES" || true; } | while read -r f; do
     base="${f%.sig}"
     grep -qxF "$base" <<<"$KEEP" || { echo "  - $f"; rclone deletefile "$REMOTE/$f"; }
+  done
+  # repo-add's backups (*.old, *.old.sig) are never published.
+  { grep -E '\.old(\.sig)?$' <<<"$REMOTE_FILES" || true; } | while read -r f; do
+    echo "  - $f"; rclone deletefile "$REMOTE/$f"
   done
 fi
 

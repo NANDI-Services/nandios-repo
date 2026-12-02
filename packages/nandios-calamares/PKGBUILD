@@ -13,37 +13,37 @@ arch=('any')
 url="https://github.com/Rettercorp/nandios-repo"
 license=('MIT' 'LicenseRef-NANDI-brand')
 depends=('calamares' 'snapper' 'flatpak' 'squashfs-tools' 'rsync')
-source=("branding/branding.desc"
-        "branding/icon.png"
-        "branding/logo.png"
-        "branding/show.qml"
-        "branding/slide-bg.jpg"
-        "branding/welcome.png"
+source=("branding.desc"
+        "icon.png"
+        "logo.png"
+        "show.qml"
+        "slide-bg.jpg"
+        "welcome.png"
         "cleanup"
         "default-apps.txt"
         "install-nandios.desktop"
-        "modules/bootloader.conf"
-        "modules/displaymanager.conf"
-        "modules/finished.conf"
-        "modules/grubcfg.conf"
-        "modules/initcpio.conf"
-        "modules/initcpiocfg.conf"
-        "modules/keyboard.conf"
-        "modules/locale.conf"
-        "modules/mount.conf"
-        "modules/netinstall.conf"
-        "modules/networkcfg.conf"
-        "modules/packages.conf"
-        "modules/partition.conf"
-        "modules/removeuser.conf"
-        "modules/services-systemd.conf"
-        "modules/shellprocess-cleanup.conf"
-        "modules/shellprocess-prepare.conf"
-        "modules/unpackfs.conf"
-        "modules/users.conf"
-        "modules/welcome.conf"
-        "nandiosapps/main.py"
-        "nandiosapps/module.desc"
+        "bootloader.conf"
+        "displaymanager.conf"
+        "finished.conf"
+        "grubcfg.conf"
+        "initcpio.conf"
+        "initcpiocfg.conf"
+        "keyboard.conf"
+        "locale.conf"
+        "mount.conf"
+        "netinstall.conf"
+        "networkcfg.conf"
+        "packages.conf"
+        "partition.conf"
+        "removeuser.conf"
+        "services-systemd.conf"
+        "shellprocess-cleanup.conf"
+        "shellprocess-prepare.conf"
+        "unpackfs.conf"
+        "users.conf"
+        "welcome.conf"
+        "main.py"
+        "module.desc"
         "netinstall.yaml"
         "settings.conf")
 sha256sums=('903b3aa33c57cb8065d461780d0aa7bc197b457998e8817aea633e894971f352'
@@ -81,17 +81,20 @@ sha256sums=('903b3aa33c57cb8065d461780d0aa7bc197b457998e8817aea633e894971f352'
             '16b5fa2c1a7a24c39935c19201774ada6ee4cd7355e42809b9af13e8192917bd')
 
 package() {
-  # makepkg puts local sources in $srcdir by file name, so place each one
-  # according to the folder it has in this repo.
+  # Sources are flat (makepkg looks them up by name next to the PKGBUILD);
+  # place each one by name.
   local etc="$pkgdir/etc/calamares" f
+  install -Dm644 settings.conf "$etc/settings.conf"
   for f in "${source[@]}"; do
     case "$f" in
-      modules/*)     install -Dm644 "${f##*/}" "$etc/modules/${f##*/}" ;;
-      branding/*)    install -Dm644 "${f##*/}" "$etc/branding/nandios/${f##*/}" ;;
-      nandiosapps/*) install -Dm644 "${f##*/}" "$pkgdir/usr/lib/calamares/modules/nandiosapps/${f##*/}" ;;
+      settings.conf) ;;
+      *.conf) install -Dm644 "$f" "$etc/modules/$f" ;;
+      branding.desc|show.qml|icon.png|logo.png|welcome.png|slide-bg.jpg)
+        install -Dm644 "$f" "$etc/branding/nandios/$f" ;;
+      main.py|module.desc)
+        install -Dm644 "$f" "$pkgdir/usr/lib/calamares/modules/nandiosapps/$f" ;;
     esac
   done
-  install -Dm644 settings.conf "$etc/settings.conf"
 
   local share="$pkgdir/usr/share/nandios/installer"
   install -Dm644 netinstall.yaml "$share/netinstall.yaml"
