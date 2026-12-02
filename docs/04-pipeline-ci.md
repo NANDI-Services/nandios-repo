@@ -37,7 +37,7 @@ Archivos: [`.github/workflows/build.yml`](../.github/workflows/build.yml) y
   esa corrida no elimina ningún paquete.
 - **Nada cambió** → no se sube nada (corrida de ~30 s).
 - **Publicar sin `GPG_PRIVATE_KEY`** → aborta: el repo solo sirve paquetes firmados.
-- **`keys/nandios.asc` distinto de `packages/nandios-keyring/nandios.asc`** → aborta.
+- **`keys/nandios.asc` distinto de `packages/nandios-keyring/nandios-pubkey`** → aborta.
 
 ## Job `verify` (contenedor `archlinux:latest`)
 

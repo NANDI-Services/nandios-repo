@@ -37,9 +37,9 @@ clave y que todas las PCs confíen en la nueva.
 ### Rotación de la clave
 
 1. Generar la nueva (`gpg --quick-gen-key "..." ed25519 sign 0`).
-2. En `packages/nandios-keyring/`: agregar la clave nueva a `nandios.asc`
+2. En `packages/nandios-keyring/`: agregar la clave nueva a `nandios-pubkey`
    (las dos claves en el mismo archivo), su huella a `nandios-trusted` y
-   `pkgver` = fecha. Copiar ese `nandios.asc` a `keys/`. Publicar (todavía
+   `pkgver` = fecha. Copiar ese archivo a `keys/nandios.asc`. Publicar (todavía
    firma la vieja).
 3. Esperar a que las PCs actualicen.
 4. Cambiar `GPG_PRIVATE_KEY` por la nueva.

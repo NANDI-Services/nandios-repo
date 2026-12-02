@@ -48,7 +48,7 @@ Dos o más paquetes propios dependen entre sí (`tsort` muestra cuáles). Hay
 que cortar el ciclo: normalmente una de las dependencias es opcional
 (`optdepends`).
 
-### `ERROR: keys/nandios.asc and packages/nandios-keyring/nandios.asc differ`
+### `ERROR: keys/nandios.asc and packages/nandios-keyring/nandios-pubkey differ`
 
 Se cambió la clave en un lugar y no en el otro. Tienen que ser idénticas
 (ver rotación en [seguridad](07-seguridad.md)).

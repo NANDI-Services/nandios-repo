@@ -42,9 +42,9 @@ db_field() {
 }
 
 # ------------------------------------------------------------ sanity checks
-if [[ -f "$WORKSPACE/packages/$REPO_NAME-keyring/$REPO_NAME.asc" ]]; then
-  cmp -s "$PUBKEY" "$WORKSPACE/packages/$REPO_NAME-keyring/$REPO_NAME.asc" \
-    || die "keys/$REPO_NAME.asc and packages/$REPO_NAME-keyring/$REPO_NAME.asc differ"
+if [[ -f "$WORKSPACE/packages/$REPO_NAME-keyring/$REPO_NAME-pubkey" ]]; then
+  cmp -s "$PUBKEY" "$WORKSPACE/packages/$REPO_NAME-keyring/$REPO_NAME-pubkey" \
+    || die "keys/$REPO_NAME.asc and packages/$REPO_NAME-keyring/$REPO_NAME-pubkey differ"
 fi
 if [[ "$PUBLISH" == 1 && -z "${GPG_PRIVATE_KEY:-}" ]]; then
   die "PUBLISH=1 needs GPG_PRIVATE_KEY: the repo only serves signed packages"

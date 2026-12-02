@@ -1,6 +1,8 @@
 # Maintainer: NandiOS <repo@rettercorp.com>
 # Trust anchor of the [nandios] repo. Preinstalled on the NandiOS ISO.
 # To rotate or add keys: see docs/07-seguridad.md (bump pkgver to the date).
+# The key file has no .asc extension on purpose: makepkg would treat it as a
+# detached signature of another source.
 pkgname=nandios-keyring
 pkgver=20261202
 pkgrel=1
@@ -10,7 +12,7 @@ url="https://github.com/Rettercorp/nandios-repo"
 license=('MIT')
 makedepends=('gnupg')
 install=nandios-keyring.install
-source=("nandios.asc"
+source=("nandios-pubkey"
         "nandios-trusted"
         "nandios-revoked")
 sha256sums=('565489fb7f0732102829ef2e822167512b372beac3e052d6b5044668b8c32bb0'
@@ -18,7 +20,7 @@ sha256sums=('565489fb7f0732102829ef2e822167512b372beac3e052d6b5044668b8c32bb0'
             'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
 
 build() {
-  gpg --dearmor < nandios.asc > nandios.gpg
+  gpg --dearmor < nandios-pubkey > nandios.gpg
 }
 
 package() {
