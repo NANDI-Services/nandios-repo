@@ -1,0 +1,30 @@
+#!/bin/sh
+# nandios-webapp ID URL
+# Opens URL as a standalone app window (no tabs, no address bar), with its own
+# profile per web app so logins, cookies and notifications stay separate.
+# Uses the first Chromium-based browser installed (Chrome is NandiOS' default).
+set -eu
+
+if [ $# -lt 2 ]; then
+  echo "usage: nandios-webapp ID URL" >&2
+  exit 2
+fi
+id=$1
+url=$2
+base="${XDG_DATA_HOME:-$HOME/.local/share}/nandios-webapps"
+
+for browser in google-chrome-stable brave chromium; do
+  if command -v "$browser" >/dev/null 2>&1; then
+    profile="$base/$id/$browser"
+    mkdir -p "$profile"
+    exec "$browser" \
+      --app="$url" \
+      --class="WebApp-$id" \
+      --user-data-dir="$profile" \
+      --no-first-run \
+      --no-default-browser-check
+  fi
+done
+
+# No Chromium-based browser installed: open it in the default browser.
+exec xdg-open "$url"

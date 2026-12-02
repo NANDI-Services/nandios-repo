@@ -1,0 +1,127 @@
+# NandiOS · catálogo de software
+#
+# Fuente de verdad para la ISO y el instalador (etapa 2/3): de acá salen la
+# lista de paquetes de la ISO y las opciones que el usuario elige al instalar.
+#
+# origen:
+#   nandios   repo propio, precompilado en este repositorio (packages/)
+#   core | extra | multilib   repos oficiales de Arch (no se empaquetan acá)
+#   flatpak   Flathub (se instala con flatpak, no con pacman)
+#
+# modo:
+#   base          siempre instalado, el usuario no lo elige
+#   por_defecto   aparece tildado en el instalador
+#   opcional      aparece destildado en el instalador
+
+version: 1
+
+preinstalado:
+  - grupo: Confianza del repo NandiOS
+    paquetes:
+      - { nombre: nandios-keyring, origen: nandios }
+  - grupo: Tienda de apps
+    nota: >
+      UniGetUI no existe para Linux (es una app WinUI solo para Windows).
+      Propuesta: Discover de KDE con Flatpak/Flathub y PackageKit para los
+      repos pacman. Pendiente de confirmación.
+    paquetes:
+      - { nombre: flatpak, origen: extra }
+      - { nombre: discover, origen: extra, estado: propuesta }
+      - { nombre: flatpak-kcm, origen: extra, estado: propuesta }
+      - { nombre: packagekit-qt6, origen: extra, estado: propuesta }
+  - grupo: Multimedia y fotos
+    paquetes:
+      - { nombre: vlc, origen: extra }
+      - { nombre: ffmpeg, origen: extra }
+      - { nombre: gstreamer, origen: extra }
+      - { nombre: gst-plugins-good, origen: extra }
+      - { nombre: gst-plugins-bad, origen: extra }
+      - { nombre: gst-plugins-ugly, origen: extra }
+      - { nombre: gst-libav, origen: extra }
+      - { nombre: libheif, origen: extra, nota: fotos de iPhone (HEIC) }
+      - { nombre: webp-pixbuf-loader, origen: extra }
+  - grupo: Herramientas de escritorio
+    paquetes:
+      - { nombre: spectacle, origen: extra, nota: "capturas; atajo Win+Shift+S (configurar en la ISO)" }
+      - { nombre: skanpage, origen: extra }
+      - { nombre: sane, origen: extra }
+      - { nombre: kdeconnect, origen: extra }
+      - { nombre: kio-gdrive, origen: extra }
+  - grupo: Compatibilidad Windows
+    paquetes:
+      - { nombre: ttf-liberation, origen: extra }
+      - { nombre: ttf-carlito, origen: extra }
+      - { nombre: ttf-caladea, origen: extra }
+      - { nombre: noto-fonts-emoji, origen: extra }
+      - { nombre: unrar, origen: extra }
+      - { nombre: 7zip, origen: extra, nota: "reemplaza a p7zip, que ya no existe en Arch" }
+      - { nombre: unzip, origen: extra }
+      - { nombre: zip, origen: extra }
+      - { nombre: ntfs-3g, origen: extra }
+      - { nombre: kio-extras, origen: extra }
+      - { nombre: libimobiledevice, origen: extra }
+      - { nombre: ifuse, origen: extra }
+  - grupo: Sistema y blindaje
+    paquetes:
+      - { nombre: btrfs-progs, origen: core }
+      - { nombre: snapper, origen: extra }
+      - { nombre: grub-btrfs, origen: extra }
+      - { nombre: snap-pac, origen: extra }
+      - { nombre: ufw, origen: extra }
+      - { nombre: reflector, origen: extra }
+      - { nombre: cups, origen: extra }
+      - { nombre: avahi, origen: extra }
+      - { nombre: bluez, origen: extra }
+      - { nombre: pipewire, origen: extra }
+      - { nombre: gamemode, origen: extra }
+      - { nombre: vulkan-icd-loader, origen: extra }
+      - { nombre: lib32-vulkan-icd-loader, origen: multilib }
+
+seleccionable:
+  - grupo: Navegadores
+    apps:
+      - { app: Google Chrome, paquete: google-chrome, origen: nandios, modo: por_defecto, navegador_predeterminado: true }
+      - { app: Brave, paquete: brave-bin, origen: nandios, modo: opcional }
+      - { app: Firefox, paquete: firefox, origen: extra, modo: opcional }
+
+  - grupo: Inteligencia Artificial
+    nota: WebApps en ventana propia; usan Chrome (o Brave/Chromium si no está).
+    apps:
+      - { app: ChatGPT, paquete: nandios-webapp-chatgpt, origen: nandios, modo: opcional }
+      - { app: Gemini, paquete: nandios-webapp-gemini, origen: nandios, modo: opcional }
+      - { app: Claude, paquete: nandios-webapp-claude, origen: nandios, modo: opcional }
+      - { app: Perplexity, paquete: nandios-webapp-perplexity, origen: nandios, modo: opcional }
+      - { app: DeepSeek, paquete: nandios-webapp-deepseek, origen: nandios, modo: opcional }
+      - { app: Jan (IA offline), paquete: jan-bin, origen: nandios, modo: opcional,
+          nota: "elegido sobre LM Studio: Jan es open source (Apache-2.0); LM Studio es privativo" }
+
+  - grupo: Creación, diseño y video
+    apps:
+      - { app: ArtCraft Launcher, paquete: artcraft-launcher-bin, origen: nandios, modo: por_defecto,
+          acceso_escritorio: true }
+      - { app: OpenCut, paquete: nandios-webapp-opencut, origen: nandios, modo: opcional }
+      - { app: Kdenlive, paquete: kdenlive, origen: extra, modo: opcional }
+      - { app: OBS Studio, paquete: obs-studio, origen: extra, modo: opcional }
+
+  - grupo: Gaming
+    apps:
+      - { app: Steam, paquete: steam, origen: multilib, modo: opcional }
+      - { app: Lutris, paquete: lutris, origen: extra, modo: opcional }
+      - { app: Heroic Games Launcher, paquete: heroic-games-launcher-bin, origen: nandios, modo: opcional }
+      - { app: Discord, paquete: discord, origen: extra, modo: opcional }
+
+  - grupo: Comunicación y entretenimiento
+    apps:
+      - { app: WhatsApp, paquete: nandios-webapp-whatsapp, origen: nandios, modo: por_defecto }
+      - { app: Telegram, paquete: telegram-desktop, origen: extra, modo: opcional }
+      - { app: Spotify, paquete: nandios-webapp-spotify, origen: nandios, modo: opcional,
+          nota: "WebApp: la licencia de Spotify no permite redistribuir su cliente. Alternativa nativa: flatpak com.spotify.Client" }
+      - { app: Stremio, paquete: com.stremio.Stremio, origen: flatpak, modo: opcional,
+          nota: "Flathub es la vía oficial de Stremio en Linux; el cliente nativo (stremio-linux-shell) sigue en beta" }
+
+  - grupo: Utilidades
+    apps:
+      - { app: LocalSend, paquete: localsend-bin, origen: nandios, modo: por_defecto }
+      - { app: RustDesk, paquete: rustdesk-bin, origen: nandios, modo: por_defecto }
+      - { app: Bitwarden, paquete: bitwarden, origen: extra, modo: opcional }
+      - { app: qBittorrent, paquete: qbittorrent, origen: extra, modo: opcional }

@@ -1,0 +1,91 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Web apps: websites that open in their own window, with their own icon in the
+# menu and taskbar, like a native app. One split package per web app, so the
+# installer can offer each one separately; all share the nandios-webapp launcher.
+#
+# Add a web app: one line in _apps, its icon in source/sha256sums, bump pkgver.
+# Icons: homarr-labs/dashboard-icons (Apache-2.0) and OpenCut's own brand mark,
+# pinned to a commit. Logos are trademarks of their owners.
+
+pkgbase=nandios-webapps
+_apps=(
+  # id|Name|GenericName|URL|Categories
+  "chatgpt|ChatGPT|Asistente de IA|https://chatgpt.com|Network;Chat;"
+  "gemini|Gemini|Asistente de IA de Google|https://gemini.google.com|Network;Chat;"
+  "claude|Claude|Asistente de IA de Anthropic|https://claude.ai|Network;Chat;"
+  "perplexity|Perplexity|Buscador con IA|https://www.perplexity.ai|Network;Chat;"
+  "deepseek|DeepSeek|Asistente de IA|https://chat.deepseek.com|Network;Chat;"
+  "opencut|OpenCut|Editor de video|https://opencut.app|AudioVideo;Video;AudioVideoEditing;"
+  "whatsapp|WhatsApp|Mensajería|https://web.whatsapp.com|Network;Chat;InstantMessaging;"
+  "spotify|Spotify|Música|https://open.spotify.com|AudioVideo;Audio;Player;"
+)
+pkgname=(nandios-webapp)
+for _a in "${_apps[@]}"; do pkgname+=("nandios-webapp-${_a%%|*}"); done
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS web apps"
+arch=('any')
+url="https://github.com/Rettercorp/nandios-repo"
+license=('MIT')
+
+_di=527ed65bfe15b7a7f762c55740714dd14e0625c1   # homarr-labs/dashboard-icons
+_oc=e668010778568641babef2cc40be4703ae6916d6   # OpenCut-app/OpenCut
+_dash="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/$_di/svg"
+source=("nandios-webapp"
+        "chatgpt.svg::$_dash/chatgpt.svg"
+        "gemini.svg::$_dash/google-gemini.svg"
+        "claude.svg::$_dash/claude-ai.svg"
+        "perplexity.svg::$_dash/perplexity.svg"
+        "deepseek.svg::$_dash/deepseek.svg"
+        "opencut.svg::https://raw.githubusercontent.com/OpenCut-app/OpenCut/$_oc/brand/marks/icon.svg"
+        "whatsapp.svg::$_dash/whatsapp.svg"
+        "spotify.svg::$_dash/spotify.svg")
+sha256sums=('d67a9daf070f0de4b545215c700f44812e8f034cfed3db8305a614800f7c7a96'
+            '5a8dad2864cc1c8109ebae74bea447df2f30b978bdad56749247c406e1cb2227'
+            'cda2df6631d5fa227de3fa04ed78cf354f910ba92a9f086e7455655c10ad9d09'
+            '9e6623e9c03462c51f0cf71f24e38bec8e6e1b93092363e63df580a6f0a4dbe0'
+            '8353f3ab20822f1a933224b0ea32cc39f0c32d5740f4af8c254b0f418e0a3a70'
+            'e556373f3d403cec90c56b19240a57e27d506f2e7bd024fb1ad653543362b1b7'
+            'ab338b6515837b356b0c8aecb1196e78edb6b4f36157e81d33ab7810fb328016'
+            '629ff81469c1200a00c3ce70d829ae8faa4872fa4f786dad890d64966695fd42'
+            '686990a9a97c36746eebfc7cfd1100ef29e07d8f9ada229ab00e34d4298a3dcb')
+
+package_nandios-webapp() {
+  pkgdesc="NandiOS: opens websites as standalone desktop apps"
+  depends=('xdg-utils')
+  optdepends=('google-chrome: default browser for web apps'
+              'brave-bin: used if Chrome is not installed'
+              'chromium: used if Chrome and Brave are not installed')
+  install -Dm755 "$srcdir/nandios-webapp" "$pkgdir/usr/bin/nandios-webapp"
+}
+
+_install_app() {
+  local id=$1 name=$2 generic=$3 appurl=$4 cats=$5
+  install -Dm644 "$srcdir/$id.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/nandios-webapp-$id.svg"
+  install -dm755 "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/nandios-webapp-$id.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$name
+GenericName=$generic
+Comment=$name como aplicación de escritorio
+Exec=nandios-webapp $id $appurl
+Icon=nandios-webapp-$id
+Categories=$cats
+StartupWMClass=WebApp-$id
+StartupNotify=true
+Terminal=false
+EOF
+}
+
+# One package_*() per web app, with literal values so .SRCINFO sees them.
+for _a in "${_apps[@]}"; do
+  IFS='|' read -r _id _name _gen _url _cats <<< "$_a"
+  eval "package_nandios-webapp-${_id}() {
+    pkgdesc='NandiOS web app: ${_name} (${_gen})'
+    depends=('nandios-webapp')
+    _install_app '${_id}' '${_name}' '${_gen}' '${_url}' '${_cats}'
+  }"
+done
+unset _a _id _name _gen _url _cats

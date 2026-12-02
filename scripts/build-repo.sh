@@ -141,6 +141,17 @@ for dir in "${PKGDIRS[@]}"; do
   while read -r n; do OWNER[$n]=$(basename "$dir"); done < <(awk '$1=="pkgname"{print $3}' "$dir/.SRCINFO")
 done
 
+# Every package the catalog says comes from [nandios] must be built here.
+CATALOG="$WORKSPACE/catalog/nandios-apps.yaml"
+if [[ -f "$CATALOG" ]]; then
+  missing_cat=()
+  while read -r p; do
+    [[ -n "${OWNER[$p]:-}" ]] || missing_cat+=("$p")
+  done < <(grep -oE '(paquete|nombre): *[A-Za-z0-9@._+-]+, *origen: *nandios' "$CATALOG" | sed -E 's/^[a-z]+: *([^,]+),.*/\1/')
+  (( ${#missing_cat[@]} == 0 )) || die "catalog lists packages not in packages/: ${missing_cat[*]}"
+  echo "  catalog OK"
+fi
+
 edges() {
   for dir in "${PKGDIRS[@]}"; do
     local base; base=$(basename "$dir")

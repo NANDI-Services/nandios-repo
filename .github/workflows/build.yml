@@ -7,11 +7,13 @@ on:
       - "packages/**"
       - "scripts/**"
       - "keys/**"
+      - "catalog/**"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
       - "packages/**"
       - "scripts/**"
+      - "catalog/**"
   workflow_dispatch:
 
 # Never run two publishes at once: both would rewrite the same pacman DB.

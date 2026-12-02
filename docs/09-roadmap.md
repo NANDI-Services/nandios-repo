@@ -19,13 +19,16 @@
       contenedor de build + orden por `tsort`.
 - [x] Backup de la clave de firma en el NAS.
 
-## Etapa 1.6 · Paquetes del sistema (siguiente)
+## Etapa 1.6 · Paquetes del sistema
 
-- [ ] Definir la lista de software de NandiOS y empaquetarla.
+- [x] Lista de software definida: [catálogo](10-catalogo.md) y
+      `catalog/nandios-apps.yaml`.
+- [x] Paquetes propios: Chrome, Brave, Jan, ArtCraft Launcher, Heroic,
+      LocalSend, RustDesk y 8 WebApps.
+- [ ] Confirmar la tienda de apps (propuesta: Discover + Flathub).
+- [ ] **Actualizaciones automáticas** con `nvchecker` (prioridad: Chrome y Brave).
 - [ ] **Paquetes del AUR con dependencias del AUR**: evaluar
       `aurutils`/`paru` dentro del CI o empaquetar cada dependencia.
-- [ ] **Actualizaciones automáticas**: workflow programado que detecte
-      versiones nuevas del upstream (`nvchecker`) y abra un PR subiendo `pkgver`.
 - [ ] **Branch protection** + Environment `production`.
 - [ ] Primeras apps reales: WebApps, launchers y lo que defina la lista de
       software de NandiOS (ver notas de licencias en [paquetes](05-paquetes.md)).

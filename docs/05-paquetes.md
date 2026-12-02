@@ -90,11 +90,17 @@ recompilan solos (igual que en Arch). Cuando haga falta (cambio de ABI,
 Están soportados: un `PKGBUILD` con `pkgname=(a b)` publica los dos y el
 pipeline controla cada archivo por separado.
 
-## Candidatos mencionados para NandiOS
+## Catálogo
 
-| App | Nota |
-|---|---|
-| **Google Chrome** | Se empaqueta desde el `.deb` oficial, como hace el AUR. ⚠️ Los términos de Google Chrome restringen redistribuirlo: confirmalo antes de publicarlo. La alternativa sin riesgo es un paquete “instalador” que lo descargue de Google en la PC del usuario (sin compilar) o usar **Chromium**, que está en `extra`. |
-| **UniGetUI** | ⚠️ Hoy es una aplicación **solo para Windows** (WinUI/.NET). No hay build para Linux. En NandiOS el equivalente sería una tienda propia o GNOME Software/Discover con este repo y Flatpak. |
-| **WebApps** | Paquetes `arch=('any')` con un `.desktop` y un lanzador (por ejemplo Chromium en modo `--app=URL`). Son ideales para este repo: chicos, sin compilación, sin problemas de licencia. |
-| **ArtCraft Launcher** | Revisar si publica binarios para Linux y con qué licencia. |
+Qué paquetes existen y por qué: [Catálogo de software](10-catalogo.md). Al
+agregar un paquete que el instalador tenga que ofrecer, sumalo también a
+`catalog/nandios-apps.yaml` con `origen: nandios`.
+
+## Paquetes que vienen del AUR
+
+1. Clonar el paquete del AUR y **leer todo**: PKGBUILD, `.install` y scripts.
+2. Verificar que las fuentes sean las oficiales del proyecto y, si el proyecto
+   publica `SHA256SUMS`, cruzar los checksums.
+3. Copiar los archivos a `packages/<nombre>/`, poner a NandiOS como
+   `Maintainer` y pasar a los autores originales a `Contributor`.
+4. Comprobar que las dependencias existan en los repos oficiales o en `[nandios]`.
