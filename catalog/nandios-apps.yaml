@@ -19,6 +19,13 @@ preinstalado:
   - grupo: Confianza del repo NandiOS
     paquetes:
       - { nombre: nandios-keyring, origen: nandios }
+  - grupo: Ajustes de fábrica NandiOS
+    nota: >
+      Sonido en notebooks (SOF), zram, limpieza de caché de pacman, perfiles de
+      energía, compartir pantalla en Wayland, Bloq Num encendido y reloj en dual
+      boot con Windows. Detalle en docs/12-ajustes-de-fabrica.md.
+    paquetes:
+      - { nombre: nandios-defaults, origen: nandios }
   - grupo: Base de la tienda de apps
     nota: >
       Flatpak + Flathub siempre presentes (Stremio y otras apps vienen de ahí).

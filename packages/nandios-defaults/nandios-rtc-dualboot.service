@@ -1,0 +1,11 @@
+[Unit]
+Description=NandiOS: keep the clock right when Windows is also installed
+ConditionPathExists=!/var/lib/nandios/rtc-dualboot.done
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-rtc-dualboot
+
+[Install]
+WantedBy=multi-user.target

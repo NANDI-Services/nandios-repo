@@ -1,0 +1,56 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Factory defaults that fix the most common "Arch on a home PC" problems.
+# Shipping them as a package means every fix here also reaches installed
+# PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
+pkgname=nandios-defaults
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock"
+arch=('any')
+url="https://github.com/Rettercorp/nandios-repo"
+license=('MIT')
+depends=(
+  # 1. Sound and microphone on recent Intel/AMD laptops
+  'sof-firmware' 'alsa-ucm-conf'
+  # 2. No freezes when RAM fills up
+  'zram-generator'
+  # 3. pacman cache cleaned weekly (paccache.timer)
+  'pacman-contrib'
+  # 4. Battery: Power saver / Balanced / Performance slider in Plasma
+  'power-profiles-daemon'
+  # 5. Screen sharing in Meet, Zoom, Discord (Wayland)
+  'xdg-desktop-portal-kde' 'xdg-desktop-portal-gtk'
+  # 7. Dual boot: detect Windows (also lists it in the GRUB menu)
+  'os-prober' 'util-linux'
+)
+install=nandios-defaults.install
+backup=('etc/xdg/kcminputrc')
+source=("zram-generator.conf"
+        "99-nandios-zram.conf"
+        "nandios.conf"
+        "kcminputrc"
+        "80-nandios.preset"
+        "nandios-rtc-dualboot"
+        "nandios-rtc-dualboot.service")
+sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
+            'a90df2954acfffbbb694c6c69207371b4394df116eb42d61a5ae6f1e701fa284'
+            'e8dd3c94316e4a375ee4af1ba822ecd81e64f4a4f1f87af57a1a1fd0ff80f790'
+            '1ffe2e823da9f37ffd80dfe5d2d4278458cb681fb17b4624557a90ed620d13e5'
+            '969fa60930a39e16e3e1d114293ead91a50d153fd52e4c345f7d415cbb095288'
+            '99ae424bad62dae13ae6f03986a6b2141a5fdc1ec49a369cd1bc1bc6391a32a7'
+            '0ec8967ed3420156dc256e5fba4b8ff7a7336f9105c0c9198375d7a95ef9d59c')
+
+package() {
+  # 2. zram
+  install -Dm644 zram-generator.conf "$pkgdir/usr/lib/systemd/zram-generator.conf"
+  install -Dm644 99-nandios-zram.conf "$pkgdir/usr/lib/sysctl.d/99-nandios-zram.conf"
+  # 3, 4 + timesync + 7: services enabled by preset
+  install -Dm644 80-nandios.preset "$pkgdir/usr/lib/systemd/system-preset/80-nandios.preset"
+  # 6. Num Lock: login screen (SDDM) and Plasma session
+  install -Dm644 nandios.conf "$pkgdir/usr/lib/sddm/sddm.conf.d/nandios.conf"  # sorts after default.conf
+  install -Dm644 kcminputrc "$pkgdir/etc/xdg/kcminputrc"
+  # 7. Dual-boot clock
+  install -Dm755 nandios-rtc-dualboot "$pkgdir/usr/lib/nandios/nandios-rtc-dualboot"
+  install -Dm644 nandios-rtc-dualboot.service "$pkgdir/usr/lib/systemd/system/nandios-rtc-dualboot.service"
+}

@@ -1,0 +1,8 @@
+_units="paccache.timer power-profiles-daemon.service systemd-timesyncd.service nandios-rtc-dualboot.service"
+
+# Only on first install: an upgrade must never re-enable a service the user
+# turned off. systemctl works offline too (pacstrap, chroot, installer).
+post_install() {
+  systemctl preset $_units >/dev/null 2>&1 || true
+  sysctl --system >/dev/null 2>&1 || true
+}

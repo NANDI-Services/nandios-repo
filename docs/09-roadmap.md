@@ -35,6 +35,12 @@
 - [ ] Página índice en `https://repo.rettercorp.com/` (HTML con la lista de
       paquetes y las instrucciones).
 
+## Etapa 1.7 · Ajustes de fábrica ✅
+
+- [x] `nandios-defaults`: sonido SOF, zram, `paccache.timer`, perfiles de
+      energía, portales para compartir pantalla, Bloq Num, reloj en dual boot
+      ([detalle](12-ajustes-de-fabrica.md)).
+
 ## Etapa 2 · ISO con `archiso`
 
 - Perfil propio basado en `releng`, con `[nandios]` y `nandios-keyring`.

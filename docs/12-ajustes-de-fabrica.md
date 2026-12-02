@@ -1,0 +1,106 @@
+# 12 · Ajustes de fábrica (`nandios-defaults`)
+
+Son los problemas que más aparecen cuando se usa Arch en una PC de hogar,
+resueltos antes de que el usuario los vea. Todo vive en un solo paquete,
+`nandios-defaults`, preinstalado en NandiOS.
+
+**Por qué un paquete y no ajustes sueltos en la ISO:** si mañana se mejora un
+ajuste, llega a todas las PCs ya instaladas con una actualización normal. Lo
+que se configura una sola vez dentro de la ISO no se actualiza nunca más.
+
+| # | Problema | Solución | Qué instala o configura |
+|---|---|---|---|
+| 1 | Notebook nueva sin sonido ni micrófono | Firmware de audio Intel/AMD (SOF) y perfiles UCM | `sof-firmware`, `alsa-ucm-conf` |
+| 2 | La PC se congela con muchas pestañas | Swap comprimido en RAM (zram) | `zram-generator` + `/usr/lib/systemd/zram-generator.conf` + `/usr/lib/sysctl.d/99-nandios-zram.conf` |
+| 3 | "Disco lleno" a los meses | Limpieza semanal de la caché de pacman | `pacman-contrib` + `paccache.timer` habilitado |
+| 4 | La batería dura poco | Perfiles Ahorro / Equilibrado / Rendimiento | `power-profiles-daemon` habilitado (se integra con el control de batería de Plasma) |
+| 5 | Pantalla negra al compartir en Meet/Zoom/Discord | Portales de escritorio para Wayland | `xdg-desktop-portal-kde`, `xdg-desktop-portal-gtk` |
+| 6 | Bloq Num apagado al prender | Encendido en el login y en la sesión | `/usr/lib/sddm/sddm.conf.d/nandios.conf` (`Numlock=on`) y `/etc/xdg/kcminputrc` (`NumLock=0`) |
+| 7 | Reloj corrido 3 h en dual boot con Windows | Si hay Windows, el reloj de hardware pasa a hora local | `nandios-rtc-dualboot.service` (una sola vez, en el primer arranque) + `os-prober` |
+
+Además se habilita `systemd-timesyncd`, para que la hora se sincronice por
+internet.
+
+## Detalles
+
+### 2 · zram
+
+- Tamaño: `min(ram, 8192)` MB, comprimido con `zstd` (mismo criterio que
+  Fedora). Como se comprime ~3:1, una PC de 4 GB rinde como si tuviera bastante
+  más antes de llegar al límite.
+- `vm.swappiness = 180` y demás valores recomendados por la Arch Wiki para swap
+  sobre zram: el kernel prefiere comprimir antes que congelarse.
+- No hace falta habilitar nada: el generador de systemd crea `/dev/zram0` en
+  cada arranque. Se comprueba con `zramctl` o `swapon --show`.
+
+### 3 · Caché de pacman
+
+`paccache.timer` corre una vez por semana y deja las **3 últimas versiones** de
+cada paquete. Eso alcanza para volver atrás si una actualización sale mal.
+
+### 6 · Bloq Num
+
+El archivo de SDDM se llama `nandios.conf` a propósito: SDDM lee los archivos
+de `sddm.conf.d` en orden alfabético y gana el último. Así va después del
+`default.conf` del propio SDDM, que trae `Numlock=none`. Cualquier ajuste del
+usuario en `/etc/sddm.conf.d/` sigue teniendo prioridad.
+
+En Plasma, `NumLock=0` significa "encendido" (1 = apagado, 2 = no tocar). Si el
+usuario lo cambia en *Preferencias del sistema*, su configuración personal
+manda.
+
+### 7 · Reloj en dual boot
+
+Windows guarda la hora del reloj de hardware en hora local y Linux en UTC.
+Por eso, al volver de un sistema al otro, el reloj queda corrido 3 horas en
+Argentina.
+
+En el primer arranque, `nandios-rtc-dualboot`:
+
+1. Busca Windows: primero `EFI/Microsoft/Boot/bootmgfw.efi` en la partición EFI
+   y, si no lo encuentra, usa `os-prober`.
+2. Si encuentra Windows, escribe `LOCAL` en `/etc/adjtime`. Es lo mismo que
+   hace `timedatectl set-local-rtc 1`, pero sin depender de D-Bus en el
+   arranque.
+3. Deja la marca `/var/lib/nandios/rtc-dualboot.done` para no volver a correr.
+
+Si Windows se instala después que NandiOS: `sudo rm /var/lib/nandios/rtc-dualboot.done`
+y reiniciar.
+
+La instalación (Calamares, etapa 3) también puede aplicarlo en el momento si
+detecta Windows. Este servicio cubre el resto de los casos.
+
+## Servicios y presets
+
+Los servicios se habilitan con un **preset de systemd**
+(`/usr/lib/systemd/system-preset/80-nandios.preset`):
+
+```
+enable paccache.timer
+enable power-profiles-daemon.service
+enable systemd-timesyncd.service
+enable nandios-rtc-dualboot.service
+```
+
+- Se aplican **solo en la primera instalación** del paquete. Una actualización
+  nunca vuelve a habilitar un servicio que el usuario apagó.
+- `systemctl preset-all`, que corre al armar la ISO o el sistema instalado,
+  también los respeta.
+
+## Verificación
+
+En cada publicación, el job `verify` instala `nandios-defaults` en un Arch
+limpio y comprueba:
+
+- que los 4 servicios queden habilitados,
+- que los archivos de Bloq Num y zram estén en su lugar,
+- que el detector de dual boot corra sin errores.
+
+## Agregar un ajuste nuevo
+
+1. El archivo o la dependencia nueva en `packages/nandios-defaults/`.
+2. Subir `pkgver`.
+3. Si el ajuste trae un servicio nuevo, sumarlo al preset **y** manejarlo en
+   `post_upgrade` del `.install`, solo para el servicio nuevo. Si no, las PCs
+   ya instaladas no lo habilitarían.
+4. Documentarlo en esta página.

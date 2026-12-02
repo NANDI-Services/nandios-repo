@@ -139,3 +139,19 @@ jobs:
           done
           grep -E '^(Name|Exec|Icon)=' /usr/share/applications/unigetui.desktop
           echo "OK: UniGetUI ready"
+
+      - name: Factory defaults install and enable their services
+        run: |
+          pacman -S --noconfirm nandios-defaults
+          for u in paccache.timer power-profiles-daemon.service systemd-timesyncd.service nandios-rtc-dualboot.service; do
+            state=$(systemctl is-enabled "$u" 2>/dev/null || true)
+            echo "$u: $state"
+            [ "$state" = enabled ] || { echo "not enabled: $u"; exit 1; }
+          done
+          grep -q '^Numlock=on' /usr/lib/sddm/sddm.conf.d/nandios.conf
+          grep -q '^NumLock=0' /etc/xdg/kcminputrc
+          grep -q 'zram-size' /usr/lib/systemd/zram-generator.conf
+          test -f /usr/lib/sysctl.d/99-nandios-zram.conf
+          /usr/lib/nandios/nandios-rtc-dualboot
+          test -f /var/lib/nandios/rtc-dualboot.done
+          echo "OK: factory defaults in place"

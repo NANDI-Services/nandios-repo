@@ -1,0 +1,5 @@
+# NandiOS: services enabled by default (systemctl preset / preset-all).
+enable paccache.timer
+enable power-profiles-daemon.service
+enable systemd-timesyncd.service
+enable nandios-rtc-dualboot.service

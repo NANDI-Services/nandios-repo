@@ -1,0 +1,26 @@
+#!/bin/sh
+# NandiOS: dual boot with Windows.
+# Windows keeps the hardware clock in local time; Linux keeps it in UTC, so
+# each system shows the clock shifted after booting the other (3 h in
+# Argentina). If Windows is found, keep the hardware clock in local time like
+# Windows does. Runs once (first boot); delete the stamp file to check again.
+set -u
+stamp=/var/lib/nandios/rtc-dualboot.done
+found=""
+
+for esp in /boot /efi /boot/efi; do
+  if [ -e "$esp/EFI/Microsoft/Boot/bootmgfw.efi" ]; then found="EFI ($esp)"; fi
+done
+if [ -z "$found" ] && command -v os-prober >/dev/null 2>&1; then
+  if os-prober 2>/dev/null | grep -qi windows; then found="os-prober"; fi
+fi
+
+if [ -n "$found" ]; then
+  # /etc/adjtime third line: LOCAL; then read the clock as local time.
+  printf '0.0 0 0.0\n0\nLOCAL\n' > /etc/adjtime
+  hwclock --hctosys --localtime
+  echo "Windows detected ($found): hardware clock set to local time"
+else
+  echo "Windows not detected: hardware clock stays in UTC"
+fi
+mkdir -p "${stamp%/*}" && : > "$stamp"
