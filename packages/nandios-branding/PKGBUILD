@@ -5,17 +5,21 @@
 # the nandios-logo icon and the GRUB theme. System defaults only: users' own
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
-pkgver=1.0.2
+pkgver=1.1.0
 pkgrel=1
-pkgdesc="NandiOS look: wallpaper, global theme, start button logo, gold accent and GRUB theme"
+# Papirus folder colour: paleorange = muted amber (goes with Warm Gold).
+# For dark slate instead: bluegrey or nordic.
+_folder_color=paleorange
+pkgdesc="NandiOS look: Nandi dark/light colour schemes, fonts, Papirus icons with amber folders, wallpaper, start button, GRUB theme"
 arch=('any')
 url="https://github.com/Rettercorp/nandios-repo"
 license=('MIT' 'LicenseRef-NANDI-brand' 'OFL-1.1')
-makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'python')   # freetype2: grub-mkfont
+depends=('papirus-icon-theme' 'ttf-jetbrains-mono' 'ttf-ibm-plex')
+makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'python' 'papirus-icon-theme')   # freetype2: grub-mkfont
 optdepends=('plasma-desktop: Plasma desktop and the Breeze SDDM theme'
             'sddm: login screen'
             'grub: boot menu theme')
-backup=('etc/xdg/kdeglobals' 'etc/xdg/kscreenlockerrc' 'etc/xdg/ksplashrc')
+backup=('etc/xdg/kdeglobals' 'etc/xdg/kscreenlockerrc' 'etc/xdg/ksplashrc' 'etc/xdg/kwinrc')
 source=("LICENSE"
         "fondo-2752x1536.jpg"
         "background.png"
@@ -43,6 +47,9 @@ source=("LICENSE"
         "kdeglobals"
         "kscreenlockerrc"
         "ksplashrc"
+        "kwinrc"
+        "NandiDark.colors"
+        "NandiLight.colors"
         "lnf-defaults"
         "org.kde.plasma.desktop-layout.js"
         "lnf-metadata.json"
@@ -74,10 +81,13 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
             'a9030fb86037b5eaed90b1164f42db177f0c009ef208fbb9506400ecaca78fe5'
             '472f034e78629b255697018ebb5068beedbeec5d027f729d25ed917e497f2f3d'
             '20725f77054707e0e30bf8eaaebfe1eaee671e1c18bfb6695ab06f01a378ed2b'
-            'fa714701f984da29e51733498d468146b76885aa1a9ecc116724128919ba4538'
+            'fea7bd273524748bdf6b2c5065dc75986eafd74ea367b2322affd6a753b8df6a'
             'e61c00e3407abc8d93785106a6f5bdbb60c4d224fda834cad52849a31b8ccacf'
             'c01d7f69abf583087fb0df6698725cda082255f1c83f93991d13a732526bbf0e'
-            'c061ba0e367416c043757328fc013abe920d42f93e65cd6b00f96d064a0edf58'
+            '24338b23a3e60c90641e37334f3dc6209599ebca81ba80cd390b0b9a4c5a4455'
+            'e9784bf46fa192a175080ecf354549a0b856597e0d63728e73b1f0a03965dc4a'
+            'd56d53e2e9074a69ab12bc5e5628b92b683064eabdea38c6903e4902e31586f0'
+            '309d439a92be170e01b4efe7a51377a1e4fb8b1d156acb3e881da17173d5318a'
             '954cdcffa04cab7b425a674950254f25f717d869647c26db826c03c1f2fd2dbd'
             '724490dafba44ced6407c082e2372faf6b233e3447165a849b17ba845f79e926'
             'd6f05b5211e868b802021625a7653158c45cb166a32e83dfec6b5585ded98eb0'
@@ -115,7 +125,34 @@ PY
   echo "GRUB fonts generated:"; sed 's/^/  /' <<<"$names"
   while read -r wanted; do
     [ -z "$wanted" ] && continue
-    grep -qxF "$wanted" <<<"$names" || { echo "theme.txt uses font '$wanted', not generated"; return 1; }
+    grep -qxF "$wanted" <<<"$names" || { echo "theme.txt uses font '$wanted', not generated"; return 1; 
+  # Icon themes "Papirus-Nandi" / "Papirus-Nandi-Dark": Papirus with
+  # $_folder_color folders. Same idea as papirus-folders, but in a theme of our
+  # own instead of rewriting papirus-icon-theme's files (which pacman owns).
+  local pair base theme src size f link target n=0
+  for pair in "Papirus:Papirus-Nandi" "Papirus-Dark:Papirus-Nandi-Dark"; do
+    base=${pair%%:*} theme=${pair#*:}
+    rm -rf "$theme"
+    for src in /usr/share/icons/Papirus/*/places /usr/share/icons/$base/*/places; do
+      [ -d "$src" ] || continue
+      size=$(basename "$(dirname "$src")")
+      mkdir -p "$theme/$size/places"
+      for f in "$src"/*; do
+        [ -L "$f" ] || continue
+        link=$(readlink "$f")
+        case "$link" in *-blue*) ;; *) continue ;; esac
+        target=${link//-blue/-$_folder_color}
+        [ -e "$src/$target" ] || continue
+        ln -sfn "$src/$target" "$theme/$size/places/${f##*/}"
+        n=$((n + 1))
+      done
+    done
+    sed -e "s/^Name=.*/Name=$theme/" -e "s/^Inherits=.*/Inherits=$base,breeze,hicolor/" \
+        -e '/^Comment/d' "/usr/share/icons/$base/index.theme" > "$theme/index.theme"
+  done
+  echo "Papirus-Nandi: $n folder icons -> $_folder_color"
+  [ "$n" -gt 100 ] || { echo "too few folder icons, Papirus layout changed?"; return 1; }
+}
   done < <(grep -oE '"JetBrains Mono[A-Za-z ]* [0-9]+"' theme.txt | tr -d '"' | sort -u)
 }
 
@@ -142,6 +179,14 @@ package() {
   install -Dm644 kdeglobals "$pkgdir/etc/xdg/kdeglobals"
   install -Dm644 kscreenlockerrc "$pkgdir/etc/xdg/kscreenlockerrc"
   install -Dm644 ksplashrc "$pkgdir/etc/xdg/ksplashrc"
+  install -Dm644 kwinrc "$pkgdir/etc/xdg/kwinrc"
+
+  # Colour schemes: Nandi Oscuro (default) and Nandi Claro
+  install -Dm644 -t "$pkgdir/usr/share/color-schemes" NandiDark.colors NandiLight.colors
+
+  # Icon themes (symlinks into papirus-icon-theme)
+  install -dm755 "$pkgdir/usr/share/icons"
+  cp -a Papirus-Nandi Papirus-Nandi-Dark "$pkgdir/usr/share/icons/"
 
   # Login screen: Breeze theme with the NandiOS background
   install -Dm644 sddm-theme.conf.user "$pkgdir/usr/share/sddm/themes/breeze/theme.conf.user"

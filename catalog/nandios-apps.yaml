@@ -22,6 +22,7 @@ preinstalado:
       - { nombre: nandios-release, origen: nandios, nota: "os-release: ID=nandios, ID_LIKE=arch (lo necesita UniGetUI)" }
       - { nombre: nandios-branding, origen: nandios, nota: "fondo, tema global, botón de inicio con el isotipo, acento dorado, tema de GRUB" }
       - { nombre: plymouth-theme-nandi-os, origen: nandios, nota: "pantalla de arranque" }
+      - { nombre: nandi-welcome, origen: nandios, nota: "app de bienvenida: primeros pasos, guía rápida, soporte técnico NANDI (arancelado)" }
   - grupo: Ajustes de fábrica NandiOS
     nota: >
       Sonido en notebooks (SOF), zram, limpieza de caché de pacman, perfiles de

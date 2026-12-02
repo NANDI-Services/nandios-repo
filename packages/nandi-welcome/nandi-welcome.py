@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""nandi-welcome: NandiOS welcome app.
+
+First steps, a quick guide for people coming from Windows, and how to get
+(paid) remote support from NANDI Services. NANDI brand: Deep Navy #152331,
+Navy Lifted #1A2B3C cards, Warm Gold #C18E3A as the only accent, JetBrains
+Mono for titles, IBM Plex Sans for text. Voice: sober, technical, direct.
+"""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QProcess, Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon
+from PySide6.QtWidgets import (
+    QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
+    QMessageBox, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
+)
+
+APP_ID = "nandi-welcome"
+SUPPORT_URL = "https://nandi.com.ar"
+AUTOSTART_FILE = Path.home() / ".config" / "autostart" / f"{APP_ID}.desktop"
+LIVE_SESSION = Path("/run/archiso").exists()
+
+DEEP_NAVY, NAVY_LIFTED, NAVY_MEDIUM, NAVY_BORDER = "#152331", "#1A2B3C", "#1E3347", "#2B3B4B"
+GOLD, DEEP_GOLD, WHITE, STEEL, SLATE = "#C18E3A", "#9E732E", "#FFFFFF", "#A0AEC0", "#64748B"
+TITLE_FONT, BODY_FONT = "JetBrains Mono", "IBM Plex Sans"
+
+STYLE = f"""
+QWidget {{ background: {DEEP_NAVY}; color: {WHITE}; font-family: "{BODY_FONT}"; font-size: 14px; }}
+QLabel {{ background: transparent; }}
+QLabel#title {{ font-family: "{TITLE_FONT}"; font-size: 26px; font-weight: 600; letter-spacing: -0.5px; }}
+QLabel#subtitle, QLabel[class="muted"] {{ color: {STEEL}; }}
+QLabel#cardTitle {{ font-family: "{TITLE_FONT}"; font-size: 16px; font-weight: 600; }}
+QLabel#sectionTitle {{ font-family: "{TITLE_FONT}"; font-size: 18px; font-weight: 600; color: {WHITE}; }}
+QLabel#banner {{ background: {NAVY_MEDIUM}; border: 1px solid {GOLD}; border-radius: 8px; padding: 12px 16px; }}
+QFrame#card {{ background: {NAVY_LIFTED}; border: 1px solid {NAVY_BORDER}; border-radius: 10px; }}
+QFrame#card:hover {{ border-color: rgba(193, 142, 58, 0.30); }}
+QFrame#supportCard {{ background: {NAVY_LIFTED}; border: 1px solid rgba(193, 142, 58, 0.30); border-radius: 12px; }}
+QPushButton {{ background: {NAVY_MEDIUM}; color: {WHITE}; border: 1px solid {NAVY_BORDER};
+               border-radius: 6px; padding: 9px 16px; font-weight: 500; }}
+QPushButton:hover {{ border-color: {GOLD}; }}
+QPushButton:focus {{ border-color: {GOLD}; outline: none; }}
+QPushButton#primary {{ background: {GOLD}; color: {DEEP_NAVY}; border: 1px solid {GOLD}; font-weight: 600; }}
+QPushButton#primary:hover {{ background: {DEEP_GOLD}; border-color: {DEEP_GOLD}; }}
+QTabWidget::pane {{ border: none; border-top: 1px solid {NAVY_BORDER}; }}
+QTabBar::tab {{ background: transparent; color: {STEEL}; padding: 10px 18px; margin-right: 4px;
+                font-family: "{TITLE_FONT}"; font-size: 13px; border-bottom: 2px solid transparent; }}
+QTabBar::tab:selected {{ color: {WHITE}; border-bottom: 2px solid {GOLD}; }}
+QTabBar::tab:hover {{ color: {WHITE}; }}
+QCheckBox {{ color: {STEEL}; spacing: 8px; }}
+QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid {NAVY_BORDER}; border-radius: 3px; background: {NAVY_LIFTED}; }}
+QCheckBox::indicator:checked {{ background: {GOLD}; border-color: {GOLD}; }}
+QScrollArea {{ border: none; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; }}
+QScrollBar::handle:vertical {{ background: {NAVY_BORDER}; border-radius: 5px; min-height: 30px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+"""
+
+
+# --------------------------------------------------------------- helpers
+def launch(parent: QWidget, *commands: list[str]) -> None:
+    """Start the first command whose program is installed."""
+    for cmd in commands:
+        if shutil.which(cmd[0]):
+            QProcess.startDetached(cmd[0], cmd[1:])
+            return
+    QMessageBox.information(parent, "No disponible",
+                            f"No se encontró «{commands[0][0]}». Podés instalarlo desde la Tienda de apps (UniGetUI).")
+
+
+def current_scheme() -> str:
+    try:
+        out = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"],
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+        return out or "NandiDark"
+    except (OSError, subprocess.SubprocessError):
+        return "NandiDark"
+
+
+def apply_mode(dark: bool) -> None:
+    scheme, icons = ("NandiDark", "Papirus-Nandi-Dark") if dark else ("NandiLight", "Papirus-Nandi")
+    subprocess.run(["plasma-apply-colorscheme", scheme], capture_output=True)
+    changeicons = "/usr/lib/plasma-changeicons"
+    if os.access(changeicons, os.X_OK):
+        subprocess.run([changeicons, icons], capture_output=True)
+
+
+def autostart_enabled() -> bool:
+    """On by default (/etc/xdg/autostart); a user file with Hidden=true turns it off."""
+    if not AUTOSTART_FILE.exists():
+        return True
+    return "Hidden=true" not in AUTOSTART_FILE.read_text(encoding="utf-8", errors="ignore")
+
+
+def set_autostart(enabled: bool) -> None:
+    AUTOSTART_FILE.parent.mkdir(parents=True, exist_ok=True)
+    AUTOSTART_FILE.write_text(
+        "[Desktop Entry]\nType=Application\nName=Bienvenida a NandiOS\n"
+        f"Exec={APP_ID} --autostart\nIcon=nandios-logo\n"
+        f"Hidden={'false' if enabled else 'true'}\n", encoding="utf-8")
+
+
+def label(text: str, name: str = "", css_class: str = "", wrap: bool = True) -> QLabel:
+    w = QLabel(text)
+    w.setWordWrap(wrap)
+    w.setTextFormat(Qt.RichText)
+    w.setOpenExternalLinks(True)
+    if name:
+        w.setObjectName(name)
+    if css_class:
+        w.setProperty("class", css_class)
+    return w
+
+
+def card(title: str, body: str, buttons: list[QPushButton]) -> QFrame:
+    frame = QFrame()
+    frame.setObjectName("card")
+    lay = QVBoxLayout(frame)
+    lay.setContentsMargins(20, 18, 20, 18)
+    lay.setSpacing(8)
+    lay.addWidget(label(title, "cardTitle"))
+    lay.addWidget(label(body, css_class="muted"))
+    lay.addStretch(1)
+    row = QHBoxLayout()
+    row.setSpacing(8)
+    for b in buttons:
+        row.addWidget(b)
+    row.addStretch(1)
+    lay.addLayout(row)
+    return frame
+
+
+def button(text: str, on_click, primary: bool = False) -> QPushButton:
+    b = QPushButton(text)
+    b.setCursor(Qt.PointingHandCursor)
+    if primary:
+        b.setObjectName("primary")
+    b.clicked.connect(on_click)
+    return b
+
+
+def scrollable(inner: QWidget) -> QScrollArea:
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setWidget(inner)
+    return area
+
+
+# ---------------------------------------------------------------- pages
+class FirstSteps(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        grid = QGridLayout(self)
+        grid.setContentsMargins(4, 20, 4, 4)
+        grid.setSpacing(16)
+        cards = [
+            card("Tienda de apps",
+                 "Instalá, actualizá y quitá programas desde UniGetUI: repositorios de NandiOS y Flathub.",
+                 [button("Abrir la tienda", lambda: launch(self, ["unigetui"]), primary=True)]),
+            card("Impresoras y escáner",
+                 "Agregá una impresora o escaneá documentos. La mayoría se detectan solas por USB o red.",
+                 [button("Impresoras", lambda: launch(self, ["systemsettings", "kcm_printer_manager"])),
+                  button("Escáner", lambda: launch(self, ["skanpage"]))]),
+            card("Celular (KDE Connect)",
+                 "Vinculá tu celular por Wi-Fi: archivos, notificaciones y portapapeles compartidos.",
+                 [button("Abrir KDE Connect", lambda: launch(self, ["kdeconnect-app"]))]),
+            card("Actualizar el sistema",
+                 "Aplica todas las actualizaciones. Antes se guarda una instantánea para poder volver atrás.",
+                 [button("Actualizar", lambda: launch(
+                     self, ["konsole", "--hold", "-e", "sudo", "pacman", "-Syu"]))]),
+        ]
+        for i, c in enumerate(cards):
+            grid.addWidget(c, i // 2, i % 2)
+        grid.setRowStretch(2, 1)
+
+
+class QuickGuide(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.setContentsMargins(4, 20, 16, 16)
+        lay.setSpacing(14)
+
+        lay.addWidget(label("Instalar programas sin archivos .exe", "sectionTitle"))
+        lay.addWidget(label(
+            "En NandiOS no se descargan instaladores de páginas web. Abrí la <b>Tienda de apps</b> "
+            "(UniGetUI), buscá el programa por su nombre y presioná <b>Instalar</b>. Desde el mismo "
+            "lugar se actualiza y se desinstala. Los programas vienen de los repositorios de NandiOS, "
+            "de Arch Linux y de Flathub, verificados con firma digital.", css_class="muted"))
+
+        lay.addWidget(label("Volver atrás si una actualización sale mal", "sectionTitle"))
+        lay.addWidget(label(
+            "Antes de cada actualización el sistema guarda una instantánea (Snapper + Btrfs). "
+            "Si después de actualizar algo deja de funcionar:<br>"
+            "1. Reiniciá la computadora.<br>"
+            "2. En el menú de arranque elegí <b>NandiOS snapshots</b>.<br>"
+            "3. Elegí la instantánea con la fecha anterior a la actualización.<br>"
+            "El sistema arranca tal como estaba en ese momento, en modo de solo lectura: tus "
+            "archivos personales no se tocan. Para dejarlo así de forma permanente, solicitá "
+            "asistencia técnica.", css_class="muted"))
+
+        lay.addWidget(label("Atajos útiles", "sectionTitle"))
+        table = QFrame()
+        table.setObjectName("card")
+        t = QGridLayout(table)
+        t.setContentsMargins(20, 14, 20, 14)
+        t.setHorizontalSpacing(28)
+        t.setVerticalSpacing(10)
+        shortcuts = [
+            ("Win + Shift + S", "Recortar una parte de la pantalla"),
+            ("Impr Pant", "Captura de pantalla"),
+            ("Ctrl + Shift + Esc", "Administrador de tareas (Mission Center)"),
+            ("Win", "Menú de inicio"),
+            ("Win + E", "Explorador de archivos"),
+            ("Win + L", "Bloquear la sesión"),
+            ("Alt + Tab", "Cambiar de ventana"),
+            ("Ctrl + Alt + T", "Terminal"),
+        ]
+        for row, (keys, what) in enumerate(shortcuts):
+            k = label(f"<span style='font-family:\"{TITLE_FONT}\"; color:{GOLD}'>{keys}</span>", wrap=False)
+            t.addWidget(k, row, 0)
+            t.addWidget(label(what), row, 1)
+        t.setColumnStretch(1, 1)
+        lay.addWidget(table)
+        lay.addStretch(1)
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scrollable(inner))
+
+
+class Support(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(4, 20, 4, 4)
+
+        frame = QFrame()
+        frame.setObjectName("supportCard")
+        c = QVBoxLayout(frame)
+        c.setContentsMargins(28, 24, 28, 24)
+        c.setSpacing(12)
+        c.addWidget(label("Soporte técnico NANDI", "sectionTitle"))
+        c.addWidget(label(
+            "NandiOS es gratuito. La <b>asistencia técnica remota es un servicio arancelado</b> de "
+            "NANDI Services y no está incluida con el sistema."))
+        c.addWidget(label(
+            "Cómo funciona:<br>"
+            "1. Solicitá la asistencia en nandi.com.ar y coordiná día y horario.<br>"
+            "2. A la hora acordada, abrí RustDesk y pasale tu ID al técnico.<br>"
+            "3. El técnico se conecta solo mientras vos mantengas la sesión abierta.",
+            css_class="muted"))
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        row.addWidget(button("Solicitar asistencia en nandi.com.ar",
+                             lambda: QDesktopServices.openUrl(QUrl(SUPPORT_URL)), primary=True))
+        row.addWidget(button("Abrir RustDesk", lambda: launch(self, ["rustdesk"])))
+        row.addStretch(1)
+        c.addSpacing(6)
+        c.addLayout(row)
+        c.addWidget(label("Abrí RustDesk solo cuando ya coordinaste con un técnico de NANDI.", css_class="muted"))
+
+        lay.addWidget(frame)
+        lay.addStretch(1)
+
+
+# ---------------------------------------------------------------- window
+class Welcome(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Bienvenida a NandiOS")
+        self.setWindowIcon(QIcon.fromTheme("nandios-logo"))
+        self.resize(940, 640)
+        self.setMinimumSize(760, 540)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(32, 26, 32, 20)
+        root.setSpacing(14)
+
+        # Header: isotipo, title, light/dark switch
+        header = QHBoxLayout()
+        logo = QLabel()
+        logo.setPixmap(QIcon.fromTheme("nandios-logo").pixmap(56, 56))
+        header.addWidget(logo)
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        titles.addWidget(label("Bienvenido a NandiOS", "title", wrap=False))
+        titles.addWidget(label("Tu sistema está listo. Estos son los primeros pasos.", "subtitle", wrap=False))
+        header.addLayout(titles)
+        header.addStretch(1)
+        self.dark = current_scheme() != "NandiLight"
+        self.mode_button = button("", self.toggle_mode)
+        self.update_mode_button()
+        header.addWidget(self.mode_button, alignment=Qt.AlignTop)
+        root.addLayout(header)
+
+        if LIVE_SESSION:
+            banner = QHBoxLayout()
+            banner.addWidget(label("Estás usando NandiOS sin instalar. Los cambios se pierden al apagar.",
+                                   "banner"), 1)
+            banner.addWidget(button("Instalar NandiOS", lambda: launch(self, ["pkexec", "calamares"]),
+                                    primary=True))
+            root.addLayout(banner)
+
+        tabs = QTabWidget()
+        tabs.addTab(FirstSteps(), "Primeros pasos")
+        tabs.addTab(QuickGuide(), "Guía rápida")
+        tabs.addTab(Support(), "Soporte técnico NANDI")
+        root.addWidget(tabs, 1)
+
+        footer = QHBoxLayout()
+        self.autostart = QCheckBox("Iniciar automáticamente al encender")
+        self.autostart.setChecked(autostart_enabled())
+        self.autostart.toggled.connect(set_autostart)
+        footer.addWidget(self.autostart)
+        footer.addStretch(1)
+        footer.addWidget(button("Cerrar", self.close))
+        root.addLayout(footer)
+
+    def update_mode_button(self) -> None:
+        self.mode_button.setText("Modo claro" if self.dark else "Modo oscuro")
+
+    def toggle_mode(self) -> None:
+        self.dark = not self.dark
+        apply_mode(self.dark)
+        self.update_mode_button()
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setApplicationName(APP_ID)
+    app.setDesktopFileName(APP_ID)
+    families = set(QFontDatabase.families())
+    app.setFont(QFont(BODY_FONT if BODY_FONT in families else app.font().family(), 10))
+    app.setStyleSheet(STYLE)
+    w = Welcome()
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

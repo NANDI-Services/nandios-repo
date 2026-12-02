@@ -14,3 +14,7 @@ pkg/
 *PRIVATE*
 .env
 TK*
+
+# Python bytecode
+__pycache__/
+*.pyc

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida a NandiOS
+Comment=Primeros pasos, guía rápida y soporte técnico
+Exec=nandi-welcome --autostart
+Icon=nandios-logo
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

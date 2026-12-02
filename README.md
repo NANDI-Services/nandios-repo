@@ -65,6 +65,7 @@ configurado.
 | [Hoja de ruta](docs/09-roadmap.md) | Próximas etapas de NandiOS |
 | [Catálogo de software](docs/10-catalogo.md) | Qué apps trae NandiOS, de dónde sale cada una y por qué |
 | [Actualizaciones automáticas](docs/11-actualizaciones.md) | Cómo se mantienen al día las apps, sin costo |
+| [Bienvenida](docs/16-bienvenida.md) | App `nandi-welcome`: primeros pasos, guía rápida, soporte técnico NANDI |
 | [Identidad visual](docs/14-branding.md) | Fondo, tema global, botón de inicio, acento dorado, GRUB |
 | [Instalador](docs/15-instalador.md) | Calamares: pasos, selección de apps, limpieza, disco y arranque |
 | [Pantalla de arranque](docs/13-plymouth.md) | Tema Plymouth `nandi-os`: diseño, barra de progreso real, cómo habilitarlo |

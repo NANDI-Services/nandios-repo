@@ -1,0 +1,36 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# NandiOS welcome app (Python 3 + PySide6): first steps, quick guide for people
+# coming from Windows, paid remote support from NANDI Services, light/dark mode.
+# Starts on login by default (/etc/xdg/autostart); the app's checkbox writes a
+# per-user override in ~/.config/autostart. See docs/16-bienvenida.md.
+pkgname=nandi-welcome
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS welcome app: first steps, quick guide and NANDI technical support"
+arch=('any')
+url="https://github.com/Rettercorp/nandios-repo"
+license=('MIT')
+depends=('python' 'pyside6' 'ttf-jetbrains-mono' 'ttf-ibm-plex' 'nandios-branding')
+optdepends=('unigetui-bin: app store'
+            'print-manager: printers'
+            'skanpage: scanner'
+            'kdeconnect: phone integration'
+            'konsole: system update'
+            'rustdesk-bin: remote support session'
+            'plasma-workspace: light/dark mode switch')
+source=("nandi-welcome.py"
+        "nandi-welcome.desktop"
+        "nandi-welcome-autostart.desktop"
+        "LICENSE")
+sha256sums=('c953ab7128295e585ad591bdb6f2c4a2ef89e23e29779a40ad4260e55da3027b'
+            '388deed1eee776c0839dc0d1e5949e7b3a896cf817977c435c2752c122556116'
+            '0eb45cddcb42abda22d51fb432d4ca3205f673531f2df52987bac88cd0881eb0'
+            'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480')
+
+package() {
+  install -Dm755 nandi-welcome.py "$pkgdir/usr/bin/nandi-welcome"
+  install -Dm644 nandi-welcome.desktop "$pkgdir/usr/share/applications/nandi-welcome.desktop"
+  install -Dm644 nandi-welcome-autostart.desktop "$pkgdir/etc/xdg/autostart/nandi-welcome.desktop"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -194,4 +194,27 @@ jobs:
           test -s $G/theme.txt && test -s $G/background.png
           ls $G/*.pf2
           grep -q 'LOGO=nandios-logo' /usr/lib/os-release
+          test -s /usr/share/color-schemes/NandiDark.colors && test -s /usr/share/color-schemes/NandiLight.colors
+          grep -qx 'ColorScheme=NandiDark' /etc/xdg/kdeglobals
+          grep -qx 'Theme=Papirus-Nandi-Dark' /etc/xdg/kdeglobals
+          grep -qx 'blurEnabled=true' /etc/xdg/kwinrc
+          # amber folders: the symlink must resolve into papirus-icon-theme
+          test -e /usr/share/icons/Papirus-Nandi-Dark/48x48/places/folder.svg
+          readlink /usr/share/icons/Papirus-Nandi-Dark/48x48/places/folder.svg
+          fc-list | grep -q 'IBM Plex Sans' && fc-list | grep -q 'JetBrains Mono'
           echo "OK: NandiOS branding in place"
+
+      - name: Welcome app installs and loads
+        run: |
+          pacman -S --noconfirm nandi-welcome
+          test -x /usr/bin/nandi-welcome
+          test -f /etc/xdg/autostart/nandi-welcome.desktop
+          python -m py_compile /usr/bin/nandi-welcome
+          # build the whole window without a display
+          QT_QPA_PLATFORM=offscreen timeout 60 python -c "
+          import runpy, sys; sys.argv=['nandi-welcome']
+          mod = runpy.run_path('/usr/bin/nandi-welcome', run_name='nandi_welcome')
+          from PySide6.QtWidgets import QApplication
+          app = QApplication(sys.argv); app.setStyleSheet(mod['STYLE'])
+          w = mod['Welcome'](); w.show(); app.processEvents(); print('window', w.width(), 'x', w.height())"
+          echo "OK: nandi-welcome builds its window"

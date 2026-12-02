@@ -8,6 +8,10 @@ manda.
 
 | Pieza | Qué es | Dónde |
 |---|---|---|
+| Esquemas de color | **Nandi Oscuro** (`NandiDark`, por defecto) y **Nandi Claro** (`NandiLight`) | `/usr/share/color-schemes/` |
+| Fuentes | IBM Plex Sans (interfaz) y JetBrains Mono (títulos de ventana, monoespaciada) | `/etc/xdg/kdeglobals` |
+| Íconos | `Papirus-Nandi-Dark` / `Papirus-Nandi`: Papirus con carpetas ámbar (`paleorange`) | `/usr/share/icons/` |
+| Translucidez | Blur de KWin activado (panel y menú de inicio) | `/etc/xdg/kwinrc` |
 | Fondo | `fondo.jpg` (2752×1536): isotipo sobre grilla Deep Navy | `/usr/share/wallpapers/NandiOS` |
 | Tema global "NandiOS" | Breeze + fondo + botón de inicio + acento dorado | `/usr/share/plasma/look-and-feel/org.nandios.desktop` |
 | Predeterminado del sistema | `LookAndFeelPackage=org.nandios.desktop`, `AccentColor=193,142,58` | `/etc/xdg/kdeglobals` |
@@ -18,6 +22,38 @@ manda.
 | Sin pantalla de carga de Plasma | La de KDE usa un spinner (prohibido por el manual): de Plymouth se pasa directo al escritorio | `/etc/xdg/ksplashrc` |
 | Inicio de sesión (SDDM) | Tema Breeze con el fondo de NandiOS | `/usr/share/sddm/themes/breeze/theme.conf.user` |
 | Menú de arranque (GRUB) | Tema "nandios" | `/usr/share/grub/themes/nandios` |
+
+## Colores
+
+Generados por `packages/nandios-branding/tools/make-colorschemes.py`, que
+también escribe el `kdeglobals` de sistema. KDE no aplica un esquema solo por
+su nombre: las apps leen las secciones `[Colors:*]`, por eso `kdeglobals` las
+lleva completas.
+
+| Rol | Nandi Oscuro | Nandi Claro |
+|---|---|---|
+| Ventana | Deep Navy `#152331` | `#EEF1F4` (nunca blanco puro) |
+| Vistas / listas | Navy Lifted `#1A2B3C` | `#F7F8FA` |
+| Botones / alternado | Navy Medium `#1E3347` | `#E4E8ED` |
+| Texto | White Primary `#FFFFFF` | Deep Navy `#152331` |
+| Texto secundario | Muted Steel `#A0AEC0` | Slate Dim `#64748B` |
+| Acento / selección | Warm Gold `#C18E3A` con texto Deep Navy (~5,5:1) | ídem |
+| Enlaces | Gold Glow `#D4AF6A` | Deep Gold `#9E732E` |
+
+Estados (solo para estados): Success `#22C55E`, Warning `#F59E0B`, Error
+`#EF4444`. Ningún contenedor usa negro puro.
+
+Cambiar de modo: app de bienvenida, o *Preferencias del sistema → Colores*.
+
+## Íconos: carpetas ámbar sin tocar Papirus
+
+`papirus-folders` reescribe archivos de `papirus-icon-theme`, que son de
+pacman, y eso choca con cada actualización. En cambio, el `build()` del
+paquete crea dos temas propios (`Papirus-Nandi`, `Papirus-Nandi-Dark`) que
+heredan de Papirus y solo agregan enlaces: cada ícono de carpeta que en Papirus
+apunta a la variante azul por defecto apunta, en el nuestro, a la variante
+`paleorange`. Para usar pizarra oscuro en vez de ámbar, cambiar
+`_folder_color=bluegrey` (o `nordic`) en el PKGBUILD y subir `pkgver`.
 
 ## Cómo se aplica
 

@@ -1,0 +1,8 @@
+# NandiOS: subtle blur behind translucent panels and menus.
+[Plugins]
+blurEnabled=true
+contrastEnabled=true
+
+[Effect-blur]
+BlurStrength=6
+NoiseStrength=0

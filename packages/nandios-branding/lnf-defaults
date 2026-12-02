@@ -2,11 +2,11 @@
 widgetStyle=Breeze
 
 [kdeglobals][General]
-ColorScheme=BreezeLight
+ColorScheme=NandiDark
 AccentColor=193,142,58
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=Papirus-Nandi-Dark
 
 [plasmarc][Theme]
 name=default

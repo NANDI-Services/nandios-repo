@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida a NandiOS
+Name[en]=NandiOS Welcome
+Comment=Primeros pasos, guía rápida y soporte técnico
+Exec=nandi-welcome
+Icon=nandios-logo
+Terminal=false
+Categories=System;Settings;
+Keywords=bienvenida;ayuda;soporte;nandi;welcome;help;
+StartupWMClass=nandi-welcome
