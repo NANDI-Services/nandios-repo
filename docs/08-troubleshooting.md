@@ -43,7 +43,7 @@ repo `nandios` al contenedor de build (ver [roadmap](09-roadmap.md)).
 
 ### Aviso `Node.js 20 is deprecated`
 
-Se resolvió usando `actions/checkout@v5` y `actions/upload-artifact@v5`.
+Se resolvió usando `actions/checkout@v5` y `actions/upload-artifact@v7`.
 
 ## Repositorio público
 
