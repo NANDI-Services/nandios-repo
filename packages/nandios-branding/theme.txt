@@ -13,7 +13,7 @@ terminal-box: ""
     top = 58%
     height = 27%
     item_font = "JetBrains Mono Regular 20"
-    selected_item_font = "JetBrains Mono SemiBold 20"
+    selected_item_font = "JetBrains Mono SemiBold Regular 20"
     item_color = "#A0AEC0"
     selected_item_color = "#FFFFFF"
     item_height = 44

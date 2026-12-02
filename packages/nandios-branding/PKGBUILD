@@ -46,7 +46,7 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
             '26f42fe5503fbd1514947741162e91846340d2ff283997fdf900a1a4d166f238'
             '26f42fe5503fbd1514947741162e91846340d2ff283997fdf900a1a4d166f238'
             '6eeb8e99dbd1f83929124e765fdbf67bafcd02ece365d7c62de6a612305fb9ff'
-            '202547c0d2bd3ded00e9dbb53af4599bd244f88daaaf55d726fdd8f1c64125ea'
+            '8b6fc944a5717f5f2abae09436df576506556cd34d7caa82442b1a0f5c5c1e5b'
             '63a0a89d5426c231faf2fd0f612c30f07fb575e5537b82ef09f6432407a03193'
             '5d1d9e4f1eb4492efefc1ebe910d130502ca4a588cce3000c3879af553f36cef'
             '1c058b2843271985ecd606d652e0fdbe0a3057a72824765878d1c4a3813c0108'
@@ -68,17 +68,20 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
 build() {
   # GRUB fonts (JetBrains Mono, SIL OFL). theme.txt refers to them by name.
   local ttf=/usr/share/fonts/TTF size
+  # grub-mkfont only tells Regular from Bold: give SemiBold its own family
+  # name, or it would also be called "JetBrains Mono Regular".
   for size in 14 16 20; do
-    grub-mkfont -s "$size" -o "jbm-regular-$size.pf2" "$ttf/JetBrainsMono-Regular.ttf"
+    grub-mkfont -n "JetBrains Mono" -s "$size" -o "jbm-regular-$size.pf2" "$ttf/JetBrainsMono-Regular.ttf" 2>/dev/null
   done
-  grub-mkfont -s 20 -o jbm-semibold-20.pf2 "$ttf/JetBrainsMono-SemiBold.ttf"
+  grub-mkfont -n "JetBrains Mono SemiBold" -s 20 -o jbm-semibold-20.pf2 "$ttf/JetBrainsMono-SemiBold.ttf" 2>/dev/null
 
   local names wanted
-  names=$(cat ./*.pf2 | strings)
+  names=$(cat ./*.pf2 | strings | grep '^JetBrains Mono')
+  echo "GRUB fonts generated:"; sed 's/^/  /' <<<"$names"
   while read -r wanted; do
     [ -z "$wanted" ] && continue
     grep -qxF "$wanted" <<<"$names" || { echo "theme.txt uses font '$wanted', not generated"; return 1; }
-  done < <(grep -oE '"JetBrains Mono [A-Za-z]+ [0-9]+"' theme.txt | tr -d '"' | sort -u)
+  done < <(grep -oE '"JetBrains Mono[A-Za-z ]* [0-9]+"' theme.txt | tr -d '"' | sort -u)
 }
 
 package() {
