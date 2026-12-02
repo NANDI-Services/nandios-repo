@@ -1,0 +1,15 @@
+# NandiOS: the boot splash lives inside the initramfs. When the theme files
+# are installed or updated and nandi-os is the active theme with the plymouth
+# mkinitcpio hook enabled, rebuild the initramfs so the change shows at boot.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/share/plymouth/themes/nandi-os/*
+
+[Action]
+Description = Updating initramfs with the nandi-os boot splash...
+When = PostTransaction
+Depends = mkinitcpio
+Depends = grep
+Exec = /bin/sh -c '[ "$(plymouth-set-default-theme 2>/dev/null)" = nandi-os ] && grep -qsE "^[[:space:]]*HOOKS=.*plymouth" /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf && mkinitcpio -P || true'

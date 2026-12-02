@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=NandiOS
+Description=NandiOS boot splash: NANDI isotipo and wordmark with a progress bar that follows the real boot progress.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/nandi-os
+ScriptFile=/usr/share/plymouth/themes/nandi-os/nandi-os.script

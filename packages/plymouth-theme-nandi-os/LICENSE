@@ -1,0 +1,9 @@
+plymouth-theme-nandi-os
+
+Code (nandi-os.script, nandi-os.plymouth, tools/, PKGBUILD, hooks): MIT License.
+
+The NANDI isotipo and wordmark (isotipo.png, nandi.png, os.png) are brand
+assets of NANDI Services, used in NandiOS with the owner's permission. They
+are not covered by the MIT License and may not be reused outside NandiOS.
+
+The wordmark is set in JetBrains Mono (SIL Open Font License 1.1).

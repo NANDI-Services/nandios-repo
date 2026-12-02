@@ -1,0 +1,194 @@
+# nandi-os: Plymouth theme for NandiOS
+#
+# Layout from the inicio.jpg reference (1536 px tall), scaled to the screen
+# height. Assets are drawn at 1.5x that reference. Brand rules: Deep Navy
+# background, gold isotipo, no glow, no circular spinners. The horizontal
+# bar follows Plymouth's real boot progress (estimated by plymouthd from the
+# previous boot's duration, /var/lib/plymouth/boot-duration).
+
+# ---------------------------------------------------------------- setup
+REF_H = 1536;
+ASSET_SCALE = 1.5;
+
+Window.SetBackgroundTopColor(0.0824, 0.1373, 0.1922);     # #152331
+Window.SetBackgroundBottomColor(0.0824, 0.1373, 0.1922);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+screen_x = Window.GetX();
+screen_y = Window.GetY();
+k = screen_h / REF_H / ASSET_SCALE;                        # asset px -> screen px
+
+fun scaled(image) {
+    return image.Scale(Math.Int(image.GetWidth() * global.k + 0.5), Math.Int(image.GetHeight() * global.k + 0.5));
+}
+
+# Places an image horizontally centred, with its top edge at top_ref (px on
+# the 1536 reference). Returns the sprite.
+fun place(image, top_ref, z) {
+    local.sprite = Sprite(image);
+    local.sprite.SetX(global.screen_x + Math.Int((global.screen_w - image.GetWidth()) / 2));
+    local.sprite.SetY(global.screen_y + Math.Int(top_ref * global.screen_h / global.REF_H));
+    local.sprite.SetZ(z);
+    return local.sprite;
+}
+
+# ---------------------------------------------------------------- brand
+isotipo_image = scaled(Image("isotipo.png"));
+divider_image = scaled(Image("divider.png"));
+nandi_image   = scaled(Image("nandi.png"));
+os_image      = scaled(Image("os.png"));
+
+isotipo_sprite = place(isotipo_image, 316, 10);
+divider_sprite = place(divider_image, 733, 10);
+nandi_sprite   = place(nandi_image,   910, 10);
+os_sprite      = place(os_image,     1069, 10);
+
+# ---------------------------------------------------------------- progress bar
+BAR_TOP = 1354;
+track_raw = Image("bar-track.png");
+fill_left_raw = Image("bar-fill-left.png");
+track_image = scaled(track_raw);
+track_sprite = place(track_image, BAR_TOP, 20);
+
+fill_inset = Math.Int((track_raw.GetHeight() - fill_left_raw.GetHeight()) / 2 * k + 0.5);
+fill_h = Math.Int(fill_left_raw.GetHeight() * k + 0.5);
+fill_cap = Math.Int(fill_left_raw.GetWidth() * k + 0.5);
+if (fill_cap < 1) fill_cap = 1;
+if (fill_h < 1) fill_h = 1;
+
+fill_left_image  = fill_left_raw.Scale(fill_cap, fill_h);
+fill_right_image = Image("bar-fill-right.png").Scale(fill_cap, fill_h);
+fill_mid_raw     = Image("bar-fill-mid.png");
+
+fill_x = track_sprite.GetX() + fill_inset;
+fill_y = track_sprite.GetY() + fill_inset;
+fill_max = track_image.GetWidth() - 2 * fill_inset;
+
+fill_left_sprite = Sprite(fill_left_image);
+fill_left_sprite.SetPosition(fill_x, fill_y, 21);
+fill_mid_sprite = Sprite();
+fill_mid_sprite.SetZ(21);
+fill_right_sprite = Sprite(fill_right_image);
+fill_right_sprite.SetZ(21);
+
+target_progress = 0;
+shown_progress = 0;
+drawn_width = -1;
+bar_visible = 1;
+
+fun draw_fill(progress) {
+    local.w = Math.Int(global.fill_max * progress);
+    if (local.w < 2 * global.fill_cap) local.w = 2 * global.fill_cap;
+    if (local.w == global.drawn_width) return 0;
+    global.drawn_width = local.w;
+    local.mid_w = local.w - 2 * global.fill_cap;
+    if (local.mid_w > 0) {
+        global.fill_mid_sprite.SetImage(global.fill_mid_raw.Scale(local.mid_w, global.fill_h));
+        global.fill_mid_sprite.SetPosition(global.fill_x + global.fill_cap, global.fill_y, 21);
+        global.fill_mid_sprite.SetOpacity(global.bar_visible);
+    } else {
+        global.fill_mid_sprite.SetOpacity(0);
+    }
+    global.fill_right_sprite.SetPosition(global.fill_x + local.w - global.fill_cap, global.fill_y, 21);
+}
+
+fun set_bar_visible(visible) {
+    global.bar_visible = visible;
+    global.track_sprite.SetOpacity(visible);
+    global.fill_left_sprite.SetOpacity(visible);
+    global.fill_mid_sprite.SetOpacity(visible);
+    global.fill_right_sprite.SetOpacity(visible);
+}
+
+draw_fill(0);
+
+# Real boot progress (0..1) from plymouthd; only ever moves forward.
+fun boot_progress_callback(duration, progress) {
+    if (progress > global.target_progress) global.target_progress = progress;
+}
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+
+# Shutdown / reboot: brand only, no bar.
+mode = Plymouth.GetMode();
+if (mode == "shutdown" || mode == "reboot") set_bar_visible(0);
+
+# ---------------------------------------------------------------- password
+password_label = scaled(Image("password-label.png"));
+password_entry = scaled(Image("password-entry.png"));
+password_bullet = scaled(Image("password-bullet.png"));
+
+label_sprite = place(password_label, BAR_TOP - 70, 30);
+entry_sprite = place(password_entry, BAR_TOP - 10, 30);
+label_sprite.SetOpacity(0);
+entry_sprite.SetOpacity(0);
+bullet_count = 0;
+asking_password = 0;
+
+fun hide_bullets() {
+    for (local.i = 0; local.i < global.bullet_count; local.i++)
+        global.bullet_sprites[local.i].SetOpacity(0);
+}
+
+fun display_password_callback(prompt, bullets) {
+    global.asking_password = 1;
+    set_bar_visible(0);
+    global.label_sprite.SetOpacity(1);
+    global.entry_sprite.SetOpacity(1);
+    hide_bullets();
+    local.bw = global.password_bullet.GetWidth();
+    local.step = local.bw + Math.Int(local.bw * 0.8);
+    local.max = Math.Int((global.password_entry.GetWidth() - 2 * local.step) / local.step);
+    local.n = bullets;
+    if (local.n > local.max) local.n = local.max;
+    local.x0 = global.entry_sprite.GetX() + local.step;
+    local.y0 = global.entry_sprite.GetY() + Math.Int((global.password_entry.GetHeight() - global.password_bullet.GetHeight()) / 2);
+    for (local.i = 0; local.i < local.n; local.i++) {
+        if (local.i >= global.bullet_count) {
+            global.bullet_sprites[local.i] = Sprite(global.password_bullet);
+            global.bullet_count = local.i + 1;
+        }
+        global.bullet_sprites[local.i].SetPosition(local.x0 + local.i * local.step, local.y0, 31);
+        global.bullet_sprites[local.i].SetOpacity(1);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    global.asking_password = 0;
+    global.label_sprite.SetOpacity(0);
+    global.entry_sprite.SetOpacity(0);
+    hide_bullets();
+    if (global.mode != "shutdown" && global.mode != "reboot") set_bar_visible(1);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# ---------------------------------------------------------------- messages
+# Status messages (fsck, updates...) in Muted Steel #A0AEC0, under the bar.
+message_sprite = Sprite();
+message_sprite.SetZ(40);
+
+fun message_callback(text) {
+    local.image = Image.Text(text, 0.627, 0.682, 0.753);
+    global.message_sprite.SetImage(local.image);
+    global.message_sprite.SetX(global.screen_x + Math.Int((global.screen_w - local.image.GetWidth()) / 2));
+    global.message_sprite.SetY(global.screen_y + Math.Int((global.BAR_TOP + 60) * global.screen_h / global.REF_H));
+}
+Plymouth.SetMessageFunction(message_callback);
+
+# ---------------------------------------------------------------- animation
+# Eases the bar toward the real progress at ~50 fps. No looping animation.
+fun refresh_callback() {
+    if (global.asking_password) return 0;
+    if (global.shown_progress < global.target_progress) {
+        global.shown_progress = global.shown_progress + (global.target_progress - global.shown_progress) * 0.08 + 0.0005;
+        if (global.shown_progress > global.target_progress) global.shown_progress = global.target_progress;
+        draw_fill(global.shown_progress);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun quit_callback() {
+    draw_fill(1);
+}
+Plymouth.SetQuitFunction(quit_callback);

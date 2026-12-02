@@ -1,0 +1,17 @@
+# Make nandi-os the boot splash, unless the user already picked another theme
+# (bgrt and spinner are Plymouth's stock defaults on Arch).
+post_install() {
+  current=$(plymouth-set-default-theme 2>/dev/null)
+  case "$current" in
+    ''|bgrt|spinner|text|details) plymouth-set-default-theme nandi-os ;;
+    nandi-os) ;;
+    *) echo "  -> Plymouth theme '$current' kept. Enable NandiOS's with: plymouth-set-default-theme -R nandi-os" ;;
+  esac
+}
+
+post_remove() {
+  if [ "$(plymouth-set-default-theme 2>/dev/null)" = nandi-os ]; then
+    plymouth-set-default-theme bgrt 2>/dev/null || true
+    echo "  -> Plymouth theme reset to bgrt; run 'mkinitcpio -P' to update the initramfs."
+  fi
+}

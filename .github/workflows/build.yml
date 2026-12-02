@@ -170,3 +170,13 @@ jobs:
           grep -qx 'PRETTY_NAME="NandiOS"' /etc/os-release
           grep '^PRETTY_NAME' /etc/os-release
           echo "OK: NandiOS identity kept after filesystem reinstall"
+
+      - name: Plymouth theme installs and becomes the default
+        run: |
+          pacman -S --noconfirm plymouth-theme-nandi-os
+          test -f /usr/share/plymouth/themes/nandi-os/nandi-os.script
+          for f in isotipo nandi os bar-track bar-fill-left bar-fill-mid bar-fill-right; do
+            test -s /usr/share/plymouth/themes/nandi-os/$f.png
+          done
+          [ "$(plymouth-set-default-theme)" = nandi-os ]
+          echo "OK: nandi-os is the default Plymouth theme"
