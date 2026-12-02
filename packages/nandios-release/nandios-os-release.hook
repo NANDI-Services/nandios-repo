@@ -6,8 +6,9 @@ Type = Path
 Operation = Install
 Operation = Upgrade
 Target = usr/lib/os-release
+Target = etc/os-release
 
 [Action]
 Description = Applying NandiOS identity (os-release)...
 When = PostTransaction
-Exec = /usr/bin/install -m644 /usr/lib/nandios/os-release /usr/lib/os-release
+Exec = /usr/lib/nandios/nandios-apply-os-release /

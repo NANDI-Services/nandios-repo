@@ -1,0 +1,9 @@
+#!/bin/sh
+# NandiOS: write the NandiOS os-release and make /etc/os-release point to it.
+# /etc/os-release is read first by most software; on some systems it is a
+# plain copy instead of the usual symlink to ../usr/lib/os-release.
+# Paths are relative so it also works from a pacman scriptlet's root ("/").
+set -e
+cd "${1:-/}"
+install -m644 usr/lib/nandios/os-release usr/lib/os-release
+ln -sfn ../usr/lib/os-release etc/os-release
