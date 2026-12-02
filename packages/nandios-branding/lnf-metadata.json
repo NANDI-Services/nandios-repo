@@ -11,7 +11,7 @@
         "Id": "org.nandios.desktop",
         "License": "MIT",
         "Name": "NandiOS",
-        "Website": "https://github.com/Rettercorp/nandios-repo"
+        "Website": "https://github.com/NANDI-Services/nandios-repo"
     },
     "X-Plasma-MainScript": "defaults"
 }

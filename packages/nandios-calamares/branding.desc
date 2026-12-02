@@ -16,10 +16,10 @@ strings:
     versionedName:       "NandiOS"
     shortVersionedName:  "NandiOS"
     bootloaderEntryName: "NandiOS"
-    productUrl:          "https://github.com/Rettercorp/nandios-repo"
-    supportUrl:          "https://github.com/Rettercorp/nandios-repo/issues"
-    knownIssuesUrl:      "https://github.com/Rettercorp/nandios-repo/issues"
-    releaseNotesUrl:     "https://github.com/Rettercorp/nandios-repo"
+    productUrl:          "https://github.com/NANDI-Services/nandios-repo"
+    supportUrl:          "https://github.com/NANDI-Services/nandios-repo/issues"
+    knownIssuesUrl:      "https://github.com/NANDI-Services/nandios-repo/issues"
+    releaseNotesUrl:     "https://github.com/NANDI-Services/nandios-repo"
 
 images:
     productIcon:         "icon.png"

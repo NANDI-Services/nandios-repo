@@ -8,7 +8,7 @@ pkgver=1.1.0
 pkgrel=1
 pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc"
 arch=('any')
-url="https://github.com/Rettercorp/nandios-repo"
+url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
 depends=(
   # 1. Sound and microphone on recent Intel/AMD laptops

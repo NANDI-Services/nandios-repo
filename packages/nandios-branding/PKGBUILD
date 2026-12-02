@@ -6,13 +6,13 @@
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
 pkgver=1.1.0
-pkgrel=1
+pkgrel=2
 # Papirus folder colour: paleorange = muted amber (goes with Warm Gold).
 # For dark slate instead: bluegrey or nordic.
 _folder_color=paleorange
 pkgdesc="NandiOS look: Nandi dark/light colour schemes, fonts, Papirus icons with amber folders, wallpaper, start button, GRUB theme"
 arch=('any')
-url="https://github.com/Rettercorp/nandios-repo"
+url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT' 'LicenseRef-NANDI-brand' 'OFL-1.1')
 depends=('papirus-icon-theme' 'ttf-jetbrains-mono' 'ttf-ibm-plex')
 makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'python' 'papirus-icon-theme')   # freetype2: grub-mkfont

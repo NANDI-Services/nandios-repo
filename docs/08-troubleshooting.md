@@ -10,7 +10,7 @@ El Secret `GPG_PRIVATE_KEY` está vacío o se corrompió al cargarlo. Pasó al
 cargarlo con un pipe de PowerShell 5.1. Recargalo desde bash:
 
 ```bash
-gh secret set GPG_PRIVATE_KEY -R Rettercorp/nandios-repo < nandios-signing-PRIVATE.asc
+gh secret set GPG_PRIVATE_KEY -R NANDI-Services/nandios-repo < nandios-signing-PRIVATE.asc
 ```
 
 ### `Failed to lsf ... ListObjectsV2 ... StatusCode: 403`
@@ -88,8 +88,8 @@ caché en Cloudflare → zona `rettercorp.com` → *Caching* → *Purge* (URL
 ## Comandos útiles
 
 ```bash
-gh run list -R Rettercorp/nandios-repo              # últimas corridas
-gh run view <id> -R Rettercorp/nandios-repo --log-failed
-gh workflow run build.yml -R Rettercorp/nandios-repo
+gh run list -R NANDI-Services/nandios-repo              # últimas corridas
+gh run view <id> -R NANDI-Services/nandios-repo --log-failed
+gh workflow run build.yml -R NANDI-Services/nandios-repo
 curl -sI https://repo.rettercorp.com/x86_64/nandios.db   # 200 + no-cache
 ```

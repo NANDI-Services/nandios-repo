@@ -5,10 +5,10 @@
 # it after every filesystem install/upgrade. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-release
 pkgver=1.0.2
-pkgrel=1
+pkgrel=2
 pkgdesc="NandiOS release identity (os-release)"
 arch=('any')
-url="https://github.com/Rettercorp/nandios-repo"
+url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
 depends=('filesystem')
 install=nandios-release.install

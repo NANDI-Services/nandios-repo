@@ -60,8 +60,8 @@ usuarios y el workflow lo marca en rojo.
 ## Ejecutar a mano
 
 ```bash
-gh workflow run build.yml -R Rettercorp/nandios-repo
-gh run watch -R Rettercorp/nandios-repo
+gh workflow run build.yml -R NANDI-Services/nandios-repo
+gh run watch -R NANDI-Services/nandios-repo
 ```
 
 ## Probar localmente (Linux, WSL o Docker)

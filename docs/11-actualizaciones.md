@@ -61,8 +61,8 @@ semanas. Para cambiarla, en `.github/workflows/update.yml`:
 ## Ejecutar a mano
 
 ```bash
-gh workflow run update.yml -R Rettercorp/nandios-repo                 # actualizar ya
-gh workflow run update.yml -R Rettercorp/nandios-repo -f dry_run=true # solo ver qué cambiaría
+gh workflow run update.yml -R NANDI-Services/nandios-repo                 # actualizar ya
+gh workflow run update.yml -R NANDI-Services/nandios-repo -f dry_run=true # solo ver qué cambiaría
 ```
 
 ## Agregar un paquete al actualizador

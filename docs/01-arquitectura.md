@@ -66,4 +66,4 @@ NandiOS se instala igual que uno oficial: `pacman -S <app>`.
 | Paquetes y DB | `https://repo.rettercorp.com/x86_64/` |
 | Clave pública | `https://repo.rettercorp.com/nandios.asc` |
 | Bucket R2 | `nandios-repo` |
-| Repo GitHub | `Rettercorp/nandios-repo` |
+| Repo GitHub | `NANDI-Services/nandios-repo` |

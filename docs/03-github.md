@@ -2,8 +2,13 @@
 
 ## Repositorio
 
-- `https://github.com/Rettercorp/nandios-repo`, **público** (Actions sin costo
+- `https://github.com/NANDI-Services/nandios-repo`, **público** (Actions sin costo
   y PKGBUILDs auditables por cualquiera).
+- Pertenece a la organización **NANDI-Services** (cuenta de GitHub de la
+  empresa), igual que `nandios-iso`. Se transfirieron desde la cuenta personal
+  `Rettercorp`, que sigue con permiso de escritura. Los Secrets viajaron con
+  los repos; GitHub redirige las URLs viejas, pero todo el código y la
+  documentación ya usan `NANDI-Services/...`.
 - Rama principal: `main`. Todo push a `main` que toque `packages/`,
   `scripts/`, `keys/` o el workflow **publica**.
 
@@ -50,9 +55,9 @@ PowerShell 5.1 hacia `gh`. Usá:
 
 ```bash
 # valores de una línea
-gh secret set R2_ACCESS_KEY_ID -R Rettercorp/nandios-repo --body "$VALOR"
+gh secret set R2_ACCESS_KEY_ID -R NANDI-Services/nandios-repo --body "$VALOR"
 # archivos (clave GPG): redirección desde bash
-gh secret set GPG_PRIVATE_KEY -R Rettercorp/nandios-repo < nandios-signing-PRIVATE.asc
+gh secret set GPG_PRIVATE_KEY -R NANDI-Services/nandios-repo < nandios-signing-PRIVATE.asc
 ```
 
 ## Pull requests
