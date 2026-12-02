@@ -85,12 +85,13 @@ seleccionable:
 
   - grupo: Navegadores
     apps:
-      - { app: Google Chrome, paquete: google-chrome, origen: nandios, modo: por_defecto, navegador_predeterminado: true }
+      - { app: Google Chrome, paquete: com.google.Chrome, origen: flatpak, modo: por_defecto, navegador_predeterminado: true,
+          nota: "Flatpak oficial: descarga Chrome directo de Google, sin redistribuirlo; se actualiza solo por Flathub" }
       - { app: Brave, paquete: brave-bin, origen: nandios, modo: opcional }
       - { app: Firefox, paquete: firefox, origen: extra, modo: opcional }
 
   - grupo: Inteligencia Artificial
-    nota: WebApps en ventana propia; usan Chrome (o Brave/Chromium si no está).
+    nota: WebApps en ventana propia; usan Chrome de Flathub (o Brave/Chromium si no está).
     apps:
       - { app: ChatGPT, paquete: nandios-webapp-chatgpt, origen: nandios, modo: opcional }
       - { app: Gemini, paquete: nandios-webapp-gemini, origen: nandios, modo: opcional }

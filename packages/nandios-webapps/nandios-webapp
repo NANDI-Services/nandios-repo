@@ -2,8 +2,10 @@
 # nandios-webapp ID URL
 # Opens URL as a standalone app window (no tabs, no address bar), with its own
 # profile per web app so logins, cookies and notifications stay separate.
-# Uses the first Chromium-based browser installed (Chrome is NandiOS' default).
-set -eu
+#
+# Browser order: Google Chrome from Flathub (NandiOS' default), then a native
+# Chrome, Brave or Chromium if one is installed, else the default browser.
+set -euf   # -f: no globbing, URLs may contain ? or *
 
 if [ $# -lt 2 ]; then
   echo "usage: nandios-webapp ID URL" >&2
@@ -11,18 +13,24 @@ if [ $# -lt 2 ]; then
 fi
 id=$1
 url=$2
-base="${XDG_DATA_HOME:-$HOME/.local/share}/nandios-webapps"
+flags="--app=$url --class=WebApp-$id --no-first-run --no-default-browser-check"
 
+# Flatpak Chrome can only write inside its own sandbox data dir, so its web
+# app profiles live there.
+if command -v flatpak >/dev/null 2>&1 && flatpak info com.google.Chrome >/dev/null 2>&1; then
+  profile="$HOME/.var/app/com.google.Chrome/data/nandios-webapps/$id"
+  mkdir -p "$profile"
+  # shellcheck disable=SC2086
+  exec flatpak run com.google.Chrome $flags --user-data-dir="$profile"
+fi
+
+base="${XDG_DATA_HOME:-$HOME/.local/share}/nandios-webapps"
 for browser in google-chrome-stable brave chromium; do
   if command -v "$browser" >/dev/null 2>&1; then
     profile="$base/$id/$browser"
     mkdir -p "$profile"
-    exec "$browser" \
-      --app="$url" \
-      --class="WebApp-$id" \
-      --user-data-dir="$profile" \
-      --no-first-run \
-      --no-default-browser-check
+    # shellcheck disable=SC2086
+    exec "$browser" $flags --user-data-dir="$profile"
   fi
 done
 

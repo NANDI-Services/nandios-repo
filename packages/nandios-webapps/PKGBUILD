@@ -22,7 +22,7 @@ _apps=(
 )
 pkgname=(nandios-webapp)
 for _a in "${_apps[@]}"; do pkgname+=("nandios-webapp-${_a%%|*}"); done
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="NandiOS web apps"
 arch=('any')
@@ -41,7 +41,7 @@ source=("nandios-webapp"
         "opencut.svg::https://raw.githubusercontent.com/OpenCut-app/OpenCut/$_oc/brand/marks/icon.svg"
         "whatsapp.svg::$_dash/whatsapp.svg"
         "spotify.svg::$_dash/spotify.svg")
-sha256sums=('d67a9daf070f0de4b545215c700f44812e8f034cfed3db8305a614800f7c7a96'
+sha256sums=('4a7b9f481bf3f7255bd47aa5e6f39663c34378a8065c03c8409509d6a4a8eca7'
             '5a8dad2864cc1c8109ebae74bea447df2f30b978bdad56749247c406e1cb2227'
             'cda2df6631d5fa227de3fa04ed78cf354f910ba92a9f086e7455655c10ad9d09'
             '9e6623e9c03462c51f0cf71f24e38bec8e6e1b93092363e63df580a6f0a4dbe0'
@@ -54,7 +54,7 @@ sha256sums=('d67a9daf070f0de4b545215c700f44812e8f034cfed3db8305a614800f7c7a96'
 package_nandios-webapp() {
   pkgdesc="NandiOS: opens websites as standalone desktop apps"
   depends=('xdg-utils')
-  optdepends=('google-chrome: default browser for web apps'
+  optdepends=('flatpak: Google Chrome from Flathub (com.google.Chrome), the default'
               'brave-bin: used if Chrome is not installed'
               'chromium: used if Chrome and Brave are not installed')
   install -Dm755 "$srcdir/nandios-webapp" "$pkgdir/usr/bin/nandios-webapp"

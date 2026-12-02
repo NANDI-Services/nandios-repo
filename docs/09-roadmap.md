@@ -23,8 +23,8 @@
 
 - [x] Lista de software definida: [catálogo](10-catalogo.md) y
       `catalog/nandios-apps.yaml`.
-- [x] Paquetes propios: Chrome, Brave, Jan, ArtCraft Launcher, Heroic,
-      LocalSend, RustDesk y 8 WebApps.
+- [x] Paquetes propios: Brave, Jan, ArtCraft Launcher, Heroic, LocalSend,
+      RustDesk, UniGetUI y 8 WebApps. Chrome por Flatpak oficial.
 - [x] Tienda de apps: UniGetUI (Pacman + Flatpak), actualizado por `[nandios]`.
 - [x] **Actualizaciones automáticas** diarias con `nvchecker` ([detalle](11-actualizaciones.md)).
 - [ ] **Paquetes del AUR con dependencias del AUR**: evaluar

@@ -1,7 +1,8 @@
 # 11 · Actualizaciones automáticas
 
-Las apps de terceros (Chrome, Brave, Jan, Heroic, LocalSend, RustDesk,
-ArtCraft Launcher) se actualizan solas. Ninguna versión nueva requiere
+Las apps de terceros del repo propio (Brave, Jan, Heroic, LocalSend, RustDesk,
+ArtCraft Launcher, UniGetUI) se actualizan solas. Chrome y Stremio vienen de
+Flathub y se actualizan por Flatpak. Ninguna versión nueva requiere
 intervención manual.
 
 ```

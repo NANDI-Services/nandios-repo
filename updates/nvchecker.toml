@@ -6,11 +6,6 @@
 oldver = "/tmp/nvchecker/old.json"
 newver = "/tmp/nvchecker/new.json"
 
-[google-chrome]
-source = "regex"
-url = "https://versionhistory.googleapis.com/v1/chrome/platforms/linux/channels/stable/versions?pageSize=1"
-regex = '"version": "([0-9.]+)"'
-
 [brave-bin]
 source = "github"
 github = "brave/brave-browser"

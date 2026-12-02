@@ -18,7 +18,6 @@ El CI controla que todo lo marcado como `origen: nandios` exista en
 
 | App | Paquete | Fuente | Licencia | Notas |
 |---|---|---|---|---|
-| Google Chrome | `google-chrome` | `.deb` oficial de Google | Privativa | ⚠️ ver [licencias](#licencias) |
 | Brave | `brave-bin` | `.zip` oficial (GitHub de Brave) | MPL-2.0 | PKGBUILD mantenido por Brave en el AUR |
 | Jan (IA offline) | `jan-bin` | `.deb` oficial (GitHub janhq/jan) | Apache-2.0 | Elegido sobre LM Studio, que es privativo |
 | ArtCraft Launcher | `artcraft-launcher-bin` | `.tar.gz` oficial (storytold/craft-launcher) | MIT/Apache-2.0 | Checksum cruzado con el `SHA256SUMS.txt` del proyecto |
@@ -50,10 +49,14 @@ Funcionamiento (`/usr/bin/nandios-webapp ID URL`):
 
 - Abre la URL en modo aplicación (`--app`): ventana propia, sin pestañas ni
   barra de direcciones.
-- Usa el primer navegador disponible entre Chrome, Brave y Chromium. Si no hay
+- Usa Google Chrome de Flathub (el predeterminado de NandiOS). Si no está,
+  el primero disponible entre Chrome nativo, Brave y Chromium. Si no hay
   ninguno, la abre en el navegador predeterminado.
-- **Cada WebApp tiene su propio perfil** (`~/.local/share/nandios-webapps/<id>/`):
-  sesiones, cookies y notificaciones separadas del navegador principal.
+- **Cada WebApp tiene su propio perfil**: sesiones, cookies y notificaciones
+  separadas del navegador principal. Con Chrome de Flathub el perfil vive en
+  `~/.var/app/com.google.Chrome/data/nandios-webapps/<id>/`, porque el sandbox
+  de Flatpak no deja a Chrome escribir en otro lugar del home. Con un
+  navegador nativo vive en `~/.local/share/nandios-webapps/<id>/`.
 - Ícono propio en el menú y en la barra de tareas (`StartupWMClass=WebApp-<id>`).
 
 Agregar una WebApp: una línea en `_apps` de
@@ -93,20 +96,24 @@ Tienda de apps de NandiOS: una sola interfaz para **Pacman** (repos de Arch +
 | Spotify (repo propio) | WebApp | La licencia de Spotify no permite redistribuir su cliente. Alternativa nativa: Flatpak `com.spotify.Client` |
 | Stremio (repo propio) | Flatpak `com.stremio.Stremio` | Es la vía oficial en Linux. El cliente nativo (`stremio-linux-shell`) está en beta |
 | Jan o LM Studio | Jan | Open source; LM Studio es privativo |
+| Google Chrome (repo propio) | Flatpak oficial `com.google.Chrome` | Los términos de Chrome restringen redistribuirlo; el Flatpak lo descarga de Google al instalar y se actualiza por Flathub |
 | `p7zip` | `7zip` | `p7zip` ya no existe en Arch |
 
 ## Licencias
 
-- **Google Chrome:** sus términos de servicio restringen la redistribución.
-  Otros repos binarios de la comunidad Arch lo publican igual, pero es una zona
-  gris legal. Alternativa sin redistribución: Flatpak `com.google.Chrome`,
-  que descarga Chrome directo de Google al instalar.
+- **Google Chrome:** sus términos de servicio restringen la redistribución,
+  así que NandiOS **no** lo publica en `[nandios]`. Se instala con el Flatpak
+  oficial `com.google.Chrome`: el paquete de Flathub descarga Chrome directo
+  de Google en la PC del usuario (`extra-data`) y Flathub lo mantiene al día.
 - **Logos de las WebApps:** son marcas de sus dueños. Se usan solo como
   íconos de acceso directo, igual que en cualquier lanzador.
 
 ## Pendiente para la ISO
 
-- Chrome como navegador predeterminado (`mimeapps.list` de sistema).
+- Chrome (Flatpak) como navegador predeterminado: `com.google.Chrome.desktop`
+  en el `mimeapps.list` de sistema.
+- Los Flatpak (Chrome, Stremio) necesitan internet: se instalan durante la
+  instalación o en el primer arranque, no van dentro de la ISO.
 - Acceso en el escritorio para ArtCraft Launcher.
 - Atajo `Win+Shift+S` para Spectacle.
 - RustDesk: decidir si `rustdesk.service` queda habilitado de fábrica (permite

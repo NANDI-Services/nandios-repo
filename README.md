@@ -76,7 +76,7 @@ configurado.
 ├── packages/                     # un directorio por paquete
 │   ├── nandios-keyring/          # clave de firma del repo (ancla de confianza)
 │   ├── nandios-webapps/          # lanzador + una WebApp por servicio
-│   ├── google-chrome/ brave-bin/ jan-bin/ artcraft-launcher-bin/ ...
+│   ├── unigetui-bin/ brave-bin/ jan-bin/ artcraft-launcher-bin/ ...
 │   └── nandios-hello/            # paquete de prueba del pipeline
 ├── catalog/nandios-apps.yaml     # catálogo de software (ISO + instalador)
 ├── scripts/build-repo.sh         # compila, firma, arma la DB, sube a R2
