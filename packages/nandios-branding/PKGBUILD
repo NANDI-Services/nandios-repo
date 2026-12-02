@@ -11,7 +11,7 @@ pkgdesc="NandiOS look: wallpaper, global theme, start button logo, gold accent a
 arch=('any')
 url="https://github.com/Rettercorp/nandios-repo"
 license=('MIT' 'LicenseRef-NANDI-brand' 'OFL-1.1')
-makedepends=('grub' 'ttf-jetbrains-mono' 'binutils')
+makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'binutils')   # freetype2: grub-mkfont
 optdepends=('plasma-desktop: Plasma desktop and the Breeze SDDM theme'
             'sddm: login screen'
             'grub: boot menu theme')
