@@ -1,0 +1,89 @@
+name: Build & publish repo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/**"
+      - "scripts/**"
+      - "keys/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "packages/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+# Never run two publishes at once: both would rewrite the same pacman DB.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'publish' }}
+  cancel-in-progress: false
+
+env:
+  REPO_NAME: nandios
+  R2_BUCKET: nandios-repo
+  REPO_URL: https://repo.rettercorp.com
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
+      - uses: actions/checkout@v4
+
+      - name: Build packages and publish to R2
+        env:
+          PUBLISH: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          RCLONE_CONFIG_R2_REGION: auto
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+        run: bash scripts/build-repo.sh
+
+      - name: Keep built packages as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: /build/out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # End-to-end check: a clean Arch machine trusts the key, adds the repo
+  # exactly as documented in the README and installs the test package.
+  verify:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Trust NandiOS key
+        run: |
+          pacman-key --init
+          curl -fsSL "$REPO_URL/$REPO_NAME.asc" -o /tmp/key.asc
+          FPR=$(gpg --show-keys --with-colons /tmp/key.asc | awk -F: '/^fpr/{print $10; exit}')
+          pacman-key --add /tmp/key.asc
+          pacman-key --lsign-key "$FPR"
+
+      - name: Add repo to pacman.conf
+        run: |
+          cat >> /etc/pacman.conf <<EOF
+
+          [$REPO_NAME]
+          SigLevel = Required
+          Server = $REPO_URL/\$arch
+          EOF
+
+      - name: Sync and install
+        run: |
+          pacman -Sy --noconfirm
+          pacman -Sl "$REPO_NAME"
+          pacman -S --noconfirm nandios-hello
+          nandios-hello

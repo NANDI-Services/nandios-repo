@@ -1,0 +1,16 @@
+# Build output (never commit packages: they live in R2)
+*.pkg.tar.*
+*.db
+*.db.tar.*
+*.files
+*.files.tar.*
+*.old
+src/
+pkg/
+/x86_64/
+
+# Secrets must never land here
+*.key
+*PRIVATE*
+.env
+TK*

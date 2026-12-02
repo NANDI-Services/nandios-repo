@@ -1,0 +1,5 @@
+# PKGBUILD checksums and shell scripts must stay byte-identical (LF) on every OS.
+* text=auto eol=lf
+*.png binary
+*.svg text eol=lf
+*.zst binary
