@@ -114,7 +114,8 @@ chown -R builder:builder "$WORK"
 # [nandios] for this container: local dir first (fresh builds), public repo as
 # fallback (published packages whose files are not downloaded).
 LOCAL_REPO_ON=0
-SIGLEVEL="Optional"; [[ -n "$SIGN" ]] && SIGLEVEL="Required"
+SIGLEVEL="PackageOptional DatabaseNever"   # unsigned PR builds: local DB has no .sig
+[[ -n "$SIGN" ]] && SIGLEVEL="Required"
 refresh_local_repo() {
   [[ -f "$DB" ]] || return 0
   if [[ "$LOCAL_REPO_ON" != 1 ]]; then
