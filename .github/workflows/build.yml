@@ -154,4 +154,6 @@ jobs:
           test -f /usr/lib/sysctl.d/99-nandios-zram.conf
           /usr/lib/nandios/nandios-rtc-dualboot
           test -f /var/lib/nandios/rtc-dualboot.done
+          grep -q '^X-KDE-Shortcuts=Ctrl+Shift+Esc' /usr/share/kglobalaccel/nandios-taskmanager.desktop
+          grep -q '^Exec=missioncenter' /usr/share/kglobalaccel/nandios-taskmanager.desktop
           echo "OK: factory defaults in place"

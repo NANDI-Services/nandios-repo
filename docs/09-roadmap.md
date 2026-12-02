@@ -41,9 +41,16 @@
       energía, portales para compartir pantalla, Bloq Num, reloj en dual boot
       ([detalle](12-ajustes-de-fabrica.md)).
 
+## Etapa 1.8 · Apps de escritorio y periféricos ✅
+
+- [x] Preinstalados: KolourPaint, Mission Center (Ctrl+Shift+Esc), EasyEffects.
+- [x] Seleccionables (Periféricos): Piper, Solaar, OpenRGB.
+
 ## Etapa 2 · ISO con `archiso`
 
 - Perfil propio basado en `releng`, con `[nandios]` y `nandios-keyring`.
+- Pruebas en máquina virtual: atajos de Plasma (Ctrl+Shift+Esc, Win+Shift+S),
+  Bloq Num, zram, compartir pantalla, WebApps con Chrome de Flathub.
 - Build de la ISO en Actions y publicación en R2 (`iso.rettercorp.com` o
   `repo.rettercorp.com/iso/`) con checksums firmados.
 

@@ -16,6 +16,7 @@ que se configura una sola vez dentro de la ISO no se actualiza nunca más.
 | 4 | La batería dura poco | Perfiles Ahorro / Equilibrado / Rendimiento | `power-profiles-daemon` habilitado (se integra con el control de batería de Plasma) |
 | 5 | Pantalla negra al compartir en Meet/Zoom/Discord | Portales de escritorio para Wayland | `xdg-desktop-portal-kde`, `xdg-desktop-portal-gtk` |
 | 6 | Bloq Num apagado al prender | Encendido en el login y en la sesión | `/usr/lib/sddm/sddm.conf.d/nandios.conf` (`Numlock=on`) y `/etc/xdg/kcminputrc` (`NumLock=0`) |
+| 8 | Ctrl+Shift+Esc no abre nada | Abre Mission Center, como el Administrador de tareas | `/usr/share/kglobalaccel/nandios-taskmanager.desktop` |
 | 7 | Reloj corrido 3 h en dual boot con Windows | Si hay Windows, el reloj de hardware pasa a hora local | `nandios-rtc-dualboot.service` (una sola vez, en el primer arranque) + `os-prober` |
 
 Además se habilita `systemd-timesyncd`, para que la hora se sincronice por
@@ -69,6 +70,22 @@ y reiniciar.
 
 La instalación (Calamares, etapa 3) también puede aplicarlo en el momento si
 detecta Windows. Este servicio cubre el resto de los casos.
+
+### 8 · Ctrl+Shift+Esc: administrador de tareas
+
+Plasma registra como atajos globales predeterminados los `.desktop` de
+`/usr/share/kglobalaccel/` que traen la clave `X-KDE-Shortcuts`. Es el mismo
+mecanismo que usan Konsole (Ctrl+Alt+T) y Spectacle (Win+Shift+S).
+`nandios-taskmanager.desktop` define `Ctrl+Shift+Esc` → `missioncenter`.
+
+- Se revisó que Ctrl+Shift+Esc no lo use ningún otro componente de Plasma.
+  El Monitor del sistema de KDE usa Meta+Esc.
+- Aparece en *Preferencias del sistema → Atajos* como "Administrador de tareas
+  (Mission Center)". El usuario puede cambiarlo.
+- `mission-center` es dependencia opcional: la ISO lo preinstala (ver el
+  catálogo). Sin él, el atajo no hace nada.
+- ⚠️ No se puede probar en CI porque requiere una sesión de Plasma. Queda en la
+  lista de pruebas de la ISO en máquina virtual.
 
 ## Servicios y presets
 

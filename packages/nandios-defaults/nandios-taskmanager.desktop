@@ -1,0 +1,11 @@
+# NandiOS: Ctrl+Shift+Esc opens Mission Center, like the Windows Task Manager.
+# Files in /usr/share/kglobalaccel/ register default global shortcuts in
+# Plasma (same mechanism as Konsole and Spectacle). The user can change it in
+# System Settings > Shortcuts.
+[Desktop Entry]
+Type=Application
+Name=Administrador de tareas (Mission Center)
+Exec=missioncenter
+Icon=io.missioncenter.MissionCenter
+X-KDE-Shortcuts=Ctrl+Shift+Esc
+NoDisplay=true

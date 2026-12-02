@@ -96,8 +96,21 @@ Tienda de apps de NandiOS: una sola interfaz para **Pacman** (repos de Arch +
 | Spotify (repo propio) | WebApp | La licencia de Spotify no permite redistribuir su cliente. Alternativa nativa: Flatpak `com.spotify.Client` |
 | Stremio (repo propio) | Flatpak `com.stremio.Stremio` | Es la vía oficial en Linux. El cliente nativo (`stremio-linux-shell`) está en beta |
 | Jan o LM Studio | Jan | Open source; LM Studio es privativo |
+| NoiseTorch o EasyEffects | EasyEffects | Oficial de Arch, con mantenimiento activo y supresión de ruido RNNoise incluida. NoiseTorch solo está en el AUR y está sin cambios desde enero de 2025 |
 | Google Chrome (repo propio) | Flatpak oficial `com.google.Chrome` | Los términos de Chrome restringen redistribuirlo; el Flatpak lo descarga de Google al instalar y se actualiza por Flathub |
 | `p7zip` | `7zip` | `p7zip` ya no existe en Arch |
+
+## Preinstalados y periféricos (repos oficiales)
+
+| App | Dónde | Notas |
+|---|---|---|
+| KolourPaint | preinstalado | Edición rápida de imágenes, estilo Paint |
+| Mission Center | preinstalado | Monitor del sistema estilo Administrador de tareas. **Ctrl+Shift+Esc** lo abre (ver [ajustes de fábrica](12-ajustes-de-fabrica.md#8--ctrlshiftesc-administrador-de-tareas)) |
+| EasyEffects | preinstalado | Supresión de ruido del micrófono. Viene apagada: el usuario la activa en *Entrada → Reducción de ruido* |
+| Spectacle | preinstalado | **Win+Shift+S** ya viene de fábrica en Spectacle (como en Windows) |
+| Piper | seleccionable · Periféricos | Usa `ratbagd` (se activa solo por D-Bus) |
+| Solaar | seleccionable · Periféricos | Trae sus reglas udev; no requiere configuración |
+| OpenRGB | seleccionable · Periféricos | Periféricos USB funcionan de entrada; el RGB de placa madre y RAM necesita el módulo `i2c-dev` |
 
 ## Licencias
 
@@ -115,7 +128,6 @@ Tienda de apps de NandiOS: una sola interfaz para **Pacman** (repos de Arch +
 - Los Flatpak (Chrome, Stremio) necesitan internet: se instalan durante la
   instalación o en el primer arranque, no van dentro de la ISO.
 - Acceso en el escritorio para ArtCraft Launcher.
-- Atajo `Win+Shift+S` para Spectacle.
 - RustDesk: decidir si `rustdesk.service` queda habilitado de fábrica (permite
   recibir conexiones remotas: por seguridad, se sugiere **no** habilitarlo
   por defecto).

@@ -46,7 +46,11 @@ preinstalado:
       - { nombre: webp-pixbuf-loader, origen: extra }
   - grupo: Herramientas de escritorio
     paquetes:
-      - { nombre: spectacle, origen: extra, nota: "capturas; atajo Win+Shift+S (configurar en la ISO)" }
+      - { nombre: spectacle, origen: extra, nota: "capturas; Win+Shift+S ya viene de fábrica en Spectacle" }
+      - { nombre: kolourpaint, origen: extra, nota: "edición rápida de imágenes, estilo Paint" }
+      - { nombre: mission-center, origen: extra, nota: "monitor del sistema estilo Administrador de tareas; Ctrl+Shift+Esc (lo define nandios-defaults)" }
+      - { nombre: easyeffects, origen: extra,
+          nota: "supresión de ruido del micrófono (RNNoise); elegido sobre NoiseTorch, que no está en los repos oficiales y está sin mantenimiento desde 2025" }
       - { nombre: skanpage, origen: extra }
       - { nombre: sane, origen: extra }
       - { nombre: kdeconnect, origen: extra }
@@ -122,6 +126,12 @@ seleccionable:
       - { app: Lutris, paquete: lutris, origen: extra, modo: opcional }
       - { app: Heroic Games Launcher, paquete: heroic-games-launcher-bin, origen: nandios, modo: opcional }
       - { app: Discord, paquete: discord, origen: extra, modo: opcional }
+
+  - grupo: Periféricos
+    apps:
+      - { app: Piper, paquete: piper, origen: extra, modo: opcional, nota: "DPI y botones de mouses gamer (libratbag)" }
+      - { app: Solaar, paquete: solaar, origen: extra, modo: opcional, nota: "dispositivos Logitech (Unifying/Bolt)" }
+      - { app: OpenRGB, paquete: openrgb, origen: extra, modo: opcional, nota: "luces RGB; el RGB de placa madre y RAM necesita el módulo i2c-dev" }
 
   - grupo: Comunicación y entretenimiento
     apps:

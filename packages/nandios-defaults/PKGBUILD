@@ -4,9 +4,9 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
-pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock"
+pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc"
 arch=('any')
 url="https://github.com/Rettercorp/nandios-repo"
 license=('MIT')
@@ -24,6 +24,7 @@ depends=(
   # 7. Dual boot: detect Windows (also lists it in the GRUB menu)
   'os-prober' 'util-linux'
 )
+optdepends=('mission-center: opened by Ctrl+Shift+Esc (task manager)')
 install=nandios-defaults.install
 backup=('etc/xdg/kcminputrc')
 source=("zram-generator.conf"
@@ -32,14 +33,16 @@ source=("zram-generator.conf"
         "kcminputrc"
         "80-nandios.preset"
         "nandios-rtc-dualboot"
-        "nandios-rtc-dualboot.service")
+        "nandios-rtc-dualboot.service"
+        "nandios-taskmanager.desktop")
 sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             'a90df2954acfffbbb694c6c69207371b4394df116eb42d61a5ae6f1e701fa284'
             'e8dd3c94316e4a375ee4af1ba822ecd81e64f4a4f1f87af57a1a1fd0ff80f790'
             '1ffe2e823da9f37ffd80dfe5d2d4278458cb681fb17b4624557a90ed620d13e5'
             '969fa60930a39e16e3e1d114293ead91a50d153fd52e4c345f7d415cbb095288'
             '99ae424bad62dae13ae6f03986a6b2141a5fdc1ec49a369cd1bc1bc6391a32a7'
-            '0ec8967ed3420156dc256e5fba4b8ff7a7336f9105c0c9198375d7a95ef9d59c')
+            '0ec8967ed3420156dc256e5fba4b8ff7a7336f9105c0c9198375d7a95ef9d59c'
+            'cbc3200f57aa64fe65c0722f2b2c74d740bb07231316e99180e6fb416a8f4f34')
 
 package() {
   # 2. zram
@@ -53,4 +56,6 @@ package() {
   # 7. Dual-boot clock
   install -Dm755 nandios-rtc-dualboot "$pkgdir/usr/lib/nandios/nandios-rtc-dualboot"
   install -Dm644 nandios-rtc-dualboot.service "$pkgdir/usr/lib/systemd/system/nandios-rtc-dualboot.service"
+  # 8. Ctrl+Shift+Esc = task manager (Plasma default global shortcut)
+  install -Dm644 nandios-taskmanager.desktop "$pkgdir/usr/share/kglobalaccel/nandios-taskmanager.desktop"
 }
