@@ -21,6 +21,8 @@ El CI controla que todo lo marcado como `origen: nandios` exista en
 | Brave | `brave-bin` | `.zip` oficial (GitHub de Brave) | MPL-2.0 | PKGBUILD mantenido por Brave en el AUR |
 | Jan (IA offline) | `jan-bin` | `.deb` oficial (GitHub janhq/jan) | Apache-2.0 | Elegido sobre LM Studio, que es privativo |
 | ArtCraft Launcher | `artcraft-launcher-bin` | `.tar.gz` oficial (storytold/craft-launcher) | MIT/Apache-2.0 | Checksum cruzado con el `SHA256SUMS.txt` del proyecto |
+| PdfCraft | `pdfcraft-bin` | `.deb` oficial (storytold/pdfcraft) | MIT/Apache-2.0 | Suite ArtCraft; ver abajo |
+| MailCraft | `mailcraft-bin` | `.deb` oficial (UCSLabs/mailcraft, app de la comunidad del launcher) | MIT/Apache-2.0 | Suite ArtCraft; ver abajo |
 | Heroic Games Launcher | `heroic-games-launcher-bin` | `.pacman` oficial | GPL-3.0 | PKGBUILD mantenido por el equipo de Heroic |
 | LocalSend | `localsend-bin` | `.deb` oficial | Apache-2.0 | |
 | RustDesk | `rustdesk-bin` | `.pkg.tar.zst` oficial | AGPL-3.0 | Trae servicio `rustdesk.service` (ver abajo) |
@@ -62,6 +64,23 @@ Funcionamiento (`/usr/bin/nandios-webapp ID URL`):
 Agregar una WebApp: una línea en `_apps` de
 `packages/nandios-webapps/PKGBUILD`, su ícono en `source`/`sha256sums`, subir
 `pkgver` y sumarla al catálogo.
+
+## Suite ArtCraft
+
+ArtCraft Launcher es el "Creative Cloud" de las Craft Apps. NandiOS trae
+preinstalados el launcher, **PdfCraft** y **MailCraft**.
+
+- Las apps se llaman `<app>-bin` a propósito. El launcher lee `pacman -Q` y
+  reconoce `<app>`, `<app>-bin`, `<app>-git` y el bundle id. Una app que vino
+  de un repositorio pacman la muestra como **instalada** y **no la
+  reemplaza**: deja la actualización al gestor de paquetes. Así no hay copias
+  duplicadas, y las versiones nuevas llegan por `[nandios]` con el
+  actualizador diario.
+- Las demás Craft Apps (PhotoCraft, WordCraft, etc.) se instalan desde el
+  launcher, como siempre.
+- MailCraft es una app de la comunidad (`UCSLabs/mailcraft`) que el propio
+  launcher lista. Es el repo que usa su catálogo; hay otros proyectos con el
+  mismo nombre que no tienen nada que ver.
 
 ## UniGetUI
 

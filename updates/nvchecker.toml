@@ -46,3 +46,15 @@ source = "github"
 github = "Devolutions/UniGetUI"
 use_latest_release = true
 prefix = "v"
+
+[pdfcraft-bin]
+source = "github"
+github = "storytold/pdfcraft"
+use_latest_release = true
+prefix = "v"
+
+[mailcraft-bin]
+source = "github"
+github = "UCSLabs/mailcraft"
+use_latest_release = true
+prefix = "v"

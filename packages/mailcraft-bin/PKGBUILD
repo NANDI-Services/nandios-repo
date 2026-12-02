@@ -1,0 +1,29 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Repackages the official .deb (checksum matches upstream SHA256SUMS.txt).
+# Named <app>-bin on purpose: ArtCraft Launcher recognises it as installed and
+# leaves its updates to pacman ([nandios] + the daily updater).
+pkgname=mailcraft-bin
+_pkgname=mailcraft
+pkgver=0.16.0
+pkgrel=1
+pkgdesc="Open-source native mail, calendar, contacts and tasks, Outlook-style (ArtCraft community app)"
+arch=('x86_64')
+url="https://github.com/UCSLabs/mailcraft"
+license=('MIT OR Apache-2.0')
+depends=('glibc' 'gcc-libs' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'hicolor-icon-theme')
+optdepends=('wayland: native Wayland support'
+            'libx11: X11 and XWayland support'
+            'xdg-desktop-portal: native file dialogs'
+            'gnome-keyring: store account passwords' 'kwallet: store account passwords')
+provides=("$_pkgname")
+conflicts=("$_pkgname" "io.github.billsecond.mailcraft")
+options=('!strip' '!debug')
+source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/$_pkgname-$pkgver-linux-x86_64.deb")
+sha256sums=('1aa06cd1d9c51d02960d708cca5ebbb52550b7077858c5922a0230bb27eb933f')
+
+package() {
+  bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  chmod 755 "$pkgdir" "$pkgdir/usr"
+  install -Dm644 "$pkgdir/usr/share/doc/$_pkgname/LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+}

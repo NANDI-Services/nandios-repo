@@ -113,10 +113,19 @@ seleccionable:
       - { app: Jan (IA offline), paquete: jan-bin, origen: nandios, modo: opcional,
           nota: "elegido sobre LM Studio: Jan es open source (Apache-2.0); LM Studio es privativo" }
 
-  - grupo: Creación, diseño y video
+  - grupo: Suite ArtCraft
+    nota: >
+      ArtCraft Launcher (estilo Adobe Creative Cloud) + PdfCraft y MailCraft
+      preinstalados. Empaquetados como <app>-bin: el launcher los reconoce como
+      instalados y deja sus actualizaciones a pacman ([nandios]).
     apps:
       - { app: ArtCraft Launcher, paquete: artcraft-launcher-bin, origen: nandios, modo: por_defecto,
           acceso_escritorio: true }
+      - { app: PdfCraft, paquete: pdfcraft-bin, origen: nandios, modo: por_defecto, nota: "PDF: leer, anotar, firmar, editar" }
+      - { app: MailCraft, paquete: mailcraft-bin, origen: nandios, modo: por_defecto, nota: "correo, calendario, contactos y tareas, estilo Outlook" }
+
+  - grupo: Creación, diseño y video
+    apps:
       - { app: OpenCut, paquete: nandios-webapp-opencut, origen: nandios, modo: opcional }
       - { app: Kdenlive, paquete: kdenlive, origen: extra, modo: opcional }
       - { app: OBS Studio, paquete: obs-studio, origen: extra, modo: opcional }

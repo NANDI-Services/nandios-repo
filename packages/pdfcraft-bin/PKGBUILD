@@ -1,0 +1,29 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Repackages the official .deb (checksum matches upstream SHA256SUMS.txt).
+# Named <app>-bin on purpose: ArtCraft Launcher recognises it as installed and
+# leaves its updates to pacman ([nandios] + the daily updater).
+pkgname=pdfcraft-bin
+_pkgname=pdfcraft
+pkgver=0.23.2
+pkgrel=1
+pkgdesc="Open-source native PDF workbench: read, annotate, fill and sign, organize and edit PDFs (ArtCraft)"
+arch=('x86_64')
+url="https://github.com/storytold/pdfcraft"
+license=('MIT OR Apache-2.0')
+depends=('glibc' 'gcc-libs' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'hicolor-icon-theme')
+optdepends=('wayland: native Wayland support'
+            'libx11: X11 and XWayland support'
+            'xdg-desktop-portal: native file dialogs'
+            'cups: printing')
+provides=("$_pkgname")
+conflicts=("$_pkgname" "ai.storyteller.pdfcraft")
+options=('!strip' '!debug')
+source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/$_pkgname-$pkgver-linux-x86_64.deb")
+sha256sums=('a3bb94c645d0fa77fc948dacf21199bdd3fd9812f0d506268a97507635e344f8')
+
+package() {
+  bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  chmod 755 "$pkgdir" "$pkgdir/usr"
+  install -Dm644 "$pkgdir/usr/share/doc/$_pkgname/LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+}
