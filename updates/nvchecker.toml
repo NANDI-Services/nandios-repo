@@ -1,0 +1,47 @@
+# Upstream version sources for packages/ (one entry per package folder).
+# Checked by .github/workflows/update.yml; see docs/11-actualizaciones.md.
+# Packages without an entry (nandios-*) are ours and updated by hand.
+
+[__config__]
+oldver = "/tmp/nvchecker/old.json"
+newver = "/tmp/nvchecker/new.json"
+
+[google-chrome]
+source = "regex"
+url = "https://versionhistory.googleapis.com/v1/chrome/platforms/linux/channels/stable/versions?pageSize=1"
+regex = '"version": "([0-9.]+)"'
+
+[brave-bin]
+source = "github"
+github = "brave/brave-browser"
+use_latest_release = true
+prefix = "v"
+
+[jan-bin]
+source = "github"
+github = "janhq/jan"
+use_latest_release = true
+prefix = "v"
+
+[heroic-games-launcher-bin]
+source = "github"
+github = "Heroic-Games-Launcher/HeroicGamesLauncher"
+use_latest_release = true
+prefix = "v"
+
+[localsend-bin]
+source = "github"
+github = "localsend/localsend"
+use_latest_release = true
+prefix = "v"
+
+[rustdesk-bin]
+source = "github"
+github = "rustdesk/rustdesk"
+use_latest_release = true
+
+[artcraft-launcher-bin]
+source = "github"
+github = "storytold/craft-launcher"
+use_latest_release = true
+prefix = "v"

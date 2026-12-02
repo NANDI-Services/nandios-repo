@@ -1,0 +1,39 @@
+name: Check upstream updates
+
+on:
+  schedule:
+    # Every day at 06:17 UTC (03:17 in Argentina). Costs nothing: Actions
+    # minutes are free in public repos, and a check with no updates takes ~1 min.
+    # Every 10 days instead: "17 6 */10 * *"
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only report, do not commit"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # push the version bumps
+  actions: write    # dispatch the build workflow
+
+concurrency:
+  group: updater
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
+      - uses: actions/checkout@v5
+
+      - name: Bump packages to latest upstream
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: bash scripts/update-packages.sh

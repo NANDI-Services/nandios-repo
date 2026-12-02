@@ -26,7 +26,7 @@
 - [x] Paquetes propios: Chrome, Brave, Jan, ArtCraft Launcher, Heroic,
       LocalSend, RustDesk y 8 WebApps.
 - [ ] Confirmar la tienda de apps (propuesta: Discover + Flathub).
-- [ ] **Actualizaciones automáticas** con `nvchecker` (prioridad: Chrome y Brave).
+- [x] **Actualizaciones automáticas** diarias con `nvchecker` ([detalle](11-actualizaciones.md)).
 - [ ] **Paquetes del AUR con dependencias del AUR**: evaluar
       `aurutils`/`paru` dentro del CI o empaquetar cada dependencia.
 - [ ] **Branch protection** + Environment `production`.

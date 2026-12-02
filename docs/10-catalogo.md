@@ -90,7 +90,4 @@ Agregar una WebApp: una línea en `_apps` de
 
 ## Actualizaciones de estos paquetes
 
-Navegadores y apps se actualizan seguido, y Chrome y Brave tienen parches de
-seguridad casi semanales. Hoy, para actualizar se sube `pkgver` y el checksum
-a mano. El próximo paso es automatizarlo con `nvchecker` (ver
-[roadmap](09-roadmap.md)).
+Automáticas y diarias: ver [Actualizaciones automáticas](11-actualizaciones.md).

@@ -64,12 +64,15 @@ configurado.
 | [Solución de problemas](docs/08-troubleshooting.md) | Errores conocidos y cómo resolverlos |
 | [Hoja de ruta](docs/09-roadmap.md) | Próximas etapas de NandiOS |
 | [Catálogo de software](docs/10-catalogo.md) | Qué apps trae NandiOS, de dónde sale cada una y por qué |
+| [Actualizaciones automáticas](docs/11-actualizaciones.md) | Cómo se mantienen al día las apps, sin costo |
 
 ## Estructura
 
 ```
 .
 ├── .github/workflows/build.yml   # CI: build + verify
+├── .github/workflows/update.yml  # actualizador diario (nvchecker)
+├── updates/nvchecker.toml        # fuentes de versión de cada paquete
 ├── packages/                     # un directorio por paquete
 │   ├── nandios-keyring/          # clave de firma del repo (ancla de confianza)
 │   ├── nandios-webapps/          # lanzador + una WebApp por servicio
