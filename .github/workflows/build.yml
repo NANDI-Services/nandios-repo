@@ -49,14 +49,20 @@ jobs:
           RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
         run: bash scripts/build-repo.sh
 
+      # Artifact names can't contain ':' (epoch, e.g. brave-bin-1:1.2.3): ship one tar.
+      - name: Bundle built packages
+        if: always()
+        run: |
+          cd /build/repo 2>/dev/null || exit 0
+          ls *.pkg.tar.zst >/dev/null 2>&1 || exit 0
+          tar -cf /build/packages.tar *.pkg.tar.zst $(ls *.pkg.tar.zst.sig 2>/dev/null)
+
       - name: Keep built packages as artifact
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: packages
-          path: |
-            /build/repo/*.pkg.tar.zst
-            /build/repo/*.pkg.tar.zst.sig
+          path: /build/packages.tar
           if-no-files-found: ignore
           retention-days: 7
 
@@ -106,3 +112,20 @@ jobs:
           pacman -Syy --noconfirm
           pacman -S --noconfirm nandios-hello
           echo "OK: [nandios] verified using only nandios-keyring"
+
+      - uses: actions/checkout@v5
+
+      - name: Every catalog package is published
+        run: |
+          grep -oE '(paquete|nombre): *[A-Za-z0-9@._+-]+, *origen: *nandios' catalog/nandios-apps.yaml             | sed -E 's/^[a-z]+: *([^,]+),.*/\1/' | sort -u > /tmp/want
+          pacman -Slq "$REPO_NAME" | sort -u > /tmp/have
+          missing=$(comm -23 /tmp/want /tmp/have)
+          [ -z "$missing" ] || { echo "Not published: $missing"; exit 1; }
+          echo "OK: $(wc -l < /tmp/want) catalog packages published"
+
+      - name: A web app installs with its launcher and shortcut
+        run: |
+          pacman -S --noconfirm nandios-webapp-whatsapp
+          grep -E '^(Name|Exec|Icon)=' /usr/share/applications/nandios-webapp-whatsapp.desktop
+          test -x /usr/bin/nandios-webapp
+          test -f /usr/share/icons/hicolor/scalable/apps/nandios-webapp-whatsapp.svg
