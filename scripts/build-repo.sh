@@ -98,11 +98,11 @@ if [[ "$PUBLISH" == 1 ]]; then
     if grep -qxF "$f" <<<"$REMOTE_FILES"; then rclone copyto "$REMOTE/$f" "$REPO_DIR/$f"; fi
   done
 else
-  # Pull requests: start from the public DB (unsigned copy is fine, nothing is
-  # published) so dependencies on already published packages resolve.
+  # Pull requests: start from the public DB (+ signatures) so dependencies on
+  # already published packages resolve. Nothing is uploaded.
   log "Fetching public DB (read-only)"
-  for f in "$REPO_NAME".db.tar.gz "$REPO_NAME".files.tar.gz; do
-    curl -fsSL "$REPO_URL/$ARCH/$f" -o "$REPO_DIR/$f" || rm -f "$REPO_DIR/$f"
+  for f in "$REPO_NAME".db.tar.gz{,.sig} "$REPO_NAME".files.tar.gz{,.sig}; do
+    curl -fsSL "$REPO_URL/$ARCH/$f" -o "$REPO_DIR/$f" 2>/dev/null || rm -f "$REPO_DIR/$f"
   done
 fi
 for f in db files; do
