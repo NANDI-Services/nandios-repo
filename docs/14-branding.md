@@ -71,6 +71,9 @@ apunta a la variante azul por defecto apunta, en el nuestro, a la variante
 - **Solo apps instaladas:** las dos listas pasan por `applicationExists()`. Un
   lanzador de una app que no está aparece como un **ícono de archivo en blanco**
   (se vio en la prueba), y el usuario pudo destildar apps en el instalador.
+- **Widget "Mi celular"** a la derecha del botón de inicio, como el panel del
+  teléfono de Windows 11: lo agrega `nandios-desktop-setup` una vez por usuario
+  (ver [Mi celular](17-mi-celular.md)).
 - **Íconos del escritorio** (`nandios-desktop-setup`, autostart en cada inicio
   de sesión): Carpeta personal, Papelera, Mi celular, WordCraft, GridCraft,
   DeckCraft, PdfCraft, MailCraft, Tienda de apps (UniGetUI renombrado) y Chrome,

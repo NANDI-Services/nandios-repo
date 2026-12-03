@@ -1,6 +1,7 @@
 #!/bin/bash
 # NandiOS: Windows-like desktop for every user, at every login.
 #
+#  - "Mi celular" panel widget right after the start button (once).
 #  - Desktop icons: Chrome, Mi celular, the ArtCraft office apps, the app
 #    store, the home folder and the trash. Each one is placed ONCE: if the user
 #    deletes it, it does not come back (state file below).
@@ -75,6 +76,32 @@ for (var i = 0; i < ps.length; i++) {
 }' || return 1
   mark "pin:chrome"
 }
+
+add_phone_widget() {  # "Mi celular" right after the start button, like Phone Link in Windows 11
+  done_before "widget:micelular" && return 0
+  [ -d /usr/share/plasma/plasmoids/org.nandios.micelular ] || return 1
+  plasma_script '
+var ps = panels();
+for (var i = 0; i < ps.length; i++) {
+  var p = ps[i], ws = p.widgets(), kick = -1, have = false;
+  for (var w = 0; w < ws.length; w++) {
+    if (["org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"].indexOf(ws[w].type) >= 0) kick = ws[w].id;
+    if (ws[w].type == "org.nandios.micelular") have = true;
+  }
+  if (kick < 0 || have) continue;
+  var mine = p.addWidget("org.nandios.micelular").id;
+  p.currentConfigGroup = ["General"];
+  var order = String(p.readConfig("AppletOrder", "")).split(";")
+      .filter(function (x) { return x && x != mine; }).map(Number);
+  if (order.length == 0) { ws = p.widgets(); for (var w = 0; w < ws.length; w++) if (ws[w].id != mine) order.push(ws[w].id); }
+  order.splice(order.indexOf(kick) + 1, 0, mine);
+  p.writeConfig("AppletOrder", order.join(";"));
+  p.reloadConfig();
+}' || return 1
+  mark "widget:micelular"
+}
+# plasmashell may still be starting when autostart runs: retry for a minute
+for _ in $(seq 1 12); do add_phone_widget && break; sleep 5; done
 
 for id in nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
           ai.storyteller.pdfcraft io.github.billsecond.mailcraft unigetui; do

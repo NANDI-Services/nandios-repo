@@ -152,6 +152,42 @@ pero sin ese permiso: KDE Connect "andaba" y no mostraba ninguna notificación.
 El teléfono se reconoce en KDE Connect por el modelo (`SM-F946B`) o por el
 nombre; si hay un solo dispositivo sin vincular, se usa ese.
 
+## Widget en la barra (como "Vínculo móvil" de Windows 11)
+
+En Windows 11 el panel del teléfono se abre al lado del menú inicio. En
+NandiOS es un widget de Plasma, `org.nandios.micelular`, **justo a la derecha
+del botón NANDI**:
+
+- **En la barra:** ícono del teléfono, con un punto dorado cuando está
+  conectado. Al pasar el mouse: nombre y batería.
+- **Al hacer clic:** nombre, "Conectado · Batería N %", cuatro accesos grandes
+  (**Ver y manejar**, **Fotos**, **Enviar archivos**, **Mensajes**), las
+  notificaciones del teléfono (se pueden descartar) y *Abrir Mi celular*. Sin
+  teléfono: "Conectar mi celular".
+- **Datos:** del módulo QML de KDE Connect (`DevicesModel`,
+  `NotificationsModel`, batería y compartir). No necesita adb: funciona
+  siempre que KDE Connect vea el teléfono, también después de reiniciar.
+- **Accesos:** *Ver y manejar* ejecuta `nandi-celular --screen` (busca el
+  teléfono por adb hasta 10 s y abre scrcpy sin pasar por la ventana
+  principal); *Fotos*, `nandi-celular --photos` (el visor). Si no hay conexión
+  adb, abre la ventana principal, que explica cómo conectar. *Enviar archivos*
+  usa el complemento de compartir de KDE Connect y *Mensajes*, `kdeconnect-sms`.
+- **Nombre:** KDE Connect conoce el teléfono por el modelo (`SM-F946B`). Cada
+  vez que Mi celular se conecta, guarda `modelo<TAB>nombre` en
+  `~/.local/state/nandi-celular/names`, y el widget lo muestra como
+  "Z Fold5 de Ana".
+- **`PluginChecker`** (de KDE Connect) solo revisa los complementos al crearse;
+  como el teléfono aparece después, el widget lo fuerza con
+  `onDeviceChanged: pluginsChanged()`. Sin eso no había batería y *Enviar
+  archivos* quedaba desactivado (pasó en la prueba).
+- **Ubicación:** lo agrega `nandios-desktop-setup` al iniciar sesión, una sola
+  vez: `addWidget` y luego el orden del panel (`AppletOrder` en `[General]`
+  del panel + `reloadConfig()`; sin `reloadConfig` Plasma lo deja al final).
+  Reintenta durante un minuto porque plasmashell puede estar arrancando.
+- **Probar sin mouse:** `plasmawindowed` no sirve (muestra solo el ícono). Darle
+  un atajo desde un script de Plasma (`widget.globalShortcut = "Meta+Alt+C"`)
+  y pulsarlo.
+
 ## iPhone
 
 - **Pantalla:** el botón *Empezar a recibir* arranca

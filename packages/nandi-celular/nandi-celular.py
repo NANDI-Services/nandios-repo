@@ -162,6 +162,32 @@ def adb(*args: str, timeout: int = 10) -> tuple[int, str]:
         return 1, str(e)
 
 
+NAMES_FILE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")),
+                          "nandi-celular", "names")
+
+
+def remember_name(model: str, name: str) -> None:
+    """model<TAB>name, read by the panel widget: KDE Connect only knows the
+    model ("SM-F946B"), the owner knows the phone as "Z Fold5 de Ana"."""
+    if not model or not name or name == "Tu celular":
+        return
+    try:
+        lines = {}
+        if os.path.exists(NAMES_FILE):
+            for line in open(NAMES_FILE, encoding="utf-8"):
+                if "\t" in line:
+                    k, v = line.rstrip("\n").split("\t", 1)
+                    lines[k] = v
+        if lines.get(model) == name:
+            return
+        lines[model] = name
+        os.makedirs(os.path.dirname(NAMES_FILE), exist_ok=True)
+        with open(NAMES_FILE, "w", encoding="utf-8") as f:
+            f.writelines(f"{k}\t{v}\n" for k, v in lines.items())
+    except OSError:
+        pass
+
+
 def list_devices() -> list[Device]:
     _, out = adb("devices")
     devices = []
@@ -346,6 +372,7 @@ class AdbWorker(QObject):
             self._models[serial] = model.strip()
             name = market.strip() or f"{brand.strip().capitalize()} {model.strip()}".strip()
             self._names[serial] = name or "Tu celular"
+            remember_name(model.strip(), self._names[serial])
         return self._names[serial]
 
     def _listener_allowed(self, serial: str) -> bool:
@@ -1200,13 +1227,50 @@ class MiCelular(QWidget):
         super().closeEvent(event)
 
 
+def find_phone(wait: float = 10) -> Device | None:
+    """The connected Android phone, waiting a little for adb to reconnect it
+    (used by the panel widget's shortcuts, which skip the main window)."""
+    if not shutil.which("adb"):
+        return None
+    adb("start-server", timeout=30)
+    start = time.monotonic()
+    tried: set[str] = set()
+    while time.monotonic() - start < wait:
+        online = [d for d in list_devices() if d.state == "device"]
+        if online:
+            d = online[0]
+            d.name = AdbWorker()._device_name(d.serial)
+            return d
+        if time.monotonic() - start > 3:      # adb did not reconnect by itself
+            for _inst, typ, addr in list_services():
+                if typ.startswith("_adb-tls-connect") and addr not in tried:
+                    tried.add(addr)
+                    adb("connect", addr, timeout=8)
+        time.sleep(1)
+    return None
+
+
 def main() -> int:
+    """nandi-celular            main window
+    nandi-celular --screen   straight to the phone's screen (scrcpy)
+    nandi-celular --photos   straight to the photo viewer
+    Both shortcuts fall back to the main window when no phone is connected,
+    which explains how to connect it."""
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    phone = find_phone() if mode in ("--screen", "--photos") else None
+    if mode == "--screen" and phone and shutil.which("scrcpy"):
+        os.execvp("scrcpy", ["scrcpy", "-s", phone.serial, "--window-title", f"Mi celular · {phone.name}"])
+
     app = QApplication(sys.argv)
     app.setApplicationName(APP_ID)
     app.setDesktopFileName(APP_ID)
     families = set(QFontDatabase.families())
     app.setFont(QFont(BODY_FONT if BODY_FONT in families else app.font().family(), 10))
     app.setStyleSheet(STYLE)
+    if mode == "--photos" and phone:
+        photos = PhotosDialog(None, phone)
+        photos.show()
+        return app.exec()
     w = MiCelular()
     w.show()
     return app.exec()

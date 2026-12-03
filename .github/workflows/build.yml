@@ -235,4 +235,8 @@ jobs:
           w = mod['MiCelular'](start_worker=False); w.show(); app.processEvents()
           assert not w.android.qr.pixmap().isNull(), 'no QR code'
           print('window', w.width(), 'x', w.height())"
-          echo "OK: nandi-celular builds its window and QR code"
+          # panel widget next to the start button
+          w=/usr/share/plasma/plasmoids/org.nandios.micelular
+          python -c "import json; d=json.load(open('$w/metadata.json')); assert d['KPlugin']['Id'] == 'org.nandios.micelular'"
+          grep -q 'org.kde.kdeconnect' $w/contents/ui/main.qml
+          echo "OK: nandi-celular builds its window and QR code; panel widget installed"
