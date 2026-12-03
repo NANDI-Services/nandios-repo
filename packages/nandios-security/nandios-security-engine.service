@@ -1,0 +1,6 @@
+[Unit]
+Description=NandiOS antivirus: start the real-time engine where there is RAM for it
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-security-helper apply-mode

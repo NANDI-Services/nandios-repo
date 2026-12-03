@@ -10,7 +10,7 @@
 #  - The "Seguridad de NandiOS" window and plain-language notifications
 # See docs/24-seguridad.md.
 pkgname=nandios-security
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="NandiOS security center: firewall, antivirus, protected browsing, hardening and integrity checks"
 arch=('any')
@@ -41,7 +41,10 @@ source=("nandios-seguridad.py"
         "nandios-security-mode.service"
         "nandios-security-audit.service"
         "nandios-security-audit.timer"
-        "nandios-security-watch.service")
+        "nandios-security-watch.service"
+        "40-nandios-resolved.conf"
+        "nandios-security-engine.path"
+        "nandios-security-engine.service")
 sha256sums=('dced60ec92540382d7849d97e060aa1d91df77f71dfb4a6d82c7c460e03e96ad'
             '802a5c196949ac6959869d925a2e67caba436ad5b32b178ed0b921b0586f733f'
             '6bba54b091e6eefaf2b18b6f5c1d086fe23e7a557f9422b078f013498ae81f36'
@@ -64,7 +67,10 @@ sha256sums=('dced60ec92540382d7849d97e060aa1d91df77f71dfb4a6d82c7c460e03e96ad'
             '1678b6155a807edd9c1999700b01aa112764f0f1ddb1cd65e8d91913f835f3e3'
             '153b1e01f64c082c928cd96046869ab6c98cfdfbe6371f06bf3bf82d6fe540d1'
             'f1179fa68fcbe83f708dc776f21de9b1c2e50cefb75265a3486c2037c26d0d7c'
-            '88c7d43fde3612a45cf9210cc8ec56eea0918913243842848c45360dc49b9187')
+            '88c7d43fde3612a45cf9210cc8ec56eea0918913243842848c45360dc49b9187'
+            'ce6c1ef292f14d8f95ef61ca3e7148ecc6bc76c35df53279c3c9ee7a665461e7'
+            '4054002c959f126bad999179a5e688dd1bc43150ec4e0535804b7cf6a70a3ce8'
+            '7639e86e598333a3ff9c5fabc4c56a50fd941bb36e2f67689f08248fdf9e8a9b')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios" share="$pkgdir/usr/share/nandios-security"
@@ -91,5 +97,7 @@ package() {
   install -Dm644 -t "$pkgdir/usr/lib/systemd/system" nandios-freshclam.service nandios-clamd.service \
     nandios-clamonacc.service nandios-security-mode.service nandios-security-audit.service \
     nandios-security-audit.timer
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system" nandios-security-engine.path nandios-security-engine.service
+  install -Dm644 40-nandios-resolved.conf "$pkgdir/usr/lib/systemd/resolved.conf.d/40-nandios-resolved.conf"
   install -Dm644 nandios-security-watch.service "$pkgdir/usr/lib/systemd/user/nandios-security-watch.service"
 }

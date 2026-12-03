@@ -1,0 +1,12 @@
+[Unit]
+Description=NandiOS antivirus: start the real-time engine once the signatures are there
+ConditionPathExists=!/run/archiso
+
+# The first download of the signatures takes minutes after the first boot;
+# when they land (and after each update), make sure the engine is running.
+[Path]
+PathChanged=/var/lib/clamav
+Unit=nandios-security-engine.service
+
+[Install]
+WantedBy=paths.target

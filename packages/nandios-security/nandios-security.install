@@ -8,6 +8,9 @@ _conf() { sed -n "s/^$1=//p" /etc/nandios/security.conf 2>/dev/null | tail -1; }
 _lsm='lsm=landlock,lockdown,yama,integrity,apparmor,bpf'
 
 _setup() {
+  # clamav's system user is created by pacman's sysusers hook at the END of
+  # the transaction, after this script: create it now (idempotent)
+  systemd-sysusers >/dev/null 2>&1 || true
   # state, quarantine, history (the engine writes detections as clamav)
   install -d -m 755 /var/lib/nandios-security
   install -d -m 700 /var/lib/nandios-security/cuarentena
@@ -64,10 +67,10 @@ _setup() {
   # 5. Antivirus: signatures always; real-time engine where there is RAM
   if _chroot; then
     systemctl enable nandios-freshclam.service nandios-security-mode.service \
-      nandios-security-audit.timer >/dev/null 2>&1
+      nandios-security-audit.timer nandios-security-engine.path >/dev/null 2>&1
   else
     systemctl enable --now nandios-freshclam.service nandios-security-mode.service \
-      nandios-security-audit.timer >/dev/null 2>&1
+      nandios-security-audit.timer nandios-security-engine.path >/dev/null 2>&1
     systemctl restart nandios-security-mode.service >/dev/null 2>&1
   fi
 
@@ -84,8 +87,8 @@ post_upgrade() {
 }
 
 pre_remove() {
-  systemctl disable --now nandios-security-watch.service nandios-clamonacc.service nandios-clamd.service \
-    nandios-freshclam.service nandios-security-mode.service nandios-security-audit.timer >/dev/null 2>&1
+  systemctl disable --now nandios-security-engine.path nandios-clamonacc.service nandios-clamd.service \
+    nandios-freshclam.service nandios-security-mode.service nandios-security-audit.timer nandios-security-engine.path >/dev/null 2>&1
   systemctl --global disable nandios-security-watch.service >/dev/null 2>&1
   rm -f /etc/systemd/resolved.conf.d/50-nandios-quad9.conf
   systemctl try-restart systemd-resolved.service >/dev/null 2>&1
