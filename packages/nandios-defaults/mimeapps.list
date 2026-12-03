@@ -1,21 +1,22 @@
-# NandiOS: Office and PDF files open with the ArtCraft suite (WordCraft,
-# GridCraft, DeckCraft, PdfCraft). Entries for apps that are not installed are
-# skipped, so this is safe if the user unticked one. A user's own choice
-# (~/.config/mimeapps.list, "Abrir con... / Recordar") always wins.
+# NandiOS: Office and PDF files open with the office suite chosen in the
+# installer ("Oficina": LibreOffice or the Craft apps), whichever is installed:
+# entries for apps that are not installed are skipped. PDF falls back to
+# Okular. A user's own choice (~/.config/mimeapps.list, "Abrir con... /
+# Recordar") always wins.
 [Default Applications]
-application/vnd.openxmlformats-officedocument.wordprocessingml.document=ai.storyteller.wordcraft.desktop;
-application/vnd.openxmlformats-officedocument.wordprocessingml.template=ai.storyteller.wordcraft.desktop;
-application/msword=ai.storyteller.wordcraft.desktop;
-application/vnd.oasis.opendocument.text=ai.storyteller.wordcraft.desktop;
-application/rtf=ai.storyteller.wordcraft.desktop;
-application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=ai.storyteller.gridcraft.desktop;
-application/vnd.ms-excel.sheet.macroEnabled.12=ai.storyteller.gridcraft.desktop;
-application/vnd.oasis.opendocument.spreadsheet=ai.storyteller.gridcraft.desktop;
-text/csv=ai.storyteller.gridcraft.desktop;
-application/vnd.openxmlformats-officedocument.presentationml.presentation=ai.storyteller.deckcraft.desktop;
-application/vnd.openxmlformats-officedocument.presentationml.slideshow=ai.storyteller.deckcraft.desktop;
-application/vnd.ms-powerpoint=ai.storyteller.deckcraft.desktop;
-application/pdf=ai.storyteller.pdfcraft.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=ai.storyteller.wordcraft.desktop;libreoffice-writer.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.template=ai.storyteller.wordcraft.desktop;libreoffice-writer.desktop;
+application/msword=ai.storyteller.wordcraft.desktop;libreoffice-writer.desktop;
+application/vnd.oasis.opendocument.text=ai.storyteller.wordcraft.desktop;libreoffice-writer.desktop;
+application/rtf=ai.storyteller.wordcraft.desktop;libreoffice-writer.desktop;
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=ai.storyteller.gridcraft.desktop;libreoffice-calc.desktop;
+application/vnd.ms-excel.sheet.macroEnabled.12=ai.storyteller.gridcraft.desktop;libreoffice-calc.desktop;
+application/vnd.oasis.opendocument.spreadsheet=ai.storyteller.gridcraft.desktop;libreoffice-calc.desktop;
+text/csv=ai.storyteller.gridcraft.desktop;libreoffice-calc.desktop;
+application/vnd.openxmlformats-officedocument.presentationml.presentation=ai.storyteller.deckcraft.desktop;libreoffice-impress.desktop;
+application/vnd.openxmlformats-officedocument.presentationml.slideshow=ai.storyteller.deckcraft.desktop;libreoffice-impress.desktop;
+application/vnd.ms-powerpoint=ai.storyteller.deckcraft.desktop;libreoffice-impress.desktop;
+application/pdf=ai.storyteller.pdfcraft.desktop;okular_pdf.desktop;org.kde.okular.desktop;
 # Windows programs: explain and offer the NandiOS version (nandios-tools)
 application/x-ms-dos-executable=nandios-exe.desktop;
 application/x-msdownload=nandios-exe.desktop;

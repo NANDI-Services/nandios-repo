@@ -29,7 +29,7 @@ APP_ID = "nandios-exe"
 KNOWN = [
     (("chrome",), "Google Chrome ya está instalado en NandiOS.", "open:flatpak run com.google.Chrome"),
     (("firefox",), "Firefox para Linux, desde Flathub.", "flatpak:org.mozilla.firefox"),
-    (("brave",), "Brave para NandiOS.", "pacman:brave-bin"),
+    (("brave",), "Brave para Linux, desde Flathub.", "flatpak:com.brave.Browser"),
     (("operagx", "opera"), "Opera para Linux, desde Flathub.", "flatpak:com.opera.Opera"),
     (("vlc",), "VLC ya está instalado en NandiOS.", "open:vlc"),
     (("spotify",), "Spotify para Linux, desde Flathub.", "flatpak:com.spotify.Client"),
@@ -40,7 +40,7 @@ KNOWN = [
     (("teams",), "Microsoft Teams funciona en el navegador: teams.microsoft.com.", "info"),
     (("skype",), "Skype ya no existe: Microsoft lo reemplazó por Teams (teams.microsoft.com).", "info"),
     (("steam",), "Steam para Linux. Para dejar la PC lista para jugar, usá «Preparar la PC para juegos».", "pacman:steam"),
-    (("epicgames", "epic"), "Los juegos de Epic se juegan con Heroic, que ya está en NandiOS o se instala con el Modo juegos.", "open:heroic"),
+    (("epicgames", "epic"), "Los juegos de Epic se juegan con Heroic (viene con el Modo juegos).", "flatpak:com.heroicgameslauncher.hgl"),
     (("battle.net", "battlenet", "eaapp", "origin", "ubisoft", "gog"), "Estas tiendas de juegos funcionan con Lutris o Heroic (Modo juegos).", "open:lutris"),
     (("minecraft",), "Minecraft con Prism Launcher, desde Flathub.", "flatpak:org.prismlauncher.PrismLauncher"),
     (("obsidian",), "Obsidian para Linux, desde Flathub.", "flatpak:md.obsidian.Obsidian"),
@@ -48,16 +48,18 @@ KNOWN = [
     (("anydesk", "teamviewer"), "Para asistencia remota NandiOS trae RustDesk (y el soporte técnico NANDI).", "open:rustdesk"),
     (("rustdesk",), "RustDesk ya está en NandiOS.", "open:rustdesk"),
     (("winrar", "7-zip", "7zip", "winzip"), "No hace falta: NandiOS abre ZIP, RAR y 7z con doble clic (Ark).", "info"),
-    (("acrobat", "adobereader", "foxit"), "Para PDF NandiOS trae PdfCraft: leer, completar, firmar y editar.", "open:pdfcraft"),
-    (("excel",), "Excel no funciona en Linux. NandiOS trae GridCraft, que abre y guarda planillas de Excel. "
-     "También podés usar office.com en el navegador.", "open:gridcraft"),
-    (("powerpoint",), "PowerPoint no funciona en Linux. NandiOS trae DeckCraft, que abre y guarda presentaciones "
-     "de PowerPoint. También podés usar office.com en el navegador.", "open:deckcraft"),
+    (("acrobat", "adobereader", "foxit"), "Para PDF NandiOS trae su visor de documentos (leer, completar y "
+     "firmar).", "office:pdf"),
+    (("excel",), "Excel no funciona en Linux. Tus planillas de Excel se abren con el paquete de oficina de "
+     "NandiOS. También podés usar office.com en el navegador.", "office:calc"),
+    (("powerpoint",), "PowerPoint no funciona en Linux. Tus presentaciones se abren con el paquete de oficina de "
+     "NandiOS. También podés usar office.com en el navegador.", "office:impress"),
     (("office", "word", "microsoft365"),
-     "Microsoft Office no funciona en Linux. NandiOS trae WordCraft, GridCraft y DeckCraft, que abren y guardan "
-     "archivos de Word, Excel y PowerPoint. También podés usar office.com en el navegador.", "open:wordcraft"),
-    (("outlook",), "Para correo y calendario NandiOS trae MailCraft (Microsoft 365, Outlook.com e IMAP).", "open:mailcraft"),
-    (("photoshop",), "Photoshop no funciona en Linux. Alternativas: GIMP o Krita, o PhotoCraft desde ArtCraft Launcher.", "flatpak:org.gimp.GIMP"),
+     "Microsoft Office no funciona en Linux. Tus archivos de Word, Excel y PowerPoint se abren con el paquete de "
+     "oficina de NandiOS. También podés usar office.com en el navegador.", "office:writer"),
+    (("outlook",), "Para correo y calendario podés usar el navegador (outlook.com) o un programa de correo de la "
+     "Tienda de apps.", "office:mail"),
+    (("photoshop",), "Photoshop no funciona en Linux. Alternativas libres: GIMP o Krita.", "flatpak:org.gimp.GIMP"),
     (("illustrator", "coreldraw", "corel"), "Alternativa: Inkscape (dibujo vectorial).", "flatpak:org.inkscape.Inkscape"),
     (("premiere", "vegas", "filmora", "capcut"), "Alternativa: Kdenlive (edición de video).", "pacman:kdenlive"),
     (("audacity",), "Audacity para Linux, desde Flathub.", "flatpak:org.audacityteam.Audacity"),
@@ -258,7 +260,21 @@ class ExeWindow(QWidget):
         c.addWidget(label(text))
         kind, _, target = action.partition(":")
         row = QHBoxLayout()
-        if kind == "open":
+        if kind == "office":
+            # the office suite chosen at install time (LibreOffice or the Craft apps), whichever is there
+            options = {"writer": [["libreoffice", "--writer"], ["wordcraft"]],
+                       "calc": [["libreoffice", "--calc"], ["gridcraft"]],
+                       "impress": [["libreoffice", "--impress"], ["deckcraft"]],
+                       "pdf": [["okular"], ["pdfcraft"], ["libreoffice", "--draw"]],
+                       "mail": [["mailcraft"], ["thunderbird"]]}.get(target, [])
+            found = next((cmd for cmd in options if shutil.which(cmd[0])), None)
+            if found:
+                row.addWidget(button("Abrir", lambda _=False, c=found: (launch(self, c), self.close()), "primary"))
+            elif target != "mail":
+                row.addWidget(button("Instalar LibreOffice", lambda: self.install(
+                    ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "libreoffice-fresh",
+                     "libreoffice-fresh-es"]), "primary"))
+        elif kind == "open":
             row.addWidget(button("Abrir", lambda: self.open_cmd(target), "primary"))
         elif kind == "flatpak":
             row.addWidget(button("Instalar", lambda: self.install(["flatpak", "install", "-y", "--noninteractive",

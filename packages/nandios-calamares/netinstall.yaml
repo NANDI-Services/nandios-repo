@@ -30,7 +30,7 @@
     description: Brave
     selected: false
     packages:
-    - brave-bin
+    - flatpak:com.brave.Browser
   - name: Firefox
     description: Firefox
     selected: false
@@ -70,42 +70,7 @@
     description: Jan (IA offline)
     selected: false
     packages:
-    - jan-bin
-- name: Suite ArtCraft
-  description: Suite ArtCraft
-  expanded: true
-  critical: false
-  subgroups:
-  - name: ArtCraft Launcher
-    description: ArtCraft Launcher
-    selected: true
-    packages:
-    - artcraft-launcher-bin
-  - name: WordCraft
-    description: 'WordCraft: documentos de texto, como Word (.docx)'
-    selected: true
-    packages:
-    - wordcraft-bin
-  - name: GridCraft
-    description: 'GridCraft: planillas de cálculo, como Excel (.xlsx)'
-    selected: true
-    packages:
-    - gridcraft-bin
-  - name: DeckCraft
-    description: 'DeckCraft: presentaciones, como PowerPoint (.pptx)'
-    selected: true
-    packages:
-    - deckcraft-bin
-  - name: PdfCraft
-    description: 'PdfCraft: leer, completar, firmar y editar PDF'
-    selected: true
-    packages:
-    - pdfcraft-bin
-  - name: MailCraft
-    description: 'MailCraft: correo, calendario y contactos, como Outlook'
-    selected: true
-    packages:
-    - mailcraft-bin
+    - flatpak:ai.jan.Jan
 - name: Creación, diseño y video
   description: Creación, diseño y video
   expanded: true
@@ -151,7 +116,7 @@
     description: Heroic Games Launcher
     selected: false
     packages:
-    - heroic-games-launcher-bin
+    - flatpak:com.heroicgameslauncher.hgl
   - name: Discord
     description: Discord
     selected: false

@@ -40,6 +40,7 @@ if [[ "${1:-}" == --remove ]]; then
       print "@@pkg", n, t, name; fflush(); next }
     { print; fflush() }'
   if [[ ${PIPESTATUS[0]} -ne 0 ]]; then echo "@@error other"; exit 1; fi
+  flatpak uninstall --system --noninteractive -y com.heroicgameslauncher.hgl >/dev/null 2>&1 || true
   # the settings it applied (sysctl file is gone with the package): back to defaults now
   sysctl --system >/dev/null 2>&1 || true
   echo "@@done"
@@ -65,6 +66,10 @@ if [[ $ok -eq 0 ]]; then
   fi
   exit 1
 fi
+
+# Heroic (Epic, GOG, Amazon): the official Flathub app, so NandiOS does not
+# host it. Never fatal: Steam and Lutris are already there.
+flatpak install --system --noninteractive -y flathub com.heroicgameslauncher.hgl   || echo "Heroic no se pudo instalar ahora: está en la Tienda de apps."
 
 echo "@@step drivers"
 /usr/lib/nandios/nandios-drivers || true

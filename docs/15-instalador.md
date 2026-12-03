@@ -136,3 +136,15 @@ Subvolúmenes `@`, `@home`, `@cache`, `@log` y `@swap`, con `compress=zstd:1` y
 - El usuario `live` no tiene contraseña. Una regla de polkit, solo de la ISO,
   le permite abrir el instalador sin que se la pida.
 - Checklist de prueba: `nandios-iso/docs/02-compilar-y-probar.md`.
+
+## Paso "Oficina" (`nandios-calamares` 1.0.1-10, `calamares` 3.4.2-4)
+
+Entre *Usuarios* y la selección de apps hay una página **Oficina**
+(`packagechooser@oficina`, `packagechooser-oficina.conf`, método `packages`):
+LibreOffice (recomendado, preseleccionado), Apps Craft (del proyecto ArtCraft)
+o Ninguna por ahora; con imagen propia de NandiOS y la licencia de cada
+opción. Nada de eso viene en la ISO: se baja durante la instalación
+(`nandiosapps` lo anota también para el primer arranque si no hubo internet).
+`calamares` se compila ahora **con** el módulo `packagechooser`. En el
+catálogo esas apps tienen `modo: eleccion` y `catalog-netinstall.py` las
+saltea. Por qué: [28-distribucion](28-distribucion.md).

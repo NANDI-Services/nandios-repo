@@ -136,7 +136,7 @@ ctrl_alt_del() {  # Ctrl+Alt+Supr: the Windows-like screen, not Plasma's logout 
 for _ in $(seq 1 12); do ctrl_alt_del && break; sleep 5; done
 
 for id in nandi-welcome nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
-          ai.storyteller.pdfcraft io.github.billsecond.mailcraft nandios-tienda; do
+          ai.storyteller.pdfcraft io.github.billsecond.mailcraft libreoffice-writer libreoffice-calc           libreoffice-impress nandios-tienda; do
   place_app "$id"
 done
 # The store moved from UniGetUI (technical) to Discover ("Tienda de apps"),

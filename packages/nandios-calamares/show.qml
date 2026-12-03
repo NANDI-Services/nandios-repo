@@ -64,8 +64,8 @@ Presentation {
         body: "UniGetUI instala y actualiza programas de los repositorios de NandiOS y de Flathub, sin usar la terminal."
     }
     NandiSlide {
-        heading: "Suite ArtCraft"
-        body: "ArtCraft Launcher, PdfCraft y MailCraft ya vienen instalados. Desde el launcher sumás el resto de las Craft Apps."
+        heading: "Tu oficina, a tu elección"
+        body: "Documentos, planillas, presentaciones y PDF con el paquete de oficina que elegiste. Tus archivos de Word, Excel y PowerPoint se abren con doble clic."
     }
     NandiSlide {
         heading: "Siempre al día, siempre seguro"

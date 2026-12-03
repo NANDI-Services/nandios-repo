@@ -28,7 +28,8 @@ for (var j = 0; j < desktopsArray.length; j++) {
 }
 
 // Pinned to the taskbar, like Windows: Files, browser, store, mail, Word,
-// Excel, PDF. Apps the user unticked in the installer are simply not shown.
+// Excel, PDF, from the office suite chosen in the installer (LibreOffice or
+// the Craft apps). Apps that are not installed are simply not shown.
 var pinned = [
     "preferred://filemanager",
     "applications:com.google.Chrome.desktop",
@@ -36,7 +37,9 @@ var pinned = [
     "applications:io.github.billsecond.mailcraft.desktop",
     "applications:ai.storyteller.wordcraft.desktop",
     "applications:ai.storyteller.gridcraft.desktop",
-    "applications:ai.storyteller.pdfcraft.desktop"
+    "applications:ai.storyteller.pdfcraft.desktop",
+    "applications:libreoffice-writer.desktop",
+    "applications:libreoffice-calc.desktop"
 ];
 
 // Start menu favorites: the everyday apps, with Mi celular in plain sight.
@@ -50,6 +53,9 @@ var favorites = [
     "applications:ai.storyteller.gridcraft.desktop",
     "applications:ai.storyteller.deckcraft.desktop",
     "applications:ai.storyteller.pdfcraft.desktop",
+    "applications:libreoffice-writer.desktop",
+    "applications:libreoffice-calc.desktop",
+    "applications:libreoffice-impress.desktop",
     "applications:nandi-welcome.desktop",
     "applications:systemsettings.desktop"
 ];

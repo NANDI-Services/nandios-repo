@@ -8,7 +8,7 @@
 pkgbase=rustdesk-bin
 pkgname=(rustdesk-bin)
 pkgver=1.5.3
-pkgrel=2
+pkgrel=3
 pkgdesc="Yet another remote desktop software, written in Rust. Works out of the box, no configuration required."
 url="https://github.com/rustdesk/rustdesk"
 license=('AGPL-3.0-only')
@@ -35,6 +35,11 @@ optdepends=(
 options=('!strip' '!lto' '!debug')
 source_x86_64=("${pkgbase%-bin}-${pkgver}-${pkgrel}-x86_64.pkg.tar.zst::$url/releases/download/${pkgver/_/-}/rustdesk-${pkgver/_/-}-0-x86_64.pkg.tar.zst")
 source_aarch64=("${pkgbase%-bin}-${pkgver}-${pkgrel}-aarch64.rpm::$url/releases/download/${pkgver/_/-}/rustdesk-${pkgver/_/-}-0.aarch64.rpm")
+# Its licence travels with it (AGPL-3.0); the exact source code of this
+# version is published next to the repo (_sourcecode, docs/28-distribucion.md)
+source=("LICENCE-$pkgver::https://raw.githubusercontent.com/rustdesk/rustdesk/$pkgver/LICENCE")
+sha256sums=('8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef')
+_sourcecode="https://github.com/rustdesk/rustdesk/archive/refs/tags/$pkgver.tar.gz"
 sha256sums_x86_64=('e880bc2c3dfb5e22a4a9418945fbe963453f7579bc5692237f24cb59eb1a278f')
 sha256sums_aarch64=('a36cb8ff424896ffd10df9e9cd8d73b6a00a70128202ac2b550169ff84dd6868')
 
@@ -54,6 +59,8 @@ package() {
     # NandiOS: the service is off; opening RustDesk turns it on only while it is
     # open (nandios-soporte, in nandios-tools). See docs/16-bienvenida.md.
     sed -i 's|^Exec=rustdesk|Exec=nandios-soporte|' "${pkgdir}/usr/share/applications/rustdesk.desktop"         "${pkgdir}/usr/share/applications/rustdesk-link.desktop"
+
+    install -Dm644 "${srcdir}/LICENCE-${pkgver}" "${pkgdir}/usr/share/licenses/${pkgname}/LICENCE"
 
     # Remove useless files
     rm -r "${pkgdir}/usr/share/rustdesk/files/"

@@ -254,6 +254,29 @@ if [[ "$PUBLISH" == 1 ]]; then
   if [[ -f "$WORKSPACE/policy/updates.txt" ]]; then
     rclone copyto "$WORKSPACE/policy/updates.txt" "r2:$R2_BUCKET/policy/updates.txt"       --header-upload 'Cache-Control: no-cache, max-age=0' --header-upload 'Content-Type: text/plain; charset=utf-8'
   fi
+
+  # Copyleft (GPL/AGPL) programs we redistribute: the exact source code of each
+  # published version, next to the repo (https://repo.rettercorp.com/sources/).
+  # A PKGBUILD says where it is with _sourcecode=. See docs/28-distribucion.md.
+  log "Publishing source code of copyleft packages"
+  SOURCES=$(rclone lsf --files-only "r2:$R2_BUCKET/sources" 2>/dev/null || true)
+  for dir in "$WORK"/src/*/; do
+    info=$(cd "$dir" && bash -c 'source ./PKGBUILD >/dev/null 2>&1; [ -n "${_sourcecode:-}" ] && printf "%s %s %s\n" "${pkgbase:-$pkgname}" "$pkgver-$pkgrel" "$_sourcecode"') || continue
+    [[ -n "$info" ]] || continue
+    read -r pname pver purl <<<"$info"
+    ext=$(sed -E 's/.*(\.tar\.[a-z0-9]+|\.zip)$/\1/' <<<"$purl")
+    [[ "$ext" == "$purl" ]] && ext=.tar.gz
+    file="${pname%-bin}-$pver-source$ext"
+    if ! grep -qxF "$file" <<<"$SOURCES"; then
+      echo "  + $file"
+      if curl -fsSL --retry 3 -o "$WORK/$file" "$purl"; then
+        rclone copyto "$WORK/$file" "r2:$R2_BUCKET/sources/$file"
+        rm -f "$WORK/$file"
+      else
+        warn "could not download the source of $pname ($purl)"
+      fi
+    fi
+  done
 fi
 
 log "Repository contents"

@@ -289,10 +289,11 @@ GUIDE = [
         ("x-office-document", "Word, Excel y PowerPoint",
          "Tus documentos de Office se abren con doble clic, como siempre.",
          "<ul>"
-         "<li><b>WordCraft</b> abre y guarda archivos de Word (.docx).</li>"
-         "<li><b>GridCraft</b>, los de Excel (.xlsx). <b>DeckCraft</b>, las presentaciones (.pptx).</li>"
-         "<li><b>PdfCraft</b> lee, completa y firma PDF. <b>MailCraft</b> es tu correo.</li></ul>",
-         "Abrir WordCraft", ["wordcraft"]),
+         "<li>Se abren con el <b>paquete de oficina que elegiste al instalar</b>: LibreOffice (Writer, "
+         "Calc, Impress) o las apps Craft (WordCraft, GridCraft, DeckCraft).</li>"
+         "<li>Abren y guardan archivos de Word (.docx), Excel (.xlsx) y PowerPoint (.pptx).</li>"
+         "<li>¿No elegiste ninguno? Instalalo cuando quieras desde la <b>Tienda de apps</b>.</li></ul>",
+         "Abrir mi procesador de textos", [["libreoffice", "--writer"], ["wordcraft"], ["plasma-discover"]]),
         ("smartphone", "Mi celular",
          "Mirá y manejá tu Android desde la computadora, como en una Mac con un iPhone.",
          "<ol>"
@@ -429,7 +430,9 @@ class Chapter(QFrame):
         b.addWidget(label(body))
         if command:
             row = QHBoxLayout()
-            row.addWidget(button(action, lambda: launch(parent_page, command), primary=True))
+            # a command, or several (the first one installed is opened)
+            cmds = command if isinstance(command[0], list) else [command]
+            row.addWidget(button(action, lambda: launch(parent_page, *cmds), primary=True))
             row.addStretch(1)
             b.addLayout(row)
         lay.addWidget(self.body)

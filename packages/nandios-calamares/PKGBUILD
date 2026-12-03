@@ -7,7 +7,7 @@
 # See docs/15-instalador.md.
 pkgname=nandios-calamares
 pkgver=1.0.1
-pkgrel=9
+pkgrel=10
 pkgdesc="NandiOS installer configuration and branding for Calamares"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
@@ -47,7 +47,11 @@ source=("branding.desc"
         "netinstall.yaml"
         "settings.conf"
         "shellprocess-finalize.conf"
-        "nandiosapps.conf")
+        "nandiosapps.conf"
+        "packagechooser-oficina.conf"
+        "oficina-libreoffice.png"
+        "oficina-craft.png"
+        "oficina-ninguna.png")
 sha256sums=('002026c58fdb7348383315e4702bcf40ad505f93221b79f87153a0ab7820567f'
             '9188c2accfe0cf5e7b52a5cf8f22c6f0e7f3011891deba266898a3be0b8304b7'
             '8a6951c2dab7346f694fe7d40442ab66549cbe7dd85b1f192e8ec41b0147e891'
@@ -93,7 +97,7 @@ package() {
     case "$f" in
       settings.conf) ;;
       *.conf) install -Dm644 "$f" "$etc/modules/$f" ;;
-      branding.desc|show.qml|icon.png|logo.png|welcome.png|slide-bg.jpg)
+      branding.desc|show.qml|icon.png|logo.png|welcome.png|slide-bg.jpg|oficina-*.png)
         install -Dm644 "$f" "$etc/branding/nandios/$f" ;;
       main.py|module.desc)
         install -Dm644 "$f" "$pkgdir/usr/lib/calamares/modules/nandiosapps/$f" ;;

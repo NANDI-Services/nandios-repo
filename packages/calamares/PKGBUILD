@@ -5,7 +5,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=3
+pkgrel=4
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -31,6 +31,9 @@ makedepends=(
 )
 
 _pkgext="tar.gz"
+# GPL: the exact source of this version is published next to the repo
+# (docs/28-distribucion.md)
+_sourcecode="$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext"
 source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext")
 sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc')
 
@@ -45,7 +48,6 @@ build() {
     initramfs
     initramfscfg
     interactiveterminal
-    packagechooser
     packagechooserq
     services-openrc
   )

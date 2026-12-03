@@ -5,7 +5,7 @@
 # "Voy a jugar en esta PC" checkbox or by nandios-gaming-setup. The NVIDIA
 # driver depends on the PC, so nandios-drivers adds it. See docs/19-juegos.md.
 pkgname=nandios-gaming
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc="NandiOS gaming mode: Steam, Heroic, Lutris, Wine/Proton tools, GameMode, MangoHud and tuned settings"
 arch=('any')
@@ -19,7 +19,9 @@ depends=(
   'vulkan-icd-loader' 'lib32-vulkan-icd-loader' 'mesa' 'lib32-mesa'
   'vulkan-radeon' 'lib32-vulkan-radeon' 'vulkan-intel' 'lib32-vulkan-intel' 'vulkan-tools'
   # Stores and launchers
-  'steam' 'heroic-games-launcher-bin' 'lutris'
+  # (Heroic comes from Flathub, installed by nandios-gaming-setup: NandiOS no
+  # longer hosts it, see docs/28-distribucion.md)
+  'steam' 'lutris' 'flatpak'
   # Windows games outside Steam: Wine, Proton outside Steam (umu), helpers
   'wine-staging' 'winetricks' 'umu-launcher' 'vkd3d' 'lib32-vkd3d'
   # Performance and overlay: GameMode, FPS counter (+ its settings app), Gamescope

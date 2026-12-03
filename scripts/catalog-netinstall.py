@@ -42,6 +42,8 @@ def build(catalog: dict) -> tuple[str, str]:
     for group in catalog.get("seleccionable", []):
         subgroups = []
         for app in group.get("apps", []):
+            if app.get("modo") == "eleccion":
+                continue      # chosen in its own installer page (packagechooser)
             is_default = app.get("modo") == "por_defecto"
             if is_default:
                 defaults.append(entry(app))
@@ -52,6 +54,8 @@ def build(catalog: dict) -> tuple[str, str]:
                 "packages": [entry(app)],
             }
             subgroups.append(sub)
+        if not subgroups:
+            continue
         groups.append({
             "name": group["grupo"],
             "description": group.get("descripcion", group["grupo"]),
