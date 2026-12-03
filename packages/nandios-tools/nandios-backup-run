@@ -111,6 +111,7 @@ case "${1:-}" in
     INTERACTIVE=1 backup
     ;;
   auto)
+    [ -d /run/archiso ] && exit 0   # live session: nothing to back up (and the USB is the live one)
     uuid=$(conf uuid)
     if [ -z "$uuid" ]; then
       # nothing chosen: offer a newly connected external disk, once per disk
