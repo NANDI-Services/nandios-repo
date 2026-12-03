@@ -1,0 +1,6 @@
+# NandiOS: NandiOS Update already installs every update (system and
+# Flathub) and tells about it; Discover's own update notifier would be a
+# second, different voice saying the same.
+[Global]
+RequiredNotificationInterval=-1
+UseUnattendedUpdates=false

@@ -68,7 +68,7 @@ def launch(parent: QWidget, *commands: list[str]) -> None:
             QProcess.startDetached(cmd[0], cmd[1:])
             return
     QMessageBox.information(parent, "No disponible",
-                            f"No se encontró «{commands[0][0]}». Podés instalarlo desde la Tienda de apps (UniGetUI).")
+                            f"No se encontró «{commands[0][0]}». Podés instalarlo desde la Tienda de apps.")
 
 
 def current_scheme() -> str:
@@ -159,8 +159,8 @@ class FirstSteps(QWidget):
         grid.setSpacing(16)
         cards = [
             card("Tienda de apps",
-                 "Instalá, actualizá y quitá programas desde UniGetUI: repositorios de NandiOS y Flathub.",
-                 [button("Abrir la tienda", lambda: launch(self, ["unigetui"]), primary=True)]),
+                 "Como en el celular: buscá por nombre o mirá las categorías y tocá Instalar. Sin contraseñas.",
+                 [button("Abrir la tienda", lambda: launch(self, ["plasma-discover"], ["unigetui"]), primary=True)]),
             card("Impresoras y escáner",
                  "Agregá una impresora o escaneá documentos. La mayoría se detectan solas por USB o red.",
                  [button("Impresoras", lambda: launch(self, ["systemsettings", "kcm_printer_manager"])),
@@ -277,11 +277,13 @@ GUIDE = [
         ("system-software-install", "Instalar programas",
          "Como el celular: se instalan desde una tienda, sin bajar instaladores de páginas web.",
          "<ul>"
-         "<li>Abrí la <b>Tienda de apps</b>, buscá el programa por su nombre y tocá <b>Instalar</b>.</li>"
-         "<li>Desde ahí también se actualizan y se desinstalan.</li>"
+         "<li>Abrí la <b>Tienda de apps</b>: como Play Store, con categorías (Juegos, Internet, Oficina, "
+         "Multimedia…), capturas y reseñas. Buscá por nombre y tocá <b>Instalar</b>.</li>"
+         "<li>En <b>Instalado</b> ves lo que tenés y lo podés quitar. Las actualizaciones las hace solo "
+         "NandiOS Update.</li>"
          "<li>¿Te llegó un archivo <b>.exe</b>? Hacele doble clic: NandiOS te dice si ya tenés algo "
          "parecido, si existe para NandiOS o si se puede abrir igual.</li></ul>",
-         "Abrir la Tienda", ["unigetui"]),
+         "Abrir la Tienda", ["plasma-discover"]),
     ]),
     ("Tu día a día", "Trabajo, celular, impresora y juegos.", [
         ("x-office-document", "Word, Excel y PowerPoint",

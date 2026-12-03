@@ -114,7 +114,7 @@ seleccionable:
       Se actualiza por pacman desde [nandios]. Requiere ID_LIKE=arch en
       /etc/os-release para ofrecer Pacman.
     apps:
-      - { app: UniGetUI, paquete: unigetui-bin, origen: nandios, modo: por_defecto }
+      - { app: UniGetUI, paquete: unigetui-bin, origen: nandios, modo: por_defecto, nota: "para técnicos: sin ícono ni anclado; la Tienda de apps es Discover (docs/27)" }
 
   - grupo: Navegadores
     apps:

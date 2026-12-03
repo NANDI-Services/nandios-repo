@@ -136,9 +136,32 @@ ctrl_alt_del() {  # Ctrl+Alt+Supr: the Windows-like screen, not Plasma's logout 
 for _ in $(seq 1 12); do ctrl_alt_del && break; sleep 5; done
 
 for id in nandi-welcome nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
-          ai.storyteller.pdfcraft io.github.billsecond.mailcraft unigetui; do
+          ai.storyteller.pdfcraft io.github.billsecond.mailcraft nandios-tienda; do
   place_app "$id"
 done
+# The store moved from UniGetUI (technical) to Discover ("Tienda de apps"),
+# once per user: the old desktop icon and taskbar pin are replaced. UniGetUI
+# stays installed for technicians, without icon or pin.
+swap_store() {
+  done_before "store:discover" && return 0
+  app_file nandios-tienda >/dev/null || return 0
+  rm -f "$desk/unigetui.desktop"
+  plasma_script '
+var ps = panels();
+for (var i = 0; i < ps.length; i++) {
+  var ws = ps[i].widgets();
+  for (var w = 0; w < ws.length; w++) {
+    if (ws[w].type == "org.kde.plasma.icontasks" || ws[w].type == "org.kde.plasma.taskmanager") {
+      ws[w].currentConfigGroup = ["General"];
+      var l = String(ws[w].readConfig("launchers", "")).split(",").filter(function (x) { return x; });
+      var at = l.indexOf("applications:unigetui.desktop");
+      if (at >= 0) { l[at] = "applications:nandios-tienda.desktop"; ws[w].writeConfig("launchers", l); }
+    }
+  }
+}' || return 1
+  mark "store:discover"
+}
+for _ in $(seq 1 12); do swap_store && break; sleep 5; done
 place_link nandios-home "Carpeta personal" user-home "file://$HOME"
 place_link nandios-trash "Papelera" user-trash "trash:/"
 

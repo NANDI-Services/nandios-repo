@@ -182,7 +182,7 @@ class ExeWindow(QWidget):
         footer = QHBoxLayout()
         footer.addWidget(label("En NandiOS los programas se instalan desde la <b>Tienda de apps</b>, sin "
                                "archivos .exe.", css_class="muted"), 1)
-        footer.addWidget(button("Abrir la Tienda", lambda: launch(self, ["unigetui"])))
+        footer.addWidget(button("Abrir la Tienda", lambda: launch(self, ["plasma-discover"], ["unigetui"])))
         footer.addWidget(button("Cerrar", self.close))
         root.addLayout(footer)
 

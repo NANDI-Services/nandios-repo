@@ -32,7 +32,7 @@ for (var j = 0; j < desktopsArray.length; j++) {
 var pinned = [
     "preferred://filemanager",
     "applications:com.google.Chrome.desktop",
-    "applications:unigetui.desktop",
+    "applications:nandios-tienda.desktop",
     "applications:io.github.billsecond.mailcraft.desktop",
     "applications:ai.storyteller.wordcraft.desktop",
     "applications:ai.storyteller.gridcraft.desktop",
@@ -44,7 +44,7 @@ var favorites = [
     "applications:com.google.Chrome.desktop",
     "applications:org.kde.dolphin.desktop",
     "applications:nandi-celular.desktop",
-    "applications:unigetui.desktop",
+    "applications:nandios-tienda.desktop",
     "applications:io.github.billsecond.mailcraft.desktop",
     "applications:ai.storyteller.wordcraft.desktop",
     "applications:ai.storyteller.gridcraft.desktop",

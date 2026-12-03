@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tienda de apps
+Comment=Instalá apps como en el celular: categorías, capturas y reseñas (Flathub)
+Exec=plasma-discover %U
+Icon=plasmadiscover
+Terminal=false
+Categories=System;PackageManager;
+Keywords=tienda;apps;aplicaciones;instalar;programas;store;play;descargar;discover;flathub;
+StartupWMClass=plasma-discover

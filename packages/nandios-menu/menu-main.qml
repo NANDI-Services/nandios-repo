@@ -52,6 +52,21 @@ PlasmoidItem {
                     favoritesModel.portOldFavorites(Plasmoid.configuration.favorites);
                 Plasmoid.configuration.favoritesPortedToKAstats = true;
             }
+            // The store moved from UniGetUI to Discover ("Tienda de apps"):
+            // swap the pinned tile once, in the same place.
+            if (!Plasmoid.configuration.storeSwapped) {
+                const oldStore = "applications:unigetui.desktop";
+                const newStore = "applications:nandios-tienda.desktop";
+                if (favoritesModel.isFavorite(oldStore) && !favoritesModel.isFavorite(newStore)) {
+                    let at = 0;
+                    const ids = favoritesModel.favorites || [];
+                    for (let i = 0; i < ids.length; i++)
+                        if (ids[i] === oldStore) at = i;
+                    favoritesModel.addFavorite(newStore, at);
+                    favoritesModel.removeFavorite(oldStore);
+                }
+                Plasmoid.configuration.storeSwapped = true;
+            }
             refresh();
         }
     }
