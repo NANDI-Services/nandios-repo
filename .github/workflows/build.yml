@@ -275,14 +275,24 @@ jobs:
           import runpy, sys; sys.path.insert(0, '/usr/lib/nandios')
           from PySide6.QtWidgets import QApplication
           import nandiui; app = QApplication(sys.argv); app.setStyleSheet(nandiui.STYLE)
-          u = runpy.run_path('/usr/bin/nandios-update', run_name='u'); u['Checker'].start = lambda self: self.done.emit([])
-          w1 = u['UpdateWindow'](); w1.show()
+          u = runpy.run_path('/usr/bin/nandios-update', run_name='u')
+          items = u['build_items']([('linux', '6.18.1-1'), ('plasma-workspace', '6.6.0-1'), ('nandios-tools', '1.3.0-1'), ('zlib', '1.3.1-2')], ['Spotify'])
+          assert [i.title for i in items][0] == 'Spotify' and 'Núcleo del sistema (Linux)' in [i.title for i in items], [i.title for i in items]
+          u['Worker'].check = lambda self: self.checked.emit(items)
+          w1 = u['UpdateWindow'](); w1.show(); app.processEvents()
+          for m in ['@@phase sync', '@@list zlib 1.3.1-1 1.3.1-2', '@@phase download', '@@phase install', '@@pkg 1 1 zlib', '@@phase hooks', '@@done ok']:
+              w1.on_marker(m[2:].split())
+          assert u['describe']('pacman -Su --noconfirm') == 'Actualización del sistema'
+          j = runpy.run_path('/usr/bin/nandios-juegos', run_name='j')
+          w4 = j['GamesWindow'](); w4.show()
+          for m in ['@@step download', '@@retry 2', '@@step drivers', '@@done']:
+              w4.on_marker(m[2:].split())
           e = runpy.run_path('/usr/bin/nandios-exe', run_name='e')
           w2 = e['ExeWindow']('/tmp/ChromeSetup.exe'); w2.show()
           assert e['match']('', 'EpicInstaller.msi')[1] == 'open:heroic'
           a = runpy.run_path('/usr/bin/nandios-ayuda', run_name='a'); a['Runner'].start = lambda self: self.done.emit(a['run_checks']())
           w3 = a['Ayuda'](); w3.show(); app.processEvents(); print('checks:', len(w3.checks))"
-          echo "OK: NandiOS Update, Windows-program helper and Mi PC anda mal load"
+          echo "OK: NandiOS Update, Modo juegos, Windows-program helper and Mi PC anda mal load"
 
       - name: Gaming mode resolves without conflicts
         run: |
