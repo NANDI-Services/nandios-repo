@@ -84,6 +84,12 @@ creado en Descargas como `factura-pendiente.exe`: detectado en menos de 5 s,
 movido a la cuarentena y anotado en el historial ("Amenaza bloqueada:
 «factura-pendiente.exe» tenía Eicar-Test-Signature").
 
+Modo liviano probado en la misma VM forzándolo (`realtime off`): el EICAR
+creado en Descargas como `cupon-descuento.pdf.exe` terminó en
+`~/.local/share/nandios-security/cuarentena` y en el historial en **alrededor
+de un minuto** (clamscan carga las firmas en cada análisis: es el costo de no
+ocupar ~1 GB de RAM todo el tiempo).
+
 Errores encontrados y corregidos en la VM:
 
 | Síntoma | Causa | Arreglo |
