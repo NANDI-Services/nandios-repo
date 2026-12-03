@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, Qt, QUrl
+from PySide6.QtCore import QProcess, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QFont, QFontDatabase, QIcon
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
@@ -168,10 +168,7 @@ class FirstSteps(QWidget):
             card("Mi celular",
                  "Mirá y manejá tu Android desde la computadora, o mostrá la pantalla de tu iPhone.",
                  [button("Abrir Mi celular", lambda: launch(self, ["nandi-celular"], ["kdeconnect-app"]))]),
-            card("Juegos",
-                 "Steam, Heroic, Lutris, drivers y herramientas de juego, instalados y configurados de una vez.",
-                 [button("Abrir Steam", lambda: launch(self, ["steam"]), primary=True)] if shutil.which("steam") else
-                 [button("Preparar la PC para juegos", lambda: launch(self, ["nandios-juegos"]), primary=True)]),
+            self.games_card(),
             card("Actualizaciones",
                  "Se instalan solas, como en Windows. Antes de cada una se guarda una instantánea para volver atrás.",
                  [button("Abrir NandiOS Update", lambda: launch(self, ["nandios-update"]))]),
@@ -189,6 +186,50 @@ class FirstSteps(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(scrollable(inner))
+
+
+    # Juegos: its buttons follow the PC's state (installed or not) while the
+    # window stays open, so installing or uninstalling shows up without
+    # reopening the welcome.
+    def games_card(self) -> QFrame:
+        frame = card("Juegos",
+                     "Steam, Heroic, Lutris, drivers y herramientas de juego, instalados y configurados de una vez.",
+                     [])
+        self.games_row = frame.layout().itemAt(frame.layout().count() - 1).layout()
+        self.games_state = None
+        self.refresh_games()
+        self.games_timer = QTimer(self)
+        self.games_timer.timeout.connect(self.refresh_games)
+        self.games_timer.start(3000)
+        return frame
+
+    def refresh_games(self) -> None:
+        state = (shutil.which("steam") is not None, gaming_installed())
+        if state == self.games_state:
+            return
+        self.games_state = state
+        while self.games_row.count():
+            w = self.games_row.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        has_steam, has_mode = state
+        if has_steam:
+            self.games_row.addWidget(button("Abrir Steam", lambda: launch(self, ["steam"]), primary=True))
+        else:
+            self.games_row.addWidget(button("Preparar la PC para juegos",
+                                            lambda: launch(self, ["nandios-juegos"]), primary=True))
+        if has_mode:
+            self.games_row.addWidget(button("Desinstalar Modo juegos",
+                                            lambda: launch(self, ["nandios-juegos", "--remove"])))
+        self.games_row.addStretch(1)
+
+
+def gaming_installed() -> bool:
+    """nandios-gaming in pacman's local database (cheap: no pacman call)."""
+    try:
+        return any(d.startswith("nandios-gaming-") for d in os.listdir("/var/lib/pacman/local"))
+    except OSError:
+        return False
 
 
 class QuickGuide(QWidget):

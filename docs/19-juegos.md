@@ -115,3 +115,32 @@ nouveau (pantalla negra).
   `--asdeps` y quita `nvidia-utils`/`lib32-nvidia-utils` con `-Rdd`. Probado
   en la VM: `pacman -Dk` sin errores y sin el bloqueo de nouveau. Corre en la
   próxima vez que se use *Modo juegos* o en una instalación nueva.
+
+## Desinstalar el Modo juegos (`nandios-tools` 1.3.1, `nandi-welcome` 1.3.3)
+
+Pedido para poder instalarlo, quitarlo y volver a probar, también sin
+terminal.
+
+- **Dónde:** Bienvenida → tarjeta *Juegos*: con el Modo juegos instalado
+  muestra **Abrir Steam** y a la derecha **Desinstalar Modo juegos**. La
+  tarjeta se actualiza sola cada 3 s (mira `/var/lib/pacman/local`), así que
+  después de instalar o desinstalar no hace falta reabrir la Bienvenida. En
+  la ventana *Modo juegos* el mismo botón aparece abajo a la izquierda.
+- **Pregunta antes:** diálogo "¿Desinstalar el Modo juegos?" que explica qué
+  se quita (Steam, Heroic, Lutris, Wine, herramientas y ajustes; unos
+  3,5 GB) y que el driver de video queda. *Cancelar* es el botón por defecto
+  (Enter no desinstala). Casilla opcional, destildada: **Borrar también los
+  juegos descargados y sus ajustes (tamaño)**: `~/.local/share/Steam`,
+  `~/.steam`, `~/.config/heroic`, `~/Games/Heroic`, Lutris y umu. `~/.wine`
+  no se toca (lo usa el ayudante de programas de Windows).
+- **Qué corre:** `nandios-juegos --remove` → `pkexec nandios-gaming-setup
+  --remove` → `pacman -Rns nandios-gaming`: se va el paquete y **todo lo que
+  trajo y nada más usa**; lo que el usuario instaló a mano queda. Después
+  `sysctl --system` devuelve los ajustes del kernel a los de siempre. Barra
+  con `@@pkg n total paquete` de las líneas `(n/m) removing x`.
+- Probado en la VM 900: desinstalar → "El Modo juegos se desinstaló" (sin
+  `steam` ni `nandios-gaming`) → *Instalar de nuevo* → "¡Listo para jugar!",
+  sin `nvidia-utils`.
+
+La limpieza de `nvidia-utils` de `nandios-drivers` (1.4.5) también quita los
+`egl-*` que solo él usaba.

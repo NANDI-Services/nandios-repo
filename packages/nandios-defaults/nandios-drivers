@@ -49,6 +49,9 @@ if (( ! ${#need[@]} )) && ! pacman -Q nvidia-open nvidia nvidia-dkms nvidia-lts 
   pacman -Q lib32-nvidia-utils >/dev/null 2>&1 && mesa+=(lib32-mesa lib32-vulkan-radeon lib32-vulkan-intel)
   if pacman -S --needed --noconfirm --asdeps "${mesa[@]}"; then
     pacman -Rdd --noconfirm nvidia-utils $(pacman -Qq lib32-nvidia-utils 2>/dev/null) || true
+    # what only nvidia-utils needed (its EGL platform libraries)
+    orphans=$(pacman -Qdtq 2>/dev/null | grep -E '^(lib32-)?egl-(gbm|wayland|wayland2|x11)$')
+    [[ -n $orphans ]] && pacman -Rns --noconfirm $orphans
   fi
 fi
 

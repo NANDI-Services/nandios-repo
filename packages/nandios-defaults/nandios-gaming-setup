@@ -7,7 +7,13 @@
 #      MangoHud, Gamescope, Vulkan 32/64-bit, controllers, system tweaks
 #   2. the right graphics driver (nandios-drivers)
 #   3. every regular user in the gamemode group
-# Lines for the window:  @@step <download|drivers|settings>  @@done  @@error <net|other>
+#
+#   nandios-gaming-setup --remove   uninstall it: nandios-gaming and everything it
+#   brought (pacman -Rns: only what nothing else needs and the user did not
+#   install by hand). The graphics driver stays: the desktop needs it.
+#
+# Lines for the window:  @@step <wait|download|drivers|settings|remove>
+#   @@pkg <n> <total> <pkg>   @@done  @@error <net|other|notinstalled>
 # See docs/19-juegos.md.
 set -u
 [[ $EUID -eq 0 ]] || exec pkexec "$0" "$@"
@@ -19,6 +25,26 @@ while [[ -e /var/lib/pacman/db.lck ]]; do
   echo "@@step wait"
   sleep 5
 done
+
+if [[ "${1:-}" == --remove ]]; then
+  if ! pacman -Q nandios-gaming >/dev/null 2>&1; then
+    echo "@@error notinstalled"; exit 1
+  fi
+  echo "@@step remove"
+  LC_ALL=C pacman -Rns --noconfirm nandios-gaming 2>&1 | awk '
+    match($0, /^\( *[0-9]+\/[0-9]+\) removing [^ ]+/) {
+      s = substr($0, 2, RLENGTH - 1)
+      n = s; sub(/\/.*/, "", n); gsub(/ /, "", n)
+      t = s; sub(/^[^\/]*\//, "", t); sub(/\).*/, "", t)
+      name = s; sub(/.* /, "", name)
+      print "@@pkg", n, t, name; fflush(); next }
+    { print; fflush() }'
+  if [[ ${PIPESTATUS[0]} -ne 0 ]]; then echo "@@error other"; exit 1; fi
+  # the settings it applied (sysctl file is gone with the package): back to defaults now
+  sysctl --system >/dev/null 2>&1 || true
+  echo "@@done"
+  exit 0
+fi
 
 echo "@@step download"
 # -Syu, never -Sy alone: a partial upgrade can break an Arch system.

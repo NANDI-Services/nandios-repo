@@ -287,6 +287,10 @@ jobs:
           w4 = j['GamesWindow'](); w4.show()
           for m in ['@@step download', '@@retry 2', '@@step drivers', '@@done']:
               w4.on_marker(m[2:].split())
+          w4.mode = 'remove'; w4.set_steps(j['REMOVE_STEPS'])
+          for m in ['@@step remove', '@@pkg 3 10 steam', '@@done']:
+              w4.on_marker(m[2:].split())
+          d = j['ConfirmRemove'](w4); d.show()
           e = runpy.run_path('/usr/bin/nandios-exe', run_name='e')
           w2 = e['ExeWindow']('/tmp/ChromeSetup.exe'); w2.show()
           assert e['match']('', 'EpicInstaller.msi')[1] == 'open:heroic'
