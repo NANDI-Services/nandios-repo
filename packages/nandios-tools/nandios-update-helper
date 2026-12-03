@@ -109,6 +109,7 @@ update() {  # the actual update; stdout = progress for the app
 case "${1:-}" in
   auto)
     [ -f "$STATE_DIR/disabled" ] && exit 0
+    [ -d /run/archiso ] && exit 0   # live session: nothing to keep up to date (RAM overlay)
     if policy_hold; then write_state paused 0 "${HOLD_MESSAGE:-NANDI pausó las actualizaciones automáticas mientras revisa una actualización.}"; exit 0; fi
     on_battery && { say "on battery: skipped"; exit 0; }
     metered && { say "metered connection: skipped"; exit 0; }
