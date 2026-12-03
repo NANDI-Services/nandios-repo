@@ -1,0 +1,9 @@
+# NandiOS: Mission Center (Administrador de tareas, Ctrl+Shift+Esc) ready from
+# the first start. Its "additional setup" dialog is not needed: NandiOS does
+# that setup itself (nethogs, lm_sensors; see nandios-nethogs-caps), except
+# opening the CPU energy counters to every user, which Linux restricts on
+# purpose (PLATYPUS, CVE-2020-8694). A window big enough to show the sidebar.
+[io.missioncenter.MissionCenter]
+first-time-running=false
+window-width=1100
+window-height=700

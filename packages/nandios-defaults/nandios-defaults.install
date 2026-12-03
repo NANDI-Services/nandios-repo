@@ -5,4 +5,10 @@ _units="paccache.timer power-profiles-daemon.service systemd-timesyncd.service n
 post_install() {
   systemctl preset $_units >/dev/null 2>&1 || true
   sysctl --system >/dev/null 2>&1 || true
+  /usr/lib/nandios/nandios-nethogs-caps 2>/dev/null || true
+}
+
+post_upgrade() {
+  # nethogs may have been installed before this hook existed
+  /usr/lib/nandios/nandios-nethogs-caps 2>/dev/null || true
 }

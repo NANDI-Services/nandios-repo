@@ -187,3 +187,23 @@ mostraba la pantalla de apagado de Plasma, sin Administrador de tareas.
 - Probado en la VM 900: después de volver a entrar, Ctrl+Shift+Esc abre
   Mission Center; Ctrl+Alt+Supr muestra la pantalla nueva y flecha
   abajo ×4 + Enter abre el Administrador de tareas.
+
+### Administrador de tareas listo de entrada (`nandios-defaults` 1.4.7)
+
+Mission Center mostraba al abrirlo por primera vez un cartel de "configuración
+adicional", y arrancaba en 600×400 con la barra lateral escondida.
+
+- Su script de configuración hace tres cosas. NandiOS hace dos de fábrica:
+  instala `nethogs` (red usada por cada programa) y `lm_sensors`
+  (temperaturas). `nethogs` necesita capacidades de captura de red: un hook
+  de pacman (`90-nandios-nethogs.hook` → `nandios-nethogs-caps`) se las da
+  después de cada instalación o actualización, **solo para el grupo wheel**
+  (`root:wheel`, 750), no para cualquier usuario local.
+- La tercera **no** se hace a propósito: abrir a todos los usuarios los
+  contadores de energía del CPU (`/sys/class/powercap/*/energy_uj`). Linux los
+  restringió por PLATYPUS (CVE-2020-8694), un ataque que deduce claves
+  midiendo el consumo. Mission Center simplemente no muestra el consumo del CPU.
+- `90-nandios-missioncenter.gschema.override`: `first-time-running=false`
+  (sin el cartel) y ventana de 1100×700 (barra lateral visible).
+- `mission-center`, `nethogs` y `lm_sensors` pasan a ser dependencias de
+  `nandios-defaults`, así llegan también a las PCs ya instaladas.

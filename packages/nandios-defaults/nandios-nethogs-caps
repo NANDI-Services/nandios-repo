@@ -1,0 +1,10 @@
+#!/bin/sh
+# Mission Center shows the network use of each program with nethogs, which
+# needs packet-capture capabilities. Like Mission Center's own setup script,
+# but only for administrators (group wheel), not every local user.
+# Run by the pacman hook after every nethogs install/upgrade (an upgrade drops
+# the capabilities) and by nandios-defaults' install script.
+n=/usr/bin/nethogs
+[ -x "$n" ] || exit 0
+chown root:wheel "$n" && chmod 750 "$n" &&
+  setcap "cap_net_admin,cap_net_raw,cap_dac_read_search,cap_sys_ptrace+pe" "$n"

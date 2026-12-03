@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = nethogs
+
+[Action]
+Description = NandiOS: nethogs for the task manager (administrators only)...
+When = PostTransaction
+Exec = /usr/lib/nandios/nandios-nethogs-caps
