@@ -64,11 +64,13 @@ def check_disk() -> Check:
 
 
 def check_internet() -> Check:
-    code, out = run(["nmcli", "networking", "connectivity", "check"], timeout=20)
+    # the state NetworkManager already knows ("check" may need privileges)
+    code, out = run(["nmcli", "networking", "connectivity"], timeout=20)
     state = out.strip() if code == 0 else "unknown"
     if state not in ("full", "limited", "portal", "none"):
-        # NetworkManager without a connectivity check answers "unknown": try for real
-        code, _ = run(["curl", "-fsS", "-o", "/dev/null", "--max-time", "10", "https://repo.rettercorp.com/"])
+        # no connectivity check configured: try for real, against a file that exists
+        code, _ = run(["curl", "-fsS", "-o", "/dev/null", "--max-time", "10",
+                       "https://repo.rettercorp.com/policy/updates.txt"])
         state = "full" if code == 0 else "none"
     if state == "full":
         code, _ = run(["getent", "hosts", "repo.rettercorp.com"], timeout=10)
