@@ -1,0 +1,14 @@
+[Unit]
+Description=NandiOS: avisos en criollo (disk space, slow PC, heat, failing disk, battery, backups)
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/25-avisos-y-camara.md
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/lib/nandios/nandios-avisos
+Restart=on-failure
+RestartSec=60
+Nice=15
+
+[Install]
+WantedBy=graphical-session.target

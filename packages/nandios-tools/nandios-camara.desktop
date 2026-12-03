@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Probar cámara y micrófono
+Comment=Antes de una videollamada: fijate que te vean y te escuchen
+Exec=nandios-camara
+Icon=camera-web
+Terminal=false
+Categories=AudioVideo;Utility;
+Keywords=camara;microfono;webcam;zoom;meet;teams;videollamada;audio;sonido;

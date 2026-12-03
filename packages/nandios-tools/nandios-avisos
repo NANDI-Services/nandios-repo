@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Avisos en criollo: tells the person, in plain words and with a button that
+fixes it, about the things that make a PC "andar mal" before they become a
+call to support. A systemd user service; every 2 minutes it looks at:
+
+  disk space · memory pressure · temperature · disk health (SMART, udisks)
+  · battery wear · backups overdue
+
+Each warning has a quiet time so it never nags. Plasma's own low-space
+notifier is turned off (kded6rc) in favour of the one here. Security and
+update notices live in nandios-security-watch and nandios-update-notify.
+See docs/25-avisos-y-camara.md.
+"""
+import json
+import os
+import shutil
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "nandios" / "avisos.json"
+EVERY = 120                       # seconds between checks
+HOUR, DAY = 3600, 86400
+
+
+def load() -> dict:
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save(state: dict) -> None:
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(state))
+
+
+def notify(key: str, quiet: int, title: str, body: str, icon: str, urgent: bool = False,
+           action: tuple[str, list[str]] | None = None) -> None:
+    """Show it unless the same warning was shown less than `quiet` seconds ago."""
+    state = load()
+    if time.time() - state.get(key, 0) < quiet:
+        return
+    state[key] = time.time()
+    save(state)
+    if not shutil.which("notify-send"):
+        return
+    cmd = ["notify-send", "-a", "NandiOS", "-i", icon, "-u", "critical" if urgent else "normal"]
+    if action:
+        cmd += ["-A", f"do={action[0]}"]
+
+    def body_() -> None:
+        r = subprocess.run(cmd + [title, body], capture_output=True, text=True)
+        if action and r.stdout.strip() == "do":
+            subprocess.Popen(action[1], start_new_session=True)
+    threading.Thread(target=body_, daemon=True).start()
+
+
+def gb(n: float) -> str:
+    return f"{n / 1e9:.1f} GB".replace(".", ",")
+
+
+# ------------------------------------------------------------- checks
+def check_disk() -> None:
+    seen = set()
+    for path, what in ((str(Path.home()), "tu carpeta personal"), ("/", "el sistema")):
+        try:
+            st = os.statvfs(path)
+        except OSError:
+            continue
+        if (st.f_fsid, st.f_blocks) in seen:      # same filesystem (btrfs: / and /home)
+            continue
+        seen.add((st.f_fsid, st.f_blocks))
+        free, total = st.f_bavail * st.f_frsize, st.f_blocks * st.f_frsize
+        if not total:
+            continue
+        critical = free < 1e9 or free / total < 0.03
+        if critical or free < 5e9 or free / total < 0.10:
+            notify("disk-critical" if critical else "disk", 6 * HOUR if critical else DAY,
+                   "Casi no queda espacio en el disco" if critical else "Te queda poco espacio en el disco",
+                   f"Quedan {gb(free)} libres. Tocá «Liberar espacio»: NandiOS borra lo que sobra "
+                   "(temporales, papelera, versiones viejas de programas) sin tocar tus archivos. "
+                   + ("Con el disco lleno los programas fallan y no se puede actualizar." if critical else ""),
+                   "drive-harddisk", urgent=critical, action=("Liberar espacio", ["nandios-ayuda"]))
+
+
+_pressure = {"count": 0}
+
+
+def biggest_program() -> str:
+    best, name = 0, ""
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open(f"/proc/{pid}/status") as f:
+                info = dict(line.split(":", 1) for line in f if ":" in line)
+            if int(info.get("Uid", "-1").split()[0]) != os.getuid():
+                continue      # only what this person can close
+            rss = int(info.get("VmRSS", "0 kB").split()[0])
+            if rss > best:
+                best, name = rss, info.get("Name", "").strip()
+        except (OSError, ValueError):
+            continue
+    nice = {"chrome": "Google Chrome", "firefox": "Firefox", "steam": "Steam", "steamwebhelper": "Steam",
+            "wordcraft": "WordCraft", "gridcraft": "GridCraft", "deckcraft": "DeckCraft", "java": "Minecraft o Java",
+            "Isolated Web Co": "Firefox", "electron": "un programa", "plasmashell": "el escritorio"}
+    return nice.get(name, name)
+
+
+def check_memory() -> None:
+    mem = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            k, v = line.split(":", 1)
+            mem[k] = int(v.split()[0])
+    avail = mem["MemAvailable"] / mem["MemTotal"]
+    swap_used = 1 - mem["SwapFree"] / mem["SwapTotal"] if mem.get("SwapTotal") else 0
+    # two checks in a row (4 minutes): a short peak while opening something is normal
+    _pressure["count"] = _pressure["count"] + 1 if (avail < 0.10 and swap_used > 0.5) else 0
+    if _pressure["count"] >= 2:
+        who = biggest_program()
+        notify("memory", 2 * HOUR, "La PC está lenta porque hay muchas cosas abiertas",
+               "Cerrá los programas o pestañas que no estés usando."
+               + (f" El que más ocupa ahora es {who}." if who else ""),
+               "dialog-warning", action=("Ver qué ocupa", ["missioncenter"]))
+
+
+_heat = {"count": 0}
+
+
+def max_temperature() -> float:
+    best = 0.0
+    for zone in Path("/sys/class/thermal").glob("thermal_zone*"):
+        try:
+            kind = (zone / "type").read_text().strip()
+            if kind in ("x86_pkg_temp", "acpitz", "cpu_thermal", "k10temp", "coretemp", "TCPU", "soc_thermal"):
+                best = max(best, int((zone / "temp").read_text()) / 1000)
+        except (OSError, ValueError):
+            continue
+    for hw in Path("/sys/class/hwmon").glob("hwmon*"):
+        try:
+            if (hw / "name").read_text().strip() in ("coretemp", "k10temp", "zenpower"):
+                for t in hw.glob("temp*_input"):
+                    best = max(best, int(t.read_text()) / 1000)
+        except (OSError, ValueError):
+            continue
+    return best
+
+
+def check_heat() -> None:
+    t = max_temperature()
+    _heat["count"] = _heat["count"] + 1 if t >= 90 else 0
+    if _heat["count"] >= 2:
+        notify("heat", 6 * HOUR, f"Tu PC está muy caliente ({int(t)} °C)",
+               "Fijate que las rejillas de ventilación no estén tapadas (por ejemplo, la notebook sobre la "
+               "cama o un almohadón) y que no tenga mucho polvo. Si se apaga sola, pedí asistencia técnica.",
+               "temperature-warm", urgent=True)
+
+
+def check_disk_health() -> None:
+    """udisks2 knows each disk's SMART verdict; readable as a normal user."""
+    if not shutil.which("busctl"):
+        return
+    r = subprocess.run(["busctl", "--system", "--json=short", "call", "org.freedesktop.UDisks2",
+                        "/org/freedesktop/UDisks2", "org.freedesktop.DBus.ObjectManager",
+                        "GetManagedObjects"], capture_output=True, text=True, timeout=20)
+    if r.returncode != 0:
+        return
+    try:
+        objects = json.loads(r.stdout)["data"][0]
+    except (ValueError, KeyError, IndexError):
+        return
+    for path, ifaces in objects.items():
+        drive = ifaces.get("org.freedesktop.UDisks2.Drive", {})
+        name = " ".join(filter(None, [drive.get("Vendor", {}).get("data", ""),
+                                      drive.get("Model", {}).get("data", "")])).strip() or "tu disco"
+        ata = ifaces.get("org.freedesktop.UDisks2.Drive.Ata", {})
+        nvme = ifaces.get("org.freedesktop.UDisks2.NVMe.Controller", {})
+        failing = ata.get("SmartFailing", {}).get("data") is True
+        warnings = nvme.get("SmartCriticalWarning", {}).get("data") or []
+        if failing or warnings:
+            notify(f"smart:{path}", DAY, "Tu disco está fallando",
+                   f"{name} avisa que puede dejar de andar en cualquier momento. Hacé una copia de tus "
+                   "archivos YA (Copias de seguridad, o pasalos a un pendrive) y pedí asistencia a NANDI "
+                   "para cambiarlo.", "drive-harddisk", urgent=True,
+                   action=("Hacer una copia ya", ["nandios-backup"]))
+
+
+def check_battery() -> None:
+    for bat in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        for full, design in (("energy_full", "energy_full_design"), ("charge_full", "charge_full_design")):
+            try:
+                f, d = int((bat / full).read_text()), int((bat / design).read_text())
+            except (OSError, ValueError):
+                continue
+            if d and f / d < 0.60:
+                notify(f"battery:{bat.name}", 30 * DAY, "La batería ya no carga como nueva",
+                       f"Llega al {int(f * 100 / d)} % de lo que cargaba cuando era nueva. Es normal con los "
+                       "años; si te dura poco, conviene cambiarla.", "battery-caution")
+            break
+
+
+def check_backups() -> None:
+    conf = {}
+    try:
+        with open(Path.home() / ".config/nandios-backup.conf", encoding="utf-8") as f:
+            conf = dict(line.rstrip("\n").split("=", 1) for line in f if "=" in line)
+    except OSError:
+        return
+    if not conf.get("uuid"):
+        return
+    last = float(conf.get("last") or 0)
+    days = (time.time() - last) / DAY if last else 999
+    if days > 14:
+        notify("backup", 3 * DAY, "Hace mucho que no se hace una copia de seguridad",
+               (f"La última fue hace {int(days)} días. " if last else "") +
+               "Enchufá el disco de copias: se copia solo en unos minutos.",
+               "document-save", action=("Copias de seguridad", ["nandios-backup"]))
+
+
+CHECKS = [check_disk, check_memory, check_heat, check_battery, check_backups]
+SLOW = [check_disk_health]                      # every 6 hours is enough
+
+
+def main() -> None:
+    time.sleep(90)    # let the session settle: no warnings during login
+    last_slow = 0.0
+    while True:
+        for check in CHECKS:
+            try:
+                check()
+            except Exception:
+                pass      # a broken check never stops the others
+        if time.time() - last_slow > 6 * HOUR:
+            last_slow = time.time()
+            for check in SLOW:
+                try:
+                    check()
+                except Exception:
+                    pass
+        time.sleep(EVERY)
+
+
+if __name__ == "__main__":
+    main()

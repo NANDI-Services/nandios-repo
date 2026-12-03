@@ -1,0 +1,4 @@
+# NandiOS: Plasma's low disk space notifier off; nandios-avisos says it in
+# plain words, with a "Liberar espacio" button that actually frees space.
+[Module-freespacenotifier]
+autoload=false

@@ -7,13 +7,13 @@
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.4.0
+pkgver=1.5.0
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
-depends=('python' 'pyside6' 'ttf-jetbrains-mono' 'ttf-ibm-plex' 'polkit'
+depends=('python' 'pyside6' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'ttf-jetbrains-mono' 'ttf-ibm-plex' 'polkit'
          'rsync' 'udisks2' 'xdg-user-dirs' 'util-linux'   # backups
          'pacman-contrib' 'fakeroot'   # checkupdates (needs fakeroot), paccache
          'libnotify'        # notify-send
@@ -42,6 +42,11 @@ source=("nandiui.py"
         "nandios-ctrlaltdel.desktop"
         "nandios-taskmanager.desktop"
         "kglobalshortcutsrc"
+        "nandios-avisos"
+        "nandios-avisos.service"
+        "kded6rc"
+        "nandios-camara.py"
+        "nandios-camara.desktop"
         "nandios-support-helper"
         "org.nandios.tools.policy"
         "nandios-backup.py"
@@ -71,6 +76,11 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'd3757a4259d11725691d686044369e5627b01ee4bdb334cdf7d73f5648e5ac8e'
             '6a8842d046a10b1acc1eec253dbaa971551b2a3264e5035998e2a177ecd3164c'
             '6cd2a8d63180338e250db29d870475b00fb0559b16bb4ba4d520e661ca6f2cc9'
+            '490a2b6b1069f97af916a02cf2b87610e30cfb5c4ae9cb3a8f0e17b90c461a5c'
+            '762943d8d334bb4628497dcaa528f7f25b9deefcd2069f1c0eaf572dea080ead'
+            '6b0e223e913160d3383ac5fdfb0ad4ce6ee75d2c4cd6470f44754b6c96c1e3ff'
+            '56962615d6d9a73fcae2fa15f81966570dddab5921c9775b7eb3248f61a8fd81'
+            '2c38c90c9116e9a618b600972732fca67583adeb0a04ea7672657fce58312211'
             'f1d39c541075763d43843cee285df3a2532844a57d680358a313d3ba1d589a7e'
             'e1d675f86e09682e124fca805618328953fe39d274bb4e05675784582a372a57'
             '72c4e0d05c0f0052f921b34a06fd2ee59ab033eb6dbe0847ac3626354a0b6cf0'
@@ -114,6 +124,13 @@ package() {
   # new users: Plasma's logout screen without Ctrl+Alt+Del (existing users:
   # nandios-desktop-setup, once)
   install -Dm644 kglobalshortcutsrc "$pkgdir/etc/xdg/kglobalshortcutsrc"
+  # Avisos en criollo (user service, every user) instead of Plasma's low-space notice
+  install -Dm755 nandios-avisos "$lib/nandios-avisos"
+  install -Dm644 nandios-avisos.service "$pkgdir/usr/lib/systemd/user/nandios-avisos.service"
+  install -Dm644 kded6rc "$pkgdir/etc/xdg/kded6rc"
+  # Probar cámara y micrófono
+  install -Dm755 nandios-camara.py "$pkgdir/usr/bin/nandios-camara"
+  install -Dm644 nandios-camara.desktop "$pkgdir/usr/share/applications/nandios-camara.desktop"
   # Copias de seguridad (user timer: copies daily, offers new external disks)
   install -Dm755 nandios-backup.py "$pkgdir/usr/bin/nandios-backup"
   install -Dm755 nandios-backup-run "$lib/nandios-backup-run"

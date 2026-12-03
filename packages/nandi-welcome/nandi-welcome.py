@@ -169,6 +169,9 @@ class FirstSteps(QWidget):
                  "Mirá y manejá tu Android desde la computadora, o mostrá la pantalla de tu iPhone.",
                  [button("Abrir Mi celular", lambda: launch(self, ["nandi-celular"], ["kdeconnect-app"]))]),
             self.games_card(),
+            card("Cámara y micrófono",
+                 "Antes de una videollamada (Meet, Zoom, Teams, WhatsApp): fijate que te vean y te escuchen.",
+                 [button("Probar cámara y micrófono", lambda: launch(self, ["nandios-camara"]))]),
             card("Seguridad",
                  "Antivirus, firewall y navegación protegida de NANDI, encendidos de fábrica. Mirá cómo está tu PC.",
                  [button("Abrir Seguridad", lambda: launch(self, ["nandios-seguridad"]), primary=True)]),
@@ -185,7 +188,7 @@ class FirstSteps(QWidget):
         for i, c in enumerate(cards):
             c.setMinimumHeight(150)   # never squeezed: the page scrolls instead
             grid.addWidget(c, i // 2, i % 2)
-        grid.setRowStretch(4, 1)
+        grid.setRowStretch(5, 1)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(scrollable(inner))
@@ -298,6 +301,16 @@ GUIDE = [
          "El celular y la computadora tienen que estar en el <b>mismo Wi-Fi</b>. Si la red no lo "
          "permite (algunas oficinas), funciona también con el cable USB.",
          "Abrir Mi celular", ["nandi-celular"]),
+        ("camera-web", "Videollamadas",
+         "Meet, Zoom, Teams o WhatsApp: probá la cámara y el micrófono antes de entrar.",
+         "<ul>"
+         "<li>Abrí <b>Probar cámara y micrófono</b>: ves tu imagen, una barra que se mueve con tu voz y "
+         "podés grabarte 5 segundos para escucharte.</li>"
+         "<li>Si algo no anda, la misma ventana te dice qué revisar (la tapita de la cámara, el "
+         "micrófono silenciado, la salida de sonido).</li>"
+         "<li>Las videollamadas en el navegador (Meet, Teams, WhatsApp Web) piden permiso la primera vez: "
+         "tocá <b>Permitir</b>.</li></ul>",
+         "Probar cámara y micrófono", ["nandios-camara"]),
         ("printer", "Imprimir y escanear",
          "La mayoría de las impresoras se reconocen solas, por USB o por Wi-Fi.",
          "<ul>"
