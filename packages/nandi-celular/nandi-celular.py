@@ -189,6 +189,7 @@ class AdbWorker(QObject):
         self._poke = threading.Event()
         self.pending_code = ""
         self._tried: dict[str, float] = {}
+        self._first_seen: dict[str, float] = {}
         self._names: dict[str, str] = {}
         self._battery: dict[str, tuple[float, str]] = {}
 
@@ -251,7 +252,14 @@ class AdbWorker(QObject):
                 # on its own, this covers the cases where it does not.
                 now = time.monotonic()
                 for inst, typ, addr in services:
-                    if typ.startswith("_adb-tls-connect") and now - self._tried.get(addr, 0) > 30:
+                    if not typ.startswith("_adb-tls-connect"):
+                        continue
+                    # adb connects paired phones by itself within a few
+                    # seconds; connecting at the same time leaves the phone
+                    # listed twice. Only step in after a grace period.
+                    if now - self._first_seen.setdefault(addr, now) < 8:
+                        continue
+                    if now - self._tried.get(addr, 0) > 30:
                         self._tried[addr] = now
                         adb("connect", addr, timeout=8)
                 devices = list_devices()
@@ -292,9 +300,9 @@ STEPS = [
     ("Activá la depuración inalámbrica",
      "<b>Ajustes → Sistema → Opciones de desarrollador → Depuración inalámbrica</b>. "
      "El celular y la computadora tienen que estar en la misma red Wi-Fi."),
-    ("Escaneá el código",
-     "Dentro de Depuración inalámbrica tocá <b>Vincular dispositivo con código QR</b> y "
-     "apuntá la cámara a este código. Si no lo lee, usá el código de 6 dígitos. "
+    ("Escribí el código de 6 dígitos",
+     "Dentro de Depuración inalámbrica tocá <b>Vincular dispositivo con código de vinculación</b> "
+     "y escribí acá los 6 números que aparecen. También podés usar el código QR. "
      "Necesita Android 11 o posterior."),
 ]
 
@@ -307,7 +315,9 @@ class AndroidPage(QWidget):
         self.devices: list[Device] = []
         self.processes: list[QProcess] = []
         self.shown_code = ""
-        self.code_mode = False
+        # The 6-digit code comes first: Samsung phones (the most common in
+        # Argentina) did not read the QR in tests; the code works everywhere.
+        self.code_mode = True
 
         self.stack = QStackedWidget()
         self.stack.addWidget(self._pair_page())
@@ -356,8 +366,8 @@ class AndroidPage(QWidget):
         cb.setContentsMargins(0, 0, 0, 0)
         cb.setSpacing(10)
         cb.addWidget(label(
-            "En el teléfono, dentro de Depuración inalámbrica, tocá <b>Vincular dispositivo con código "
-            "de vinculación</b> y escribí acá los 6 números que aparecen.", css_class="muted"))
+            "Escribí los 6 números que muestra el teléfono en <b>Vincular dispositivo con código de "
+            "vinculación</b>. Dejá esa ventana abierta hasta que termine.", css_class="muted"))
         self.code_edit = QLineEdit()
         self.code_edit.setObjectName("code")
         self.code_edit.setMaxLength(6)
@@ -367,13 +377,13 @@ class AndroidPage(QWidget):
         self.code_edit.returnPressed.connect(self.submit_code)
         cb.addWidget(self.code_edit)
         cb.addWidget(button("Vincular", self.submit_code, "primary"))
-        self.code_box.hide()
         q.addWidget(self.code_box)
+        self.qr.hide()
 
         self.status = label(self.waiting_text(), "status")
         self.status.setAlignment(Qt.AlignCenter)
         q.addWidget(self.status)
-        self.mode_link = button("¿No lo lee? Usar código de 6 dígitos", self.toggle_code_mode, "link")
+        self.mode_link = button("Usar código QR", self.toggle_code_mode, "link")
         q.addWidget(self.mode_link, alignment=Qt.AlignHCenter)
         self.back = button("Volver a mi celular", self.leave_pairing)
         self.back.hide()
@@ -466,8 +476,8 @@ class AndroidPage(QWidget):
         self.code_mode = not self.code_mode
         self.qr.setVisible(not self.code_mode)
         self.code_box.setVisible(self.code_mode)
-        self.mode_link.setText("Volver al código QR" if self.code_mode
-                               else "¿No lo lee? Usar código de 6 dígitos")
+        self.mode_link.setText("Usar código QR" if self.code_mode
+                               else "Usar código de 6 dígitos")
         self.worker.status = ""
         self.status.setText(self.waiting_text())
         if self.code_mode:

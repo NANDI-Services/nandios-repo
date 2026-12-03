@@ -17,7 +17,16 @@ y en la bienvenida (tarjeta *Mi celular*).
 **Límite de iPhone:** Apple solo permite controlar un iPhone desde una Mac. La
 app lo dice tal cual; no se promete lo que no se puede hacer.
 
-## Android: vincular con un QR
+## Android: vincular
+
+Hay dos formas. **La principal es el código de 6 dígitos**: en la prueba con
+un Samsung Galaxy Z Fold5 (One UI) el lector del teléfono nunca aceptó el QR,
+ni siquiera en blanco y negro con margen estándar (el teléfono no llegó a
+publicar el servicio de vinculación), y con el código vinculó al primer
+intento. Samsung es la marca más común en Argentina, así que la app abre con
+el código y deja el QR como alternativa (*Usar código QR*).
+
+### Código QR
 
 Es el mismo protocolo que usa Android Studio para la depuración inalámbrica:
 
@@ -31,7 +40,9 @@ Es el mismo protocolo que usa Android Studio para la depuración inalámbrica:
    aparece el nombre, ejecuta `adb pair <ip:puerto> <contraseña>`.
 4. Ya vinculado, el teléfono publica `_adb-tls-connect._tcp` y `adb` se conecta
    solo. Si no lo hace, la app prueba `adb connect` con cada servicio anunciado
-   (como mucho una vez cada 30 s por dirección).
+   (como mucho una vez cada 30 s por dirección). Espera 8 s desde que ve el
+   anuncio: si se conectan los dos a la vez, el teléfono aparece duplicado en
+   `adb devices` (pasó en la prueba).
 5. Con el teléfono conectado, la app muestra su nombre comercial
    (`ro.product.marketname`, o marca + modelo), Wi-Fi o cable, la batería, y el
    botón **Ver y manejar mi celular** → `scrcpy -s <serie>`.
@@ -42,9 +53,9 @@ módulos y más grandes) y cada módulo con un número entero de píxeles. La
 primera versión (azul marino, margen de 2) la decodificaba una computadora pero
 un Samsung no la reconocía.
 
-### Alternativa: código de 6 dígitos
+### Código de 6 dígitos (principal)
 
-Debajo del QR, **"¿No lo lee? Usar código de 6 dígitos"**. En el teléfono:
+En el teléfono:
 *Vincular dispositivo con código de vinculación*. Mientras ese diálogo está
 abierto, el teléfono publica `_adb-tls-pairing._tcp` con su propio nombre
 (`adb-<serie>-…`). La app busca ese servicio y ejecuta
@@ -66,7 +77,7 @@ Las claves de vinculación son las de siempre de adb (`~/.android/adbkey`).
 
 | Síntoma | Causa | Qué hacer |
 |---|---|---|
-| La cámara apunta al QR y no pasa nada | El lector del teléfono no reconoce el código (reflejos del monitor, brillo, tamaño) | Usar el código de 6 dígitos |
+| La cámara apunta al QR y no pasa nada | El lector del teléfono no acepta el código (visto en Samsung One UI) | Usar el código de 6 dígitos (la opción por defecto) |
 | El teléfono dice "Vinculando…" y falla | Celular y PC en redes distintas, o red de invitados que aísla equipos | Misma red Wi-Fi, sin aislamiento de clientes |
 | Se ve la pantalla pero no responde (Xiaomi) | MIUI/HyperOS bloquea la inyección de toques | Activar *Depuración USB (ajustes de seguridad)* |
 | Se desconecta al cambiar de red | La depuración inalámbrica se apaga al cambiar de Wi-Fi | Volver a activarla; no hace falta vincular de nuevo |
