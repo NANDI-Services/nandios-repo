@@ -153,8 +153,9 @@ def scrollable(inner: QWidget) -> QScrollArea:
 class FirstSteps(QWidget):
     def __init__(self) -> None:
         super().__init__()
-        grid = QGridLayout(self)
-        grid.setContentsMargins(4, 20, 4, 4)
+        inner = QWidget()
+        grid = QGridLayout(inner)
+        grid.setContentsMargins(4, 20, 16, 4)
         grid.setSpacing(16)
         cards = [
             card("Tienda de apps",
@@ -167,14 +168,23 @@ class FirstSteps(QWidget):
             card("Mi celular",
                  "Mirá y manejá tu Android desde la computadora, o mostrá la pantalla de tu iPhone.",
                  [button("Abrir Mi celular", lambda: launch(self, ["nandi-celular"], ["kdeconnect-app"]))]),
+            card("Juegos",
+                 "Steam, Heroic, Lutris, drivers y herramientas de juego, instalados y configurados de una vez.",
+                 [button("Abrir Steam", lambda: launch(self, ["steam"]), primary=True)] if shutil.which("steam") else
+                 [button("Preparar la PC para juegos", lambda: launch(
+                     self, ["konsole", "--hold", "-e", "/usr/bin/nandios-gaming-setup"]), primary=True)]),
             card("Actualizar el sistema",
                  "Aplica todas las actualizaciones. Antes se guarda una instantánea para poder volver atrás.",
                  [button("Actualizar", lambda: launch(
                      self, ["konsole", "--hold", "-e", "sudo", "pacman", "-Syu"]))]),
         ]
         for i, c in enumerate(cards):
+            c.setMinimumHeight(150)   # never squeezed: the page scrolls instead
             grid.addWidget(c, i // 2, i % 2)
-        grid.setRowStretch(2, 1)
+        grid.setRowStretch(3, 1)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scrollable(inner))
 
 
 class QuickGuide(QWidget):
@@ -274,7 +284,7 @@ class Welcome(QWidget):
         super().__init__()
         self.setWindowTitle("Bienvenida a NandiOS")
         self.setWindowIcon(QIcon.fromTheme("nandios-logo"))
-        self.resize(940, 640)
+        self.resize(960, 760)
         self.setMinimumSize(760, 540)
 
         root = QVBoxLayout(self)

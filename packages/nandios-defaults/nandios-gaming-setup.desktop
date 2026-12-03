@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Preparar la PC para juegos
+Comment=Instala Steam, Heroic, Lutris, drivers y herramientas de juego, preconfigurados
+Exec=konsole --hold -e /usr/bin/nandios-gaming-setup
+Icon=input-gaming
+Terminal=false
+Categories=Game;
+Keywords=juegos;steam;gaming;proton;nvidia;drivers;

@@ -131,6 +131,12 @@
   expanded: true
   critical: false
   subgroups:
+  - name: Modo juegos
+    description: 'Voy a jugar en esta PC: Steam, Heroic, Lutris, Wine y Proton, GameMode, MangoHud y ajustes,
+      todo listo'
+    selected: false
+    packages:
+    - nandios-gaming
   - name: Steam
     description: Steam
     selected: false

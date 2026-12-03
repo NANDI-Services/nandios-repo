@@ -1,0 +1,21 @@
+#!/bin/bash
+# NandiOS "Modo juegos": everything to play, preconfigured (like CachyOS's
+# "Install gaming packages"). Run as root (the welcome app uses pkexec):
+#   1. nandios-gaming: Steam, Heroic, Lutris, Wine/Proton tools, GameMode,
+#      MangoHud, Gamescope, Vulkan 32/64-bit, controllers, system tweaks
+#   2. the right graphics driver (nandios-drivers)
+#   3. every regular user in the gamemode group
+# See docs/19-juegos.md.
+set -eu
+[[ $EUID -eq 0 ]] || exec pkexec "$0" "$@"
+
+echo "== Preparando la PC para juegos"
+echo "== Instalando Steam, Heroic, Lutris y las herramientas de juego…"
+# -Syu, never -Sy alone: a partial upgrade can break an Arch system
+pacman -Syu --needed --noconfirm nandios-gaming
+/usr/lib/nandios/nandios-drivers
+for user in $(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' /etc/passwd); do
+  usermod -aG gamemode "$user"
+done
+echo
+echo "Listo. Reiniciá la computadora para que todo quede activo."

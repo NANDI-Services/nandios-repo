@@ -255,3 +255,14 @@ jobs:
           done
           grep -q "PluginChecker" /usr/lib/qt6/qml/org/kde/kdeconnect/qmldir
           echo "OK: nandios-menu installed; kicker and KDE Connect types present"
+
+      - name: Gaming mode resolves without conflicts
+        run: |
+          # resolve the whole dependency tree (Steam, Wine, 32-bit libs...) without
+          # downloading it: catches conflicts and missing packages in the repos
+          pacman -S --print --noconfirm nandios-gaming > /tmp/gaming-urls
+          echo "OK: nandios-gaming resolves to $(wc -l < /tmp/gaming-urls) packages"
+          pacman -S --noconfirm nandios-defaults
+          bash -n /usr/lib/nandios/nandios-drivers && bash -n /usr/bin/nandios-gaming-setup
+          /usr/lib/nandios/nandios-drivers --check
+          echo "OK: driver detection runs"

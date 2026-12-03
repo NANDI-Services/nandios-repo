@@ -53,6 +53,8 @@
 - [x] Impresoras: "Agregar impresora" funciona al primer clic, con drivers comunes.
 - [x] "Mi celular": ver y manejar el Android (QR + scrcpy); pantalla (AirPlay) y fotos del iPhone.
 - [x] Menú de inicio estilo Windows 11 con el celular a la derecha (`nandios-menu`).
+- [x] Modo juegos (`nandios-gaming`) y driver NVIDIA automático (`nandios-drivers`).
+- [ ] Probar el driver NVIDIA en hardware real (RTX y notebook híbrida).
 - [ ] Probar Mi celular con teléfonos reales (Samsung, Motorola, Xiaomi; iPhone).
 - [x] `nandios-branding`: fondo, tema global, isotipo en el botón de inicio,
       acento dorado, SDDM, tema de GRUB ([detalle](14-branding.md)).

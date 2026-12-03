@@ -4,9 +4,9 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.2.0
+pkgver=1.3.0
 pkgrel=1
-pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults"
+pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults, graphics driver, gaming setup"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
@@ -39,7 +39,10 @@ source=("zram-generator.conf"
         "nandios-rtc-dualboot"
         "nandios-rtc-dualboot.service"
         "nandios-taskmanager.desktop"
-        "mimeapps.list")
+        "mimeapps.list"
+        "nandios-drivers"
+        "nandios-gaming-setup"
+        "nandios-gaming-setup.desktop")
 sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             'a90df2954acfffbbb694c6c69207371b4394df116eb42d61a5ae6f1e701fa284'
             'e8dd3c94316e4a375ee4af1ba822ecd81e64f4a4f1f87af57a1a1fd0ff80f790'
@@ -48,7 +51,10 @@ sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             '99ae424bad62dae13ae6f03986a6b2141a5fdc1ec49a369cd1bc1bc6391a32a7'
             '0ec8967ed3420156dc256e5fba4b8ff7a7336f9105c0c9198375d7a95ef9d59c'
             'cbc3200f57aa64fe65c0722f2b2c74d740bb07231316e99180e6fb416a8f4f34'
-            '00ac85dbc2d5cc6b1c717577bf2f914ed01779ccb80ba417081f21267ce7bf40')
+            '00ac85dbc2d5cc6b1c717577bf2f914ed01779ccb80ba417081f21267ce7bf40'
+            'cad23dd93d2ff252f089dde825ddf2202ad34f015705ca1d679065124976fda6'
+            'c7e60a2d6b143057017f094c39d7cf009cdb4731bd34386071745080b0a86c2e'
+            '61fe9fb71c0b265093cbbf89f72296f2c9bcf315f4a37b1b0bc63b54b19ba8ea')
 
 package() {
   # 2. zram
@@ -66,4 +72,9 @@ package() {
   install -Dm644 nandios-taskmanager.desktop "$pkgdir/usr/share/kglobalaccel/nandios-taskmanager.desktop"
   # 10. Office and PDF files open with the ArtCraft suite
   install -Dm644 mimeapps.list "$pkgdir/etc/xdg/mimeapps.list"
+  # 11. Graphics driver for this PC (NVIDIA), run by the installer
+  install -Dm755 nandios-drivers "$pkgdir/usr/lib/nandios/nandios-drivers"
+  # 12. "Preparar la PC para juegos" (installs nandios-gaming + driver)
+  install -Dm755 nandios-gaming-setup "$pkgdir/usr/bin/nandios-gaming-setup"
+  install -Dm644 nandios-gaming-setup.desktop "$pkgdir/usr/share/applications/nandios-gaming-setup.desktop"
 }

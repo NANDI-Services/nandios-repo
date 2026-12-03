@@ -1,0 +1,40 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# NandiOS "Modo juegos": everything to play, preconfigured, in one package (like
+# CachyOS's gaming-meta + gaming-applications). Pulled by the installer's
+# "Voy a jugar en esta PC" checkbox or by nandios-gaming-setup. The NVIDIA
+# driver depends on the PC, so nandios-drivers adds it. See docs/19-juegos.md.
+pkgname=nandios-gaming
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS gaming mode: Steam, Heroic, Lutris, Wine/Proton tools, GameMode, MangoHud and tuned settings"
+arch=('any')
+url="https://github.com/NANDI-Services/nandios-repo"
+license=('MIT')
+depends=(
+  # Stores and launchers
+  'steam' 'heroic-games-launcher-bin' 'lutris'
+  # Windows games outside Steam: Wine, Proton outside Steam (umu), helpers
+  'wine-staging' 'winetricks' 'umu-launcher' 'vkd3d' 'lib32-vkd3d'
+  # Performance and overlay: GameMode, FPS counter (+ its settings app), Gamescope
+  'gamemode' 'lib32-gamemode' 'mangohud' 'lib32-mangohud' 'goverlay' 'gamescope'
+  # Vulkan, 64 and 32 bit (AMD and Intel; NVIDIA comes from nandios-drivers)
+  'vulkan-icd-loader' 'lib32-vulkan-icd-loader' 'vulkan-radeon' 'lib32-vulkan-radeon'
+  'vulkan-intel' 'lib32-vulkan-intel' 'lib32-mesa' 'vulkan-tools'
+  # Sound for 32-bit games
+  'lib32-pipewire' 'lib32-libpulse'
+  # Controllers: Steam, PlayStation, Xbox and others (udev rules)
+  'steam-devices'
+  # applies the settings below without a reboot
+  'procps-ng' 'kmod'
+)
+install=nandios-gaming.install
+source=("80-nandios-gaming.conf"
+        "nandios-ntsync.conf")
+sha256sums=('ba68d6ec223960b32fbe5d34b53912d36ab1722deb2bbce7d7f35fb3144c3ce8'
+            '900bc3f660df696e75e1f8b18bedb34ed6b7970d9d040c0b96d06660c0227299')
+
+package() {
+  install -Dm644 80-nandios-gaming.conf "$pkgdir/usr/lib/sysctl.d/80-nandios-gaming.conf"
+  install -Dm644 nandios-ntsync.conf "$pkgdir/usr/lib/modules-load.d/nandios-ntsync.conf"
+}

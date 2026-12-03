@@ -1,0 +1,42 @@
+#!/bin/bash
+# NandiOS: the right graphics driver for this PC, like Windows Update does.
+#
+#   nandios-drivers           install what is missing (needs root and internet)
+#   nandios-drivers --check   only say what this PC needs
+#
+# AMD and Intel work out of the box (Mesa). NVIDIA needs its own driver:
+#  - Turing and newer (GTX 16xx, RTX 20xx and up; PCI device id >= 0x1e00):
+#    nvidia-open, plus nvidia-prime on laptops that also have Intel/AMD graphics.
+#  - Older NVIDIA cards are not supported by nvidia-open and their driver is not
+#    in the official repos: they keep nouveau. Installing nvidia-open there would
+#    blacklist nouveau and leave a black screen.
+# Run by the installer (always) and by nandios-gaming-setup.
+set -u
+
+nvidia=() igpu=0 old_nvidia=0
+while read -r vendor device; do
+  case "$vendor" in
+    10de) if (( 16#$device >= 16#1e00 )); then nvidia+=("$device"); else old_nvidia=1; fi ;;
+    8086|1002) igpu=1 ;;
+  esac
+done < <(for d in /sys/bus/pci/devices/*; do
+           [[ $(cat "$d/class") == 0x03* ]] || continue     # display controllers
+           echo "$(sed 's/^0x//' "$d/vendor") $(sed 's/^0x//' "$d/device")"
+         done)
+
+need=()
+if (( ${#nvidia[@]} )); then
+  need+=(nvidia-open nvidia-utils lib32-nvidia-utils)
+  (( igpu )) && need+=(nvidia-prime)
+fi
+
+if [[ "${1:-}" == --check ]]; then
+  (( ${#need[@]} )) && echo "Driver NVIDIA: ${need[*]}" || echo "No hace falta ningún driver extra."
+  (( old_nvidia )) && echo "Placa NVIDIA anterior a la serie GTX 16: queda con el driver libre (nouveau)."
+  exit 0
+fi
+
+(( old_nvidia )) && echo "Placa NVIDIA anterior a la serie GTX 16: queda con el driver libre (nouveau)."
+(( ${#need[@]} )) || { echo "No hace falta ningún driver extra."; exit 0; }
+echo "Instalando el driver de NVIDIA (${need[*]})…"
+pacman -S --needed --noconfirm "${need[@]}"

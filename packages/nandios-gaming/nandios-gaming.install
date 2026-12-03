@@ -1,0 +1,12 @@
+post_install() {
+  # Apply now, without waiting for a reboot
+  sysctl -q --system >/dev/null 2>&1 || true
+  modprobe ntsync >/dev/null 2>&1 || true
+  # GameMode raises the game's priority: users must be in its group
+  for user in $(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' /etc/passwd); do
+    usermod -aG gamemode "$user" >/dev/null 2>&1 || true
+  done
+}
+post_upgrade() {
+  post_install
+}

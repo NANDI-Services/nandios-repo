@@ -156,6 +156,9 @@ seleccionable:
 
   - grupo: Gaming
     apps:
+      - { app: Modo juegos, paquete: nandios-gaming, origen: nandios, modo: opcional,
+          descripcion: "Voy a jugar en esta PC: Steam, Heroic, Lutris, Wine y Proton, GameMode, MangoHud y ajustes, todo listo",
+          nota: "como el 'Install gaming packages' de CachyOS; el driver NVIDIA lo pone nandios-drivers" }
       - { app: Steam, paquete: steam, origen: multilib, modo: opcional }
       - { app: Lutris, paquete: lutris, origen: extra, modo: opcional }
       - { app: Heroic Games Launcher, paquete: heroic-games-launcher-bin, origen: nandios, modo: opcional }

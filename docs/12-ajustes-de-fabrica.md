@@ -19,6 +19,8 @@ que se configura una sola vez dentro de la ISO no se actualiza nunca más.
 | 8 | Ctrl+Shift+Esc no abre nada | Abre Mission Center, como el Administrador de tareas | `/usr/share/kglobalaccel/nandios-taskmanager.desktop` |
 | 7 | Reloj corrido 3 h en dual boot con Windows | Si hay Windows, el reloj de hardware pasa a hora local | `nandios-rtc-dualboot.service` (una sola vez, en el primer arranque) + `os-prober` |
 | 9 | "Impresoras" pide instalar `system-config-printer` a mano | Todo lo necesario para agregar impresoras al primer clic, con la contraseña del usuario, y drivers comunes | `system-config-printer`, `cups-pk-helper`, `cups-filters`, `ghostscript`, `gutenprint` (Epson/Canon), `foomatic-db(-engine)`, `hplip` (HP), `ipp-usb` (USB sin driver), `sane-airscan` (escáneres de red) |
+| 11 | Placa NVIDIA sin su driver | El instalador pone `nvidia-open` si la placa lo soporta | `/usr/lib/nandios/nandios-drivers` (ver [Juegos y drivers](19-juegos.md)) |
+| 12 | "Quiero jugar" | Un botón deja todo listo | `nandios-gaming-setup` → `nandios-gaming` |
 | 10 | Un `.docx` o `.xlsx` no se abre con nada útil | Office y PDF se abren con la suite ArtCraft | `/etc/xdg/mimeapps.list` |
 
 Además se habilita `systemd-timesyncd`, para que la hora se sincronice por
