@@ -139,3 +139,22 @@ Probado en la VM 900 bajando de versión Kate, Gwenview, cuatro paquetes de
 NandiOS y `python-certifi`, y actualizando desde la ventana: filas
 *Gwenview*, *Kate*, *Mejoras de NandiOS (5 componentes)*,
 *Componentes del sistema*, todas en *✔ Instalado*, y "Tu PC está al día".
+
+## NandiOS y Arch, por separado (1.3.2)
+
+NandiOS Update siempre actualizó **todo**: los paquetes de `[nandios]` y los
+de Arch (`core`, `extra`, `multilib`) en el mismo `pacman -Su`, más Flathub.
+Desde 1.3.2 la ventana lo muestra separado, con una explicación corta en
+cada grupo:
+
+| Grupo | Qué entra | Explicación que ve el usuario |
+|---|---|---|
+| **De NandiOS** | Paquetes del repo `[nandios]` (`pacman -Sl nandios`; si no se puede leer, los que empiezan con `nandios-`/`nandi-`) | Programas y mejoras que publica NANDI; probados antes de publicarlos |
+| **Apps de la Tienda (Flathub)** | `flatpak remote-ls --updates` | Apps instaladas desde la Tienda; no tocan el sistema |
+| **Del sistema (Arch Linux)** | Todo lo demás | NandiOS está construido sobre Arch, que publica el núcleo, el escritorio, los drivers y los programas de base; NANDI puede pausarlas |
+
+Los paquetes de NandiOS tienen nombres fijos (`NANDIOS_NAMES`: *Mi celular*,
+*Menú de inicio*, *Apariencia de NandiOS*, *Ajustes de fábrica de NandiOS*,
+*Modo juegos*, *Instalador de NandiOS*…) o el de su `.desktop` (las Craft
+apps). Los de Arch se agrupan como antes. El estado de arriba resume:
+"Hay 7 actualizaciones disponibles (4 de NandiOS, 3 del sistema)".

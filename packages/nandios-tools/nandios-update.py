@@ -63,7 +63,6 @@ RULES = [
      "Base del sistema", "preferences-system"),
     (["grub*", "efibootmgr", "mkinitcpio*", "plymouth*", "snapper", "snap-pac", "btrfs-progs"],
      "Arranque y protección del sistema", "drive-harddisk"),
-    (["nandios-*", "nandi-*"], "Mejoras de NandiOS", "nandios-logo"),
     (["ttf-*", "noto-fonts*", "otf-*"], "Tipografías", "preferences-desktop-font"),
 ]
 GROUPS = [  # pacman group -> shown as one row
@@ -74,6 +73,38 @@ GROUPS = [  # pacman group -> shown as one row
 ]
 OTHER = ("Componentes del sistema", "package-x-generic")
 
+# Where an update comes from, shown as three sections with a short
+# explanation so people understand the difference (docs/20).
+SECTIONS = [
+    ("nandios", "De NandiOS",
+     "Programas y mejoras que publica NANDI para NandiOS: el menú de inicio, Mi celular, las "
+     "Craft apps, estas herramientas. Los probamos antes de publicarlos."),
+    ("flathub", "Apps de la Tienda (Flathub)",
+     "Apps que instalaste desde la Tienda de apps. Se actualizan aparte y no tocan el sistema."),
+    ("arch", "Del sistema (Arch Linux)",
+     "NandiOS está construido sobre Arch Linux, que publica el núcleo, el escritorio, los drivers y "
+     "los programas de base. Traen arreglos de seguridad y novedades. Si alguna necesita revisión, "
+     "NANDI puede pausarlas en todas las PCs."),
+]
+SHORT = {"nandios": "de NandiOS", "flathub": "de la Tienda", "arch": "del sistema"}
+# [nandios] packages people should recognise by name (the rest: their .desktop name)
+NANDIOS_NAMES = {
+    "nandi-celular": ("Mi celular", "smartphone"),
+    "nandi-welcome": ("Bienvenida a NandiOS", "nandios-logo"),
+    "nandios-tools": ("NandiOS Update, Copias de seguridad y Ayuda", "system-software-update"),
+    "nandios-menu": ("Menú de inicio", "start-here-kde"),
+    "nandios-branding": ("Apariencia de NandiOS", "preferences-desktop-theme"),
+    "nandios-defaults": ("Ajustes de fábrica de NandiOS", "preferences-system"),
+    "nandios-gaming": ("Modo juegos", "input-gaming"),
+    "nandios-keyring": ("Firmas de seguridad de NandiOS", "security-high"),
+    "nandios-release": ("Versión de NandiOS", "nandios-logo"),
+    "nandios-calamares": ("Instalador de NandiOS", "system-software-install"),
+    "calamares": ("Instalador de NandiOS", "system-software-install"),
+    "plymouth-theme-nandi-os": ("Pantalla de arranque", "preferences-desktop-theme"),
+    "uxplay": ("Pantalla del iPhone (AirPlay)", "smartphone"),
+    "artcraft-launcher-bin": ("ArtCraft Launcher", "applications-office"),
+}
+
 
 @dataclass
 class Item:
@@ -82,6 +113,7 @@ class Item:
     pkgs: dict = field(default_factory=dict)   # name -> new version
     done: set = field(default_factory=set)
     flatpak: bool = False
+    source: str = "arch"      # nandios | flathub | arch (SECTIONS)
     row: object = None
 
     def subtitle(self) -> str:
@@ -129,8 +161,26 @@ def _groups(pkgs: list[str]) -> dict[str, str]:
     return member
 
 
+def nandios_packages() -> set[str]:
+    """Package names in the [nandios] repo (pacman's sync database: readable
+    as a normal user). Name patterns as a fallback if it cannot be read."""
+    code, out = run(["pacman", "-Sl", "nandios"], timeout=20)
+    names = {line.split()[1] for line in out.splitlines() if len(line.split()) >= 2} if code == 0 else set()
+    return names
+
+
 def build_items(updates: list[tuple[str, str]], flatpaks: list[str]) -> list[Item]:
-    """updates: (package, new version). Returns the rows, apps first."""
+    """updates: (package, new version). Returns the rows: NandiOS first, then
+    Flathub, then Arch (apps by name, then grouped system parts)."""
+    ours = nandios_packages()
+    mine = [(p, v) for p, v in updates
+            if p in ours or p.startswith(("nandios-", "nandi-")) or p in NANDIOS_NAMES]
+    updates = [u for u in updates if u not in mine]
+    names_of = _desktop_names([p for p, _ in mine if p not in NANDIOS_NAMES])
+    nandios_items: dict[str, Item] = {}
+    for pkg, new in mine:
+        title, icon = NANDIOS_NAMES.get(pkg) or names_of.get(pkg) or (pkg, "nandios-logo")
+        nandios_items.setdefault(title, Item(title, icon, source="nandios")).pkgs[pkg] = new
     items: dict[str, Item] = {}
     names = [p for p, _ in updates]
     group_of = _groups(names)
@@ -161,8 +211,9 @@ def build_items(updates: list[tuple[str, str]], flatpaks: list[str]) -> list[Ite
     system = [i for i in items.values() if i not in app_items]
     order = [r[1] for r in RULES] + [g[1] for g in GROUPS] + [OTHER[0]]
     system.sort(key=lambda i: order.index(i.title) if i.title in order else len(order))
-    flat = [Item(name, "flatpak-discover", flatpak=True) for name in flatpaks]
-    return sorted(app_items, key=lambda i: i.title.lower()) + flat + system
+    flat = [Item(name, "flatpak-discover", flatpak=True, source="flathub") for name in flatpaks]
+    return (sorted(nandios_items.values(), key=lambda i: i.title.lower()) + flat
+            + sorted(app_items, key=lambda i: i.title.lower()) + system)
 
 
 # --------------------------------------------------------------- state
@@ -419,6 +470,13 @@ class UpdateWindow(QWidget):
             n = sum(max(1, len(i.pkgs)) for i in self.pending)
             text, color = ("Hay 1 actualización disponible" if n == 1
                            else f"Hay {n} actualizaciones disponibles"), GOLD
+            parts = []
+            for key, title, _ in SECTIONS:
+                k = sum(max(1, len(i.pkgs)) for i in self.pending if i.source == key)
+                if k:
+                    parts.append(f"{k} {SHORT[key]}")
+            if len(parts) > 1:
+                text += f" ({', '.join(parts)})"
         elif self.pending is None:
             text, color = "Buscando actualizaciones…", STEEL
         else:
@@ -443,9 +501,22 @@ class UpdateWindow(QWidget):
                 w.deleteLater()
         self.items = items
         self.by_pkg = {pkg: i for i in items for pkg in i.pkgs}
-        for item in items:
-            item.row = UpdateRow(item)
-            self.rows.addWidget(item.row)
+        for key, title, explanation in SECTIONS:
+            group = [i for i in items if i.source == key]
+            if not group:
+                continue
+            n = sum(max(1, len(i.pkgs)) for i in group)
+            head = QWidget()
+            hl = QVBoxLayout(head)
+            hl.setContentsMargins(0, 12 if self.rows.count() else 2, 0, 4)
+            hl.setSpacing(2)
+            hl.addWidget(label(f"<span style='color:{GOLD}'><b>{title}</b></span>"
+                               f"<span style='color:{STEEL}'> · {n}</span>", wrap=False))
+            hl.addWidget(label(explanation, css_class="muted"))
+            self.rows.addWidget(head)
+            for item in group:
+                item.row = UpdateRow(item)
+                self.rows.addWidget(item.row)
         self.pending_label.setVisible(not items)
 
     def fill_back(self) -> None:
