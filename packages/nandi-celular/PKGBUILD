@@ -4,7 +4,7 @@
 # scrcpy), and show an iPhone screen (AirPlay, UxPlay) and its photos (Dolphin
 # afc:/). Python 3 + PySide6, NANDI look. See docs/17-mi-celular.md.
 pkgname=nandi-celular
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="NandiOS Mi celular: see and control your Android phone, show your iPhone screen"
 arch=('any')
@@ -20,7 +20,7 @@ optdepends=('kdeconnect: notifications, SMS and files over Wi-Fi'
 source=("nandi-celular.py"
         "nandi-celular.desktop"
         "LICENSE")
-sha256sums=('4c65fbcea01801e46bda573abe528ab349ce5630f40e31c671f96fb3b5436fd7'
+sha256sums=('f6d59dd552bdbe0c51f9a0e5e80fcb3bb8f7e216fe9a19b65c42dcc360dbeb36'
             '6f071b2f3ae57b1936ca551c3e32ea253c057d9959b36d42e40680d788a58245'
             'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480')
 

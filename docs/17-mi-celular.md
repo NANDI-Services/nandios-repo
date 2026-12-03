@@ -21,8 +21,9 @@ app lo dice tal cual; no se promete lo que no se puede hacer.
 
 Es el mismo protocolo que usa Android Studio para la depuración inalámbrica:
 
-1. La app genera un nombre (`nandios-xxxxxxxx`) y una contraseña al azar, y
-   muestra el QR `WIFI:T:ADB;S:<nombre>;P:<contraseña>;;`.
+1. La app genera un nombre (`studio-xxxxxxxxxx`, el mismo formato que Android
+   Studio, por si algún teléfono lo valida) y una contraseña al azar, y muestra
+   el QR `WIFI:T:ADB;S:<nombre>;P:<contraseña>;;`.
 2. En el celular: *Opciones de desarrollador → Depuración inalámbrica →
    Vincular dispositivo con código QR*. El teléfono publica por mDNS el
    servicio `_adb-tls-pairing._tcp` con ese nombre.
@@ -34,6 +35,21 @@ Es el mismo protocolo que usa Android Studio para la depuración inalámbrica:
 5. Con el teléfono conectado, la app muestra su nombre comercial
    (`ro.product.marketname`, o marca + modelo), Wi-Fi o cable, la batería, y el
    botón **Ver y manejar mi celular** → `scrcpy -s <serie>`.
+
+El QR está pensado para leerse desde un monitor: negro puro sobre blanco,
+margen de 4 módulos (el que pide el estándar), corrección de errores baja (menos
+módulos y más grandes) y cada módulo con un número entero de píxeles. La
+primera versión (azul marino, margen de 2) la decodificaba una computadora pero
+un Samsung no la reconocía.
+
+### Alternativa: código de 6 dígitos
+
+Debajo del QR, **"¿No lo lee? Usar código de 6 dígitos"**. En el teléfono:
+*Vincular dispositivo con código de vinculación*. Mientras ese diálogo está
+abierto, el teléfono publica `_adb-tls-pairing._tcp` con su propio nombre
+(`adb-<serie>-…`). La app busca ese servicio y ejecuta
+`adb pair <ip:puerto> <código>`: **el usuario escribe solo los 6 números**, sin
+IP ni puerto.
 
 El usuario hace dos cosas una sola vez: activar las opciones de desarrollador
 y la depuración inalámbrica. La app explica las dos, con las variantes de
@@ -50,7 +66,8 @@ Las claves de vinculación son las de siempre de adb (`~/.android/adbkey`).
 
 | Síntoma | Causa | Qué hacer |
 |---|---|---|
-| El QR no hace nada | Celular y PC en redes distintas, o red de invitados que aísla equipos | Misma red Wi-Fi, sin aislamiento de clientes |
+| La cámara apunta al QR y no pasa nada | El lector del teléfono no reconoce el código (reflejos del monitor, brillo, tamaño) | Usar el código de 6 dígitos |
+| El teléfono dice "Vinculando…" y falla | Celular y PC en redes distintas, o red de invitados que aísla equipos | Misma red Wi-Fi, sin aislamiento de clientes |
 | Se ve la pantalla pero no responde (Xiaomi) | MIUI/HyperOS bloquea la inyección de toques | Activar *Depuración USB (ajustes de seguridad)* |
 | Se desconecta al cambiar de red | La depuración inalámbrica se apaga al cambiar de Wi-Fi | Volver a activarla; no hace falta vincular de nuevo |
 | Android 10 o anterior | No existe la depuración inalámbrica | Usar cable |

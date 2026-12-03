@@ -23,10 +23,10 @@ import threading
 import time
 from dataclasses import dataclass
 
-from PySide6.QtCore import QObject, QProcess, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QObject, QProcess, QRegularExpression, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPixmap, QRegularExpressionValidator
 from PySide6.QtWidgets import (
-    QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMessageBox,
+    QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QPushButton, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -45,6 +45,12 @@ QLabel#cardTitle {{ font-family: "{TITLE_FONT}"; font-size: 16px; font-weight: 6
 QLabel#deviceName {{ font-family: "{TITLE_FONT}"; font-size: 22px; font-weight: 600; }}
 QLabel#stepNumber {{ font-family: "{TITLE_FONT}"; font-size: 18px; font-weight: 600; color: {GOLD}; }}
 QLabel#status {{ color: {GOLD}; font-weight: 500; }}
+QWidget#codeBox {{ background: transparent; }}
+QLineEdit#code {{ background: {DEEP_NAVY}; color: {WHITE}; border: 1px solid {NAVY_BORDER}; border-radius: 6px;
+                  padding: 8px 12px; font-family: "{TITLE_FONT}"; font-size: 22px; letter-spacing: 6px; }}
+QLineEdit#code:focus {{ border-color: {GOLD}; }}
+QPushButton#link {{ background: transparent; border: none; color: {STEEL}; text-decoration: underline; padding: 4px; }}
+QPushButton#link:hover {{ color: {WHITE}; }}
 QFrame#card {{ background: {NAVY_LIFTED}; border: 1px solid {NAVY_BORDER}; border-radius: 10px; }}
 QFrame#card:hover {{ border-color: rgba(193, 142, 58, 0.30); }}
 QFrame#qrCard {{ background: {NAVY_LIFTED}; border: 1px solid rgba(193, 142, 58, 0.30); border-radius: 12px; }}
@@ -95,24 +101,28 @@ def card(name: str = "card") -> tuple[QFrame, QVBoxLayout]:
     return frame, lay
 
 
-def qr_pixmap(data: str, size: int = 240) -> QPixmap:
-    """QR code drawn with Qt (python-qrcode only computes the matrix: no Pillow)."""
+def qr_pixmap(data: str, target: int = 270) -> QPixmap:
+    """QR code drawn with Qt (python-qrcode only computes the matrix: no Pillow).
+
+    Made to be read off a monitor by the phone's camera: pure black on white,
+    the standard 4-module quiet zone, low error correction (fewer, bigger
+    modules) and every module a whole number of pixels (no blurry edges)."""
     import qrcode
-    qr = qrcode.QRCode(border=2, error_correction=qrcode.constants.ERROR_CORRECT_M)
+    qr = qrcode.QRCode(border=4, error_correction=qrcode.constants.ERROR_CORRECT_L)
     qr.add_data(data)
     qr.make(fit=True)
     matrix = qr.get_matrix()
     n = len(matrix)
-    pix = QPixmap(size, size)
-    pix.fill(QColor(WHITE))
+    cell = max(4, target // n)
+    pix = QPixmap(cell * n, cell * n)
+    pix.fill(QColor("#FFFFFF"))
     p = QPainter(pix)
     p.setPen(Qt.NoPen)
-    p.setBrush(QColor(DEEP_NAVY))
-    cell = size / n
+    p.setBrush(QColor("#000000"))
     for y, row in enumerate(matrix):
         for x, on in enumerate(row):
             if on:
-                p.drawRect(QRectF(x * cell, y * cell, cell + 0.5, cell + 0.5))
+                p.drawRect(x * cell, y * cell, cell, cell)
     p.end()
     return pix
 
@@ -161,7 +171,7 @@ def list_services() -> list[tuple[str, str, str]]:
 
 def new_pairing_code() -> tuple[str, str]:
     alphabet = string.ascii_lowercase + string.digits
-    name = "nandios-" + "".join(secrets.choice(alphabet) for _ in range(8))
+    name = "studio-" + "".join(secrets.choice(alphabet) for _ in range(10))  # as Android Studio
     password = "".join(secrets.choice(alphabet) for _ in range(12))
     return name, password
 
@@ -176,6 +186,8 @@ class AdbWorker(QObject):
         self.pair_name, self.pair_password = new_pairing_code()
         self.status = ""
         self._stop = threading.Event()
+        self._poke = threading.Event()
+        self.pending_code = ""
         self._tried: dict[str, float] = {}
         self._names: dict[str, str] = {}
         self._battery: dict[str, tuple[float, str]] = {}
@@ -185,6 +197,15 @@ class AdbWorker(QObject):
 
     def stop(self) -> None:
         self._stop.set()
+        self._poke.set()
+
+    def pair_with_code(self, code: str) -> None:
+        """6-digit code shown by the phone ("Vincular dispositivo con código de
+        vinculación"). The phone announces that dialog over mDNS, so the user
+        never types an IP address or port."""
+        self.pending_code = code
+        self.status = "Buscando el celular…"
+        self._poke.set()
 
     def new_code(self) -> None:
         self.pair_name, self.pair_password = new_pairing_code()
@@ -197,6 +218,22 @@ class AdbWorker(QObject):
         adb("start-server", timeout=30)
         while not self._stop.is_set():
             services = list_services()
+            if self.pending_code:
+                code, self.pending_code = self.pending_code, ""
+                dialogs = [(i, a) for i, t, a in services
+                           if t.startswith("_adb-tls-pairing") and i != self.pair_name]
+                if not dialogs:
+                    self.status = ("No encuentro el celular. Dejá abierta en el teléfono la ventana "
+                                   "con el código y probá de nuevo.")
+                for _inst, addr in dialogs:
+                    self.status = "Vinculando con el celular…"
+                    self.changed.emit({"devices": list_devices(), "status": self.status})
+                    rc, out = adb("pair", addr, code, timeout=20)
+                    if rc == 0 and "Successfully paired" in out:
+                        self.status = "Vinculado. Conectando…"
+                        self._tried.clear()
+                        break
+                    self.status = "El código no coincide. Revisalo en el teléfono y probá de nuevo."
             for inst, typ, addr in services:
                 if typ.startswith("_adb-tls-pairing") and inst == self.pair_name:
                     self.status = "Vinculando con el celular…"
@@ -224,7 +261,8 @@ class AdbWorker(QObject):
                     d.battery = self._device_battery(d.serial)
                     self.status = ""
             self.changed.emit({"devices": devices, "status": self.status})
-            self._stop.wait(2)
+            self._poke.wait(2)
+            self._poke.clear()
 
     def _device_name(self, serial: str) -> str:
         if serial not in self._names:
@@ -256,7 +294,8 @@ STEPS = [
      "El celular y la computadora tienen que estar en la misma red Wi-Fi."),
     ("Escaneá el código",
      "Dentro de Depuración inalámbrica tocá <b>Vincular dispositivo con código QR</b> y "
-     "apuntá la cámara a este código. Necesita Android 11 o posterior."),
+     "apuntá la cámara a este código. Si no lo lee, usá el código de 6 dígitos. "
+     "Necesita Android 11 o posterior."),
 ]
 
 
@@ -268,6 +307,7 @@ class AndroidPage(QWidget):
         self.devices: list[Device] = []
         self.processes: list[QProcess] = []
         self.shown_code = ""
+        self.code_mode = False
 
         self.stack = QStackedWidget()
         self.stack.addWidget(self._pair_page())
@@ -308,9 +348,33 @@ class AndroidPage(QWidget):
         self.qr = QLabel()
         self.qr.setAlignment(Qt.AlignCenter)
         q.addWidget(self.qr, alignment=Qt.AlignHCenter)
-        self.status = label("Esperando que escanees el código…", "status")
+
+        # alternative: the 6-digit code the phone shows
+        self.code_box = QWidget()
+        self.code_box.setObjectName("codeBox")
+        cb = QVBoxLayout(self.code_box)
+        cb.setContentsMargins(0, 0, 0, 0)
+        cb.setSpacing(10)
+        cb.addWidget(label(
+            "En el teléfono, dentro de Depuración inalámbrica, tocá <b>Vincular dispositivo con código "
+            "de vinculación</b> y escribí acá los 6 números que aparecen.", css_class="muted"))
+        self.code_edit = QLineEdit()
+        self.code_edit.setObjectName("code")
+        self.code_edit.setMaxLength(6)
+        self.code_edit.setPlaceholderText("······")
+        self.code_edit.setAlignment(Qt.AlignCenter)
+        self.code_edit.setValidator(QRegularExpressionValidator(QRegularExpression(r"\d{0,6}")))
+        self.code_edit.returnPressed.connect(self.submit_code)
+        cb.addWidget(self.code_edit)
+        cb.addWidget(button("Vincular", self.submit_code, "primary"))
+        self.code_box.hide()
+        q.addWidget(self.code_box)
+
+        self.status = label(self.waiting_text(), "status")
         self.status.setAlignment(Qt.AlignCenter)
         q.addWidget(self.status)
+        self.mode_link = button("¿No lo lee? Usar código de 6 dígitos", self.toggle_code_mode, "link")
+        q.addWidget(self.mode_link, alignment=Qt.AlignHCenter)
         self.back = button("Volver a mi celular", self.leave_pairing)
         self.back.hide()
         q.addWidget(self.back, alignment=Qt.AlignHCenter)
@@ -392,8 +456,31 @@ class AndroidPage(QWidget):
         if any(d.state == "unauthorized" for d in self.devices):
             text = "Aceptá «Permitir depuración USB» en la pantalla del celular."
         else:
-            text = state.get("status") or "Esperando que escanees el código…"
+            text = state.get("status") or self.waiting_text()
         self.status.setText(text)
+
+    def waiting_text(self) -> str:
+        return "Esperando el código…" if self.code_mode else "Esperando que escanees el código…"
+
+    def toggle_code_mode(self) -> None:
+        self.code_mode = not self.code_mode
+        self.qr.setVisible(not self.code_mode)
+        self.code_box.setVisible(self.code_mode)
+        self.mode_link.setText("Volver al código QR" if self.code_mode
+                               else "¿No lo lee? Usar código de 6 dígitos")
+        self.worker.status = ""
+        self.status.setText(self.waiting_text())
+        if self.code_mode:
+            self.code_edit.setFocus()
+
+    def submit_code(self) -> None:
+        code = self.code_edit.text().strip()
+        if len(code) != 6:
+            self.status.setText("El código tiene 6 números.")
+            return
+        self.code_edit.clear()
+        self.status.setText("Buscando el celular…")
+        self.worker.pair_with_code(code)
 
     def enter_pairing(self) -> None:
         self.forced_pairing = True
@@ -532,8 +619,8 @@ class MiCelular(QWidget):
         super().__init__()
         self.setWindowTitle("Mi celular")
         self.setWindowIcon(QIcon.fromTheme("smartphone", QIcon.fromTheme("phone")))
-        self.resize(980, 660)
-        self.setMinimumSize(820, 580)
+        self.resize(1000, 740)
+        self.setMinimumSize(860, 680)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(32, 26, 32, 20)
