@@ -210,7 +210,12 @@ def area_dns() -> Area:
     a = Area("dns", "Navegación protegida", "preferences-web-browser-shortcuts")
     on = Path("/etc/systemd/resolved.conf.d/50-nandios-quad9.conf").exists()
     code, _ = run(["systemctl", "is-active", "--quiet", "systemd-resolved"])
-    if on and code == 0:
+    if on and code == 0 and Path("/run/systemd/resolved.conf.d/99-nandios-dns-fallback.conf").exists():
+        a.status = "En pausa en esta red"
+        a.lines.append("Esta red no deja usar Quad9 (pasa en oficinas, escuelas o redes con proxy), así que "
+                       "por ahora usás el DNS de la red para no quedarte sin internet. Vuelve sola cuando "
+                       "te conectes a otra red.")
+    elif on and code == 0:
         a.status = "Activa"
         a.lines.append("Las páginas conocidas por phishing, estafas y virus no se abren, en ningún navegador "
                        "ni programa. Usa Quad9 (Suiza, sin fines de lucro, no guarda tu IP) con conexión cifrada.")

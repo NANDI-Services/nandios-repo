@@ -225,6 +225,11 @@ SLOW = [check_disk_health]                      # every 6 hours is enough
 
 
 def main() -> None:
+    # The live ISO runs from memory: its "disk" is a small RAM overlay that
+    # looks almost full ("Casi no queda espacio", seen 2026-12-03 while
+    # installing). Nothing here is useful before NandiOS is installed.
+    if os.path.isdir("/run/archiso"):
+        return
     time.sleep(90)    # let the session settle: no warnings during login
     last_slow = 0.0
     while True:

@@ -80,6 +80,8 @@ case "${1:-}" in
       *) exit 2 ;;
     esac
     systemctl restart systemd-resolved
+    # does this network let Quad9 through? (else its own DNS, for now)
+    /usr/lib/NetworkManager/dispatcher.d/91-nandios-dns-guard - up 2>/dev/null
     resolvectl flush-caches 2>/dev/null
     event dns "Navegación protegida $( [ "$2" = on ] && echo activada || echo desactivada )"
     ;;

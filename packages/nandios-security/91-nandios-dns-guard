@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+"""NetworkManager dispatcher: never leave the PC without internet for Quad9.
+
+"Navegación protegida" sends every DNS query to Quad9 (50-nandios-quad9.conf,
+Domains=~.). Some networks (offices, schools, networks behind a proxy) only
+let the PC use their own DNS server: there nothing resolves at all, not even
+the installer's downloads (seen 2026-12-03: "pacman -Sy devolvió el código
+de error 1" on a real PC).
+
+On every connection change this asks Quad9 directly (plain DNS, UDP 53,
+both addresses). No answer within a few seconds: the network blocks it, so
+for now resolved uses the network's own DNS (a runtime drop-in in /run that
+empties DNS= and Domains=, gone at reboot). Answer again: the drop-in goes
+and Quad9 is back. "Seguridad de NandiOS" shows when this happens.
+See docs/24-seguridad.md.
+"""
+import os
+import random
+import socket
+import struct
+import subprocess
+import sys
+
+QUAD9_CONF = "/etc/systemd/resolved.conf.d/50-nandios-quad9.conf"
+FALLBACK = "/run/systemd/resolved.conf.d/99-nandios-dns-fallback.conf"
+SERVERS = ("9.9.9.9", "149.112.112.112")
+EVENTS = {"up", "dhcp4-change", "dhcp6-change", "connectivity-change", "vpn-up"}
+
+
+def quad9_answers(name: str = "quad9.net", timeout: float = 3.0) -> bool:
+    qid = random.randint(0, 0xFFFF)
+    query = struct.pack(">HHHHHH", qid, 0x0100, 1, 0, 0, 0)
+    query += b"".join(bytes([len(p)]) + p.encode() for p in name.split(".")) + b"\0"
+    query += struct.pack(">HH", 1, 1)          # A, IN
+    for _ in range(2):
+        for server in SERVERS:
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                    s.settimeout(timeout)
+                    s.sendto(query, (server, 53))
+                    data, _ = s.recvfrom(512)
+                    if len(data) >= 12 and struct.unpack(">H", data[:2])[0] == qid:
+                        return True
+            except OSError:
+                pass
+    return False
+
+
+def restart_resolved() -> None:
+    subprocess.run(["systemctl", "try-restart", "systemd-resolved.service"], check=False)
+
+
+def main() -> None:
+    event = sys.argv[2] if len(sys.argv) > 2 else "up"
+    if event not in EVENTS:
+        return
+    active = os.path.exists(FALLBACK)
+    if not os.path.exists(QUAD9_CONF):          # protection turned off: nothing to guard
+        if active:
+            os.remove(FALLBACK)
+            restart_resolved()
+        return
+    ok = quad9_answers()
+    if ok and active:
+        os.remove(FALLBACK)
+        restart_resolved()
+    elif not ok and not active:
+        os.makedirs(os.path.dirname(FALLBACK), exist_ok=True)
+        with open(FALLBACK, "w", encoding="utf-8") as fh:
+            fh.write("# NandiOS: this network blocks Quad9; using its own DNS until it answers again.\n"
+                     "[Resolve]\nDNS=\nDomains=\n")
+        restart_resolved()
+
+
+if __name__ == "__main__":
+    main()

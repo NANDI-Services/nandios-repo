@@ -148,3 +148,22 @@ opción. Nada de eso viene en la ISO: se baja durante la instalación
 `calamares` se compila ahora **con** el módulo `packagechooser`. En el
 catálogo esas apps tienen `modo: eleccion` y `catalog-netinstall.py` las
 saltea. Por qué: [28-distribucion](28-distribucion.md).
+
+## Fallas en una PC real (2026-12-03, `nandios-calamares` 1.0.1-13)
+
+En la PC de pruebas (disco Patriot P210 con una instalación anterior) aparecieron
+dos errores:
+
+1. **"pacman -Sy devolvió el código de error 1" (Error del gestor de
+   paquetes).** El módulo `packages` de Calamares **corta toda la
+   instalación** si no puede bajar la lista de paquetes. Ahora ese módulo no
+   está en la secuencia: `nandiosapps` anota las apps elegidas para el primer
+   arranque y después **intenta** instalarlas (3 intentos de `pacman -Sy`,
+   todas juntas y si falla una por una). Si la red falla, la instalación
+   termina igual y las apps llegan en el primer arranque con internet.
+   Causa probable en esa red: no deja usar Quad9 (ver `24-seguridad.md`,
+   "Red que bloquea Quad9").
+2. **"No pudo crear una tabla de particiones".** No se reprodujo en la VM con
+   un disco que ya tenía NandiOS (la partición pasó a la primera). Volver a
+   tocar *Instalar* suele andar. Si se repite, guardar
+   `~/.cache/calamares/session.log` de la sesión en vivo antes de reiniciar.

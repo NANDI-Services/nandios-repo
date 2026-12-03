@@ -294,3 +294,22 @@ pública".
 
 Probado en la VM: "No" → pública y la VPN se prendió sola (`warp=on`); "Sí" →
 privada y la VPN se apagó (`warp=off`). Sin contraseña en los dos casos.
+
+## Red que bloquea Quad9 (`nandios-security` 1.2.1)
+
+Con "Navegación protegida" todas las consultas DNS van a Quad9
+(`Domains=~.`). Hay redes (oficinas, escuelas, redes con proxy) que solo
+dejan usar su propio DNS: ahí **no resolvía nada** y, por ejemplo, el
+instalador no podía bajar paquetes.
+
+- `91-nandios-dns-guard` (dispatcher de NetworkManager, en cada conexión o
+  cambio de red) le pregunta directamente a Quad9 (9.9.9.9 y
+  149.112.112.112, UDP 53). Si no contesta, crea
+  `/run/systemd/resolved.conf.d/99-nandios-dns-fallback.conf` (`DNS=` y
+  `Domains=` vacíos) y reinicia `systemd-resolved`: **se usa el DNS de la
+  red**. Cuando Quad9 vuelve a contestar, lo borra. Está en `/run`, así que
+  desaparece al reiniciar.
+- *Seguridad de NandiOS* muestra "Navegación protegida: **En pausa en esta
+  red**" con la explicación.
+- Al activar la protección desde la app, se hace la misma prueba en el acto.
+- También funciona en la sesión en vivo (la ISO trae el paquete).

@@ -3,13 +3,16 @@
 
 The installed system starts as a copy of the live one (only the NandiOS base:
 since 2026-12-03 every app is chosen in the installer's step-by-step pages,
-Calamares packagechooser, and downloaded). This job, which runs before the
-'packages' module:
+Calamares packagechooser, and downloaded). This job:
 
 1. writes the chosen pacman apps for nandios-firstboot-packages.service,
-   which installs on the first boot whatever 'packages' could not (no
-   internet during the install),
-2. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
+   which installs on the first boot whatever could not be installed now,
+2. tries to install them now, without ever failing the install: Calamares'
+   own 'packages' module aborts the whole install when 'pacman -Sy' fails
+   (seen 2026-12-03 on a real PC: "pacman -Sy devolvió el código de error
+   1"), so it is no longer in the sequence; a network problem only means the
+   apps arrive on the first boot,
+3. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
    they are installed on the first boot with internet
    (nandios-firstboot-flatpaks.service), since the Chrome Flatpak cannot be
    installed from inside the installer's chroot.
@@ -24,7 +27,31 @@ FLATPAK = "flatpak:"
 
 
 def pretty_name():
-    return "Aplicando la selección de aplicaciones"
+    return "Descargando las apps que elegiste"
+
+
+def _pacman(args):
+    return target_env_call(["pacman", "--noconfirm", "--needed"] + args)
+
+
+def _install_now(wanted):
+    """Best effort: everything at once, else one by one. Never raises."""
+    for attempt in range(3):
+        if target_env_call(["pacman", "-Sy", "--noconfirm"]) == 0:
+            break
+        warning("pacman -Sy failed (attempt %d)" % (attempt + 1))
+    else:
+        warning("no package database: the chosen apps install on the first boot")
+        return
+    if _pacman(["-S"] + wanted) == 0:
+        return
+    missing = []
+    for i, pkg in enumerate(wanted):
+        libcalamares.job.setprogress(i / max(len(wanted), 1))
+        if _pacman(["-S", pkg]) != 0:
+            missing.append(pkg)
+    if missing:
+        warning("left for the first boot: " + " ".join(missing))
 
 
 def _name(item):
@@ -46,15 +73,6 @@ def _selected(ops):
     return names
 
 
-def _without_flatpaks(ops):
-    clean = []
-    for op in ops:
-        op = dict(op)
-        for key in ("install", "try_install"):
-            if key in op:
-                op[key] = [i for i in op[key] if not (_name(i) or "").startswith(FLATPAK)]
-        clean.append(op)
-    return clean
 
 
 
@@ -91,20 +109,20 @@ def run():
     selected = _selected(ops)
     debug("choices from the installer pages: " + " ".join(sorted(selected)))
 
-    # 1. Safety net for the pacman apps: 'packages' (next job) installs them
-    #    now, but with no internet or a network that drops it skips them
-    #    without a word (seen: "Modo juegos" ticked, not installed). The first
-    #    boot installs whatever is still missing (nandios-defaults:
-    #    nandios-firstboot-packages.service, retries until it works).
+    # 1. The pacman apps: listed first for the first boot (nandios-defaults:
+    #    nandios-firstboot-packages.service installs whatever is still
+    #    missing, retrying until it works), then installed now if the network
+    #    allows. A failure here never stops the install.
     wanted = sorted(n for n in selected if not n.startswith(FLATPAK) and n != SENTINEL)
     if wanted:
         _write_target("/var/lib/nandios/firstboot-packages", " ".join(wanted) + "\n")
         target_env_call(["systemctl", "enable", "nandios-firstboot-packages.service"])
+        _install_now(wanted)
 
     # 2. Flatpak apps (Chrome, Brave, Zoom...): out of the pacman operations,
     #    installed on the first boot with internet.
     flatpaks = sorted(n[len(FLATPAK):] for n in selected if n.startswith(FLATPAK))
-    gs.insert("packageOperations", _without_flatpaks(ops))
+    gs.insert("packageOperations", [])   # nothing left for any 'packages' job
     if flatpaks:
         # Not installed from the installer: the Chrome Flatpak downloads Chrome
         # with an extra-data script that cannot run inside the chroot. A

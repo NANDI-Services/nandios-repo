@@ -51,3 +51,9 @@ la guía. Dependencias: `qt6-multimedia`, `qt6-multimedia-ffmpeg`.
 
 Probado en la VM 900 (sin cámara, micrófono ni parlantes): muestra las tres
 explicaciones. Falta probar con una cámara y un micrófono reales.
+
+## Sesión en vivo (`nandios-tools` 1.6.4)
+
+En la ISO en vivo el "disco" es una capa chica en memoria y salía "Casi no
+queda espacio en el disco" mientras se instalaba. `nandios-avisos` no hace
+nada si existe `/run/archiso` (solo corre en NandiOS instalado).
