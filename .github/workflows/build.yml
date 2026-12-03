@@ -84,6 +84,8 @@ jobs:
 
       - name: Add repo to pacman.conf
         run: |
+          # multilib, like NandiOS itself (Steam and 32-bit libraries)
+          grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
           cat >> /etc/pacman.conf <<EOF
 
           [$REPO_NAME]

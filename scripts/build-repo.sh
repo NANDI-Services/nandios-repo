@@ -52,6 +52,10 @@ fi
 
 # ---------------------------------------------------------------- setup
 log "Preparing build environment"
+# multilib, like NandiOS itself: Steam and the 32-bit libraries (nandios-gaming)
+if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+  printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+fi
 pacman -Syu --noconfirm --needed base-devel git rclone sudo python python-yaml >/dev/null
 id builder &>/dev/null || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
