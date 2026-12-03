@@ -4,7 +4,7 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.4.7
+pkgver=1.4.8
 pkgrel=1
 pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults, graphics driver, gaming setup"
 arch=('any')
@@ -32,6 +32,8 @@ depends=(
   'nandios-tools'
   # 8. Task manager (Ctrl+Shift+Esc), with per-program network use and sensors
   'mission-center' 'nethogs' 'lm_sensors'
+  # 16. Seguridad de NandiOS: firewall, antivirus, protected browsing (docs/24)
+  'nandios-security'
 )
 optdepends=()
 install=nandios-defaults.install

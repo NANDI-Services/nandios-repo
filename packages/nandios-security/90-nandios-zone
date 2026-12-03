@@ -9,5 +9,6 @@
 iface=$1 action=$2
 [ "$action" = up ] || exit 0
 [ -n "${CONNECTION_UUID:-}" ] || exit 0
+[ "$iface" = lo ] && exit 0   # loopback: no network to classify
 /usr/lib/nandios/nandios-security-helper zone-auto "$CONNECTION_UUID" "$iface" >/dev/null 2>&1 &
 exit 0

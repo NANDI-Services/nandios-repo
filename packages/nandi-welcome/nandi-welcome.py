@@ -169,6 +169,9 @@ class FirstSteps(QWidget):
                  "Mirá y manejá tu Android desde la computadora, o mostrá la pantalla de tu iPhone.",
                  [button("Abrir Mi celular", lambda: launch(self, ["nandi-celular"], ["kdeconnect-app"]))]),
             self.games_card(),
+            card("Seguridad",
+                 "Antivirus, firewall y navegación protegida de NANDI, encendidos de fábrica. Mirá cómo está tu PC.",
+                 [button("Abrir Seguridad", lambda: launch(self, ["nandios-seguridad"]), primary=True)]),
             card("Actualizaciones",
                  "Se instalan solas, como en Windows. Antes de cada una se guarda una instantánea para volver atrás.",
                  [button("Abrir NandiOS Update", lambda: launch(self, ["nandios-update"]))]),
@@ -182,7 +185,7 @@ class FirstSteps(QWidget):
         for i, c in enumerate(cards):
             c.setMinimumHeight(150)   # never squeezed: the page scrolls instead
             grid.addWidget(c, i // 2, i % 2)
-        grid.setRowStretch(3, 1)
+        grid.setRowStretch(4, 1)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(scrollable(inner))
@@ -320,6 +323,16 @@ GUIDE = [
          "<li>Antes de cada una se guarda una <b>instantánea</b>. Si después algo no anda, en "
          "<b>NandiOS Update</b> tocás <b>Deshacer</b> y vuelve todo como estaba.</li></ul>",
          "Abrir NandiOS Update", ["nandios-update"]),
+        ("security-high", "Seguridad",
+         "Antivirus, firewall y navegación protegida, encendidos desde el primer día.",
+         "<ul>"
+         "<li>El <b>antivirus</b> revisa lo que bajás y los pendrives que enchufás. Si encuentra algo, lo pasa "
+         "a la cuarentena y te avisa: ya no puede hacer daño.</li>"
+         "<li>El <b>firewall</b> te hace invisible en redes públicas (bares, aeropuertos) y en casa deja pasar "
+         "solo a tu impresora y tu celular.</li>"
+         "<li>La <b>navegación protegida</b> no deja abrir páginas de estafas ni de virus, en ningún navegador.</li>"
+         "<li>En <b>Seguridad de NandiOS</b> ves todo con tildes verdes, como en Windows.</li></ul>",
+         "Abrir Seguridad", ["nandios-seguridad"]),
         ("document-save", "Copias de seguridad",
          "Tus fotos y documentos, copiados solos a un disco externo.",
          "<ol>"

@@ -10,7 +10,7 @@ Se abre sola en el primer inicio de sesión y está en el menú como
 |---|---|
 | Encabezado | Isotipo, saludo y botón **Modo claro / Modo oscuro** |
 | **Primeros pasos** | Tienda de apps (UniGetUI) · Impresoras (`kcm_printer_manager`) y Escáner (Skanpage) · Mi celular (`nandi-celular`; si no está, KDE Connect) · Juegos (*Preparar la PC para juegos* o *Abrir Steam*) · Actualizar el sistema (Konsole con `sudo pacman -Syu`; antes, snap-pac guarda una instantánea) |
-| **Guía rápida** | Recorrido de 12 capítulos, de lo más simple a lo más técnico (ver abajo) |
+| **Guía rápida** | Recorrido de 13 capítulos, de lo más simple a lo más técnico (ver abajo) |
 | **Soporte técnico NANDI** | Aclara que **el sistema es gratuito y la asistencia remota es un servicio arancelado**, no incluido. Botón principal "Solicitar asistencia en nandi.com.ar" y secundario "Abrir RustDesk" (para cuando la sesión ya está coordinada) |
 | Sesión live | Aviso "Estás usando NandiOS sin instalar" con el botón **Instalar NandiOS** |
 | Pie | Casilla **"Iniciar automáticamente al encender"** |
@@ -69,7 +69,7 @@ cómo funciona.
 |---|---|
 | **Lo básico** | 1 El menú de inicio · 2 Tus archivos (*Abrir mis archivos*) · 3 Atajos de teclado · 4 Instalar programas, incluido qué pasa con un `.exe` (*Abrir la Tienda*) |
 | **Tu día a día** | 5 Word, Excel y PowerPoint (*Abrir WordCraft*) · 6 Mi celular, con lo del mismo Wi-Fi o cable (*Abrir Mi celular*) · 7 Imprimir y escanear (*Impresoras*) · 8 Juegos (*Modo juegos*) |
-| **Para cuidar la PC** | 9 Actualizaciones: solas, de NandiOS y del sistema (Arch), *Deshacer* (*Abrir NandiOS Update*) · 10 Copias de seguridad (*Configurar copias*) · 11 ¿Algo no anda? (*Mi PC anda mal*) · 12 Si la computadora no arranca bien (instantáneas desde el menú de arranque) |
+| **Para cuidar la PC** | Seguridad (antivirus, firewall, navegación protegida; *Abrir Seguridad*) · 9 Actualizaciones: solas, de NandiOS y del sistema (Arch), *Deshacer* (*Abrir NandiOS Update*) · 10 Copias de seguridad (*Configurar copias*) · 11 ¿Algo no anda? (*Mi PC anda mal*) · 12 Si la computadora no arranca bien (instantáneas desde el menú de arranque) |
 
 El contenido está en la lista `GUIDE` de `nandi-welcome.py`: para sumar un
 capítulo se agrega una tupla `(ícono, título, frase, cuerpo HTML, texto del
@@ -124,3 +124,7 @@ connection is not allowed… requires users to log in"). La PC asistida no
 necesita nada. Advierten que más adelante podrían pedirlo también a las PCs
 asistidas y que el servidor público es para pruebas; la alternativa es un
 servidor RustDesk propio de NANDI (pendiente de decisión).
+
+**Seguridad (1.3.7):** tarjeta *Seguridad* en Primeros pasos (abre
+`nandios-seguridad`) y capítulo *Seguridad* al principio de "Para cuidar la
+PC" en la guía. Ver [24-seguridad](24-seguridad.md).

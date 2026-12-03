@@ -40,6 +40,7 @@ case "${1:-}" in
     valid_uuid "$uuid" || exit 2
     [ -n "$(nmcli -g connection.zone connection show "$uuid" 2>/dev/null)" ] && exit 0
     type=$(nmcli -g connection.type connection show "$uuid")
+    [ "$type" = loopback ] && exit 0
     zone=nandios-privada
     if [ "$type" = 802-11-wireless ]; then
       case "$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$uuid")" in

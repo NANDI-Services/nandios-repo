@@ -10,6 +10,19 @@ Decisiones (con el dueño del proyecto, 2026-12-03): **firewalld con zonas**,
 activado por defecto**. rkhunter se descartó: en Arch da muchas falsas
 alarmas, y para alguien que no es técnico una falsa alarma es peor que ninguna.
 
+## Cómo llega a cada PC
+
+`nandios-defaults` (1.4.8) depende de `nandios-security`: las PCs ya
+instaladas lo reciben con la próxima actualización (NandiOS Update), y la ISO
+lo trae por el catálogo (reemplaza a `ufw`). El instalador habilita
+`firewalld` en lugar de `ufw`. AppArmor queda activo desde el reinicio
+siguiente.
+
+Probado en la VM 900 tras reiniciar: AppArmor activo (161 perfiles, 78 en
+modo estricto), todos los servicios arriba sin fallas, y **0 rechazos de
+AppArmor** abriendo Dolphin, Kate, Configuración y Chrome (Flatpak), que
+navegó normalmente por Quad9.
+
 ## Capas
 
 | Capa | Qué hace | Con qué |
