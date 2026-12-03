@@ -52,7 +52,7 @@
 - [x] Oficina básica: WordCraft, GridCraft y DeckCraft tildados por defecto; Office y PDF se abren con la suite.
 - [x] Impresoras: "Agregar impresora" funciona al primer clic, con drivers comunes.
 - [x] "Mi celular": ver y manejar el Android (QR + scrcpy); pantalla (AirPlay) y fotos del iPhone.
-- [x] Widget "Mi celular" al lado del botón de inicio (como Windows 11).
+- [x] Menú de inicio estilo Windows 11 con el celular a la derecha (`nandios-menu`).
 - [ ] Probar Mi celular con teléfonos reales (Samsung, Motorola, Xiaomi; iPhone).
 - [x] `nandios-branding`: fondo, tema global, isotipo en el botón de inicio,
       acento dorado, SDDM, tema de GRUB ([detalle](14-branding.md)).

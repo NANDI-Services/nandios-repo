@@ -5,7 +5,7 @@
 # the nandios-logo icon and the GRUB theme. System defaults only: users' own
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
-pkgver=1.3.1
+pkgver=1.4.0
 pkgrel=1
 # Papirus folder colour: paleorange = muted amber (goes with Warm Gold).
 # For dark slate instead: bluegrey or nordic.
@@ -17,7 +17,8 @@ license=('MIT' 'LicenseRef-NANDI-brand' 'OFL-1.1')
 depends=('papirus-icon-theme' 'ttf-jetbrains-mono' 'ttf-ibm-plex'
          'xdg-user-dirs' 'qt6-tools')   # nandios-desktop-setup: xdg-user-dir, qdbus6
 makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'python' 'papirus-icon-theme')   # freetype2: grub-mkfont
-optdepends=('plasma-desktop: Plasma desktop and the Breeze SDDM theme'
+optdepends=('nandios-menu: the NandiOS start menu used by the panel layout'
+            'plasma-desktop: Plasma desktop and the Breeze SDDM theme'
             'sddm: login screen'
             'grub: boot menu theme')
 backup=('etc/xdg/kdeglobals' 'etc/xdg/kscreenlockerrc' 'etc/xdg/ksplashrc' 'etc/xdg/kwinrc')
@@ -91,13 +92,13 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
             'e9784bf46fa192a175080ecf354549a0b856597e0d63728e73b1f0a03965dc4a'
             'd56d53e2e9074a69ab12bc5e5628b92b683064eabdea38c6903e4902e31586f0'
             '309d439a92be170e01b4efe7a51377a1e4fb8b1d156acb3e881da17173d5318a'
-            '29fb09bdeba513e618875a5eba7e9b4971b5589def665f64acf76403ab8f8765'
+            '97efca6dd33e937b1fe5b0cf4898e3e0e9278243d914f924d73e2e231353dfdc'
             'f4f9856e7f1b27dab81e3743016811a7c2d84b1c4a2dc198141edf62e415d765'
             'd6f05b5211e868b802021625a7653158c45cb166a32e83dfec6b5585ded98eb0'
             '59ad4b6ffaa6e173be151098d29886e50ce930651365eeddbe5b44cdc6519c02'
             '0ca2e7930e8c669467b2c77c7640c40b676981a6049298a18f4ae4c1283b9396'
             'c68df3c8cb95ec37045c82541c893139bb13b267555ef54f5eb5fe58f0ed174d'
-            '84c9e54cfb529f2879be4191393647526ba64ed0eb2016e6a52b0826834af0b1'
+            '727842339ff06ee6357e0d1ee877ec41a521dfc42e98b73daaf595ac2846e95b'
             '0545d05a4172272e4a943d77414f70f1ce65af714cfeae40b7c792a615dbc4bd')
 
 build() {

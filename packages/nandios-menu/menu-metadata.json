@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "NandiOS" }],
+        "Category": "Application Launchers",
+        "Description": "NandiOS start menu: search, pinned apps, recommended, all apps, and your phone on the right",
+        "Description[es]": "Menú de inicio de NandiOS: búsqueda, fijadas, recomendado, todas las apps y tu celular a la derecha",
+        "Icon": "nandios-logo",
+        "Id": "org.nandios.startmenu",
+        "License": "GPL-2.0-or-later",
+        "Name": "NandiOS start menu",
+        "Name[es]": "Menú de inicio NandiOS",
+        "Version": "1.0",
+        "Website": "https://github.com/NANDI-Services/nandios-repo"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

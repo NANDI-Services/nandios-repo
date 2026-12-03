@@ -4,7 +4,7 @@
 # scrcpy), and show an iPhone screen (AirPlay, UxPlay) and its photos (Dolphin
 # afc:/). Python 3 + PySide6, NANDI look. See docs/17-mi-celular.md.
 pkgname=nandi-celular
-pkgver=1.3.0
+pkgver=1.4.0
 pkgrel=1
 pkgdesc="NandiOS Mi celular: see and control your Android phone, show your iPhone screen"
 arch=('any')
@@ -15,26 +15,19 @@ depends=('python' 'pyside6' 'python-qrcode' 'ttf-jetbrains-mono' 'ttf-ibm-plex'
          'android-tools' 'android-udev' 'scrcpy'
          # iPhone: AirPlay receiver, photos and files by cable
          'uxplay' 'avahi' 'libimobiledevice' 'usbmuxd' 'kio-extras'
-         # panel widget: phone name, battery and notifications come from KDE Connect
-         'kdeconnect' 'plasma5support')
-optdepends=('dolphin: open the iPhone files')
+         # notifications on the PC (set up from the app)
+         'kdeconnect')
+optdepends=('dolphin: open the iPhone files'
+            'nandios-menu: the phone in the start menu, like Windows 11')
 source=("nandi-celular.py"
         "nandi-celular.desktop"
-        "LICENSE"
-        "micelular-metadata.json"
-        "micelular-main.qml")
+        "LICENSE")
 sha256sums=('1e7a0811af0a5bb119f3bba58352611a855b645108313884d9279a06608caf5f'
             '6f071b2f3ae57b1936ca551c3e32ea253c057d9959b36d42e40680d788a58245'
-            'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480'
-            'dfdf540de366cb16344acf6502fa3147c50d003c5aaccb22ff84a7873daac93a'
-            '68d2e57e1327085986d7f84c662edb841f7eb0df669b906666ee7c4d453eff9b')
+            'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480')
 
 package() {
   install -Dm755 nandi-celular.py "$pkgdir/usr/bin/nandi-celular"
   install -Dm644 nandi-celular.desktop "$pkgdir/usr/share/applications/nandi-celular.desktop"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  # Panel widget, next to the start button (added by nandios-desktop-setup)
-  local w="$pkgdir/usr/share/plasma/plasmoids/org.nandios.micelular"
-  install -Dm644 micelular-metadata.json "$w/metadata.json"
-  install -Dm644 micelular-main.qml "$w/contents/ui/main.qml"
 }

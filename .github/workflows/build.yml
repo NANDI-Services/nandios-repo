@@ -235,8 +235,23 @@ jobs:
           w = mod['MiCelular'](start_worker=False); w.show(); app.processEvents()
           assert not w.android.qr.pixmap().isNull(), 'no QR code'
           print('window', w.width(), 'x', w.height())"
-          # panel widget next to the start button
-          w=/usr/share/plasma/plasmoids/org.nandios.micelular
-          python -c "import json; d=json.load(open('$w/metadata.json')); assert d['KPlugin']['Id'] == 'org.nandios.micelular'"
-          grep -q 'org.kde.kdeconnect' $w/contents/ui/main.qml
-          echo "OK: nandi-celular builds its window and QR code; panel widget installed"
+          echo "OK: nandi-celular builds its window and QR code"
+
+      - name: Start menu installs and Plasma still offers what it uses
+        run: |
+          pacman -S --noconfirm nandios-menu
+          w=/usr/share/plasma/plasmoids/org.nandios.startmenu
+          python -c "import json; d=json.load(open('$w/metadata.json')); assert d['KPlugin']['Id'] == 'org.nandios.startmenu'; assert 'org.kde.plasma.launchermenu' in d['X-Plasma-Provides']"
+          test -f $w/contents/ui/PhonePane.qml && test -f $w/contents/config/main.xml
+          # The menu is QML on top of private Plasma and KDE Connect types: if an
+          # update renames or drops one, fail here instead of on users' desktops.
+          k=/usr/lib/qt6/qml/org/kde/plasma/private/kicker/kickerplugin.qmltypes
+          for t in RootModel RunnerModel RecentUsageModel SystemModel; do
+            grep -q "org.kde.plasma.private.kicker/$t " $k || { echo "kicker lost $t"; exit 1; }
+          done
+          c=$(ls /usr/lib/qt6/qml/org/kde/kdeconnect/*.qmltypes)
+          for t in DevicesModel NotificationsModel DeviceDbusInterfaceFactory DeviceBatteryDbusInterfaceFactory ShareDbusInterfaceFactory; do
+            grep -q "org.kde.kdeconnect/$t " $c || { echo "kdeconnect lost $t"; exit 1; }
+          done
+          grep -q "PluginChecker" /usr/lib/qt6/qml/org/kde/kdeconnect/qmldir
+          echo "OK: nandios-menu installed; kicker and KDE Connect types present"

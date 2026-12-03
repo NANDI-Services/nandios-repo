@@ -1,0 +1,36 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# NandiOS start menu (Plasma widget org.nandios.startmenu), Windows 11 style:
+# search, pinned apps, recommended, all apps, user and power, and the phone
+# (Mi celular) on the right of the same popup. Pure QML on top of the models
+# Plasma's own launchers use; the CI checks they still exist after every
+# Plasma update. See docs/18-menu-inicio.md.
+pkgname=nandios-menu
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS start menu: Windows 11 style, with your phone on the right"
+arch=('any')
+url="https://github.com/NANDI-Services/nandios-repo"
+license=('GPL-2.0-or-later')
+depends=('plasma-workspace'   # org.kde.plasma.private.kicker (apps, search, favorites, power)
+         'kdeconnect'         # the phone: name, battery, notifications, sharing
+         'plasma5support'     # running nandi-celular from the menu
+         'kcoreaddons'        # user name and picture
+         'kirigami')
+optdepends=('nandi-celular: phone screen and photos from the menu')
+source=("menu-metadata.json"
+        "menu-config.xml"
+        "menu-main.qml"
+        "menu-PhonePane.qml")
+sha256sums=('8893910e3ab701a79aa683c8ee31a77a2464c6101c66121d13c5be3adfb0be89'
+            'aa18d2e41e12d299209c5e41f330f3dc719c3ed4518148bd6b501d1ebd92ed63'
+            'e5a892b501e3e0e52a47f91a75a23eadede522e79f7e60e75ea92ec3b5318532'
+            '2d2fabe0a8bb3c597597567b9b4760c4136a117bb994695af6f6802d29c88f06')
+
+package() {
+  local w="$pkgdir/usr/share/plasma/plasmoids/org.nandios.startmenu"
+  install -Dm644 menu-metadata.json "$w/metadata.json"
+  install -Dm644 menu-config.xml "$w/contents/config/main.xml"
+  install -Dm644 menu-main.qml "$w/contents/ui/main.qml"
+  install -Dm644 menu-PhonePane.qml "$w/contents/ui/PhonePane.qml"
+}

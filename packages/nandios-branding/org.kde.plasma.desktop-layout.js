@@ -1,7 +1,21 @@
 // NandiOS default desktop: Breeze's default panel, with the NANDI isotipo as
 // the start button, the NandiOS wallpaper, Windows-like pinned apps and start
 // menu favorites. Desktop icons are placed by nandios-desktop-icons.
-loadTemplate("org.kde.plasma.desktop.defaultPanel")
+// The panel: Plasma's default one, but with the NandiOS start menu (phone
+// inside, like Windows 11) and without the virtual desktop pager.
+var widgetTypes = (typeof knownWidgetTypes !== "undefined") ? knownWidgetTypes : [];
+if (widgetTypes.indexOf("org.nandios.startmenu") >= 0) {
+    var panel = new Panel;
+    panel.height = 2 * Math.ceil(gridUnit * 2.5 / 2);
+    panel.addWidget("org.nandios.startmenu");
+    panel.addWidget("org.kde.plasma.icontasks");
+    panel.addWidget("org.kde.plasma.marginsseparator");
+    panel.addWidget("org.kde.plasma.systemtray");
+    panel.addWidget("org.kde.plasma.digitalclock");
+    panel.addWidget("org.kde.plasma.showdesktop");
+} else {
+    loadTemplate("org.kde.plasma.desktop.defaultPanel");
+}
 
 var desktopsArray = desktopsForActivity(currentActivity());
 for (var j = 0; j < desktopsArray.length; j++) {
@@ -56,7 +70,7 @@ function installed(list) {
 pinned = installed(pinned);
 favorites = installed(favorites);
 
-var launchers = ["org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"];
+var launchers = ["org.nandios.startmenu", "org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"];
 var tasks = ["org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"];
 var allPanels = panels();
 for (var i = 0; i < allPanels.length; i++) {

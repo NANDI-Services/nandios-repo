@@ -23,6 +23,8 @@ preinstalado:
       - { nombre: nandios-branding, origen: nandios, nota: "fondo, tema global, botón de inicio con el isotipo, acento dorado, tema de GRUB" }
       - { nombre: plymouth-theme-nandi-os, origen: nandios, nota: "pantalla de arranque" }
       - { nombre: nandi-welcome, origen: nandios, nota: "app de bienvenida: primeros pasos, guía rápida, soporte técnico NANDI (arancelado)" }
+      - { nombre: nandios-menu, origen: nandios,
+          nota: "menú de inicio estilo Windows 11, con el celular a la derecha (QML sobre los modelos de Kicker)" }
       - { nombre: nandi-celular, origen: nandios,
           nota: "Mi celular: ver y manejar el Android (QR + scrcpy), pantalla del iPhone por AirPlay (uxplay, compilado en [nandios]) y fotos por cable" }
   - grupo: Ajustes de fábrica NandiOS
