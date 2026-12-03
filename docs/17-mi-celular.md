@@ -74,11 +74,28 @@ se acepta, la app muestra "Aceptá «Permitir depuración USB»…".
 
 Las claves de vinculación son las de siempre de adb (`~/.android/adbkey`).
 
+**Búsqueda y plan B (1.4.2).** El buscador mDNS de adb tarda unos segundos en
+arrancar y el teléfono repite su anuncio cada pocos segundos, así que la app
+sigue buscando hasta **20 segundos** antes de decir "No encuentro el celular".
+Si no aparece, muestra un campo extra **"Dirección IP y puerto"** (algunas
+redes bloquean mDNS: Wi-Fi de invitados, aislamiento de clientes, algunos
+routers):
+
+1. Código + la IP:puerto que muestra el mismo diálogo del código →
+   `adb pair <ip:puerto> <código>`.
+2. Como mDNS está bloqueado, adb no encuentra solo el celular después: la app
+   pide la IP:puerto de la pantalla principal de *Depuración inalámbrica*
+   (otro puerto), **sin código** → `adb connect <ip:puerto>`.
+
+Mensajes: "El código no coincide" solo si adb responde *Wrong password*;
+cualquier otro error dice "No pude llegar al celular en …".
+
 ### Si algo falla
 
 | Síntoma | Causa | Qué hacer |
 |---|---|---|
 | La cámara apunta al QR y no pasa nada | El lector del teléfono no acepta el código (visto en Samsung One UI) | Usar el código de 6 dígitos (la opción por defecto) |
+| "No encuentro el celular" tras 20 s | La red bloquea mDNS, o celular y PC en redes distintas | Mismo Wi-Fi; si sigue, usar el campo IP y puerto que aparece |
 | El teléfono dice "Vinculando…" y falla | Celular y PC en redes distintas, o red de invitados que aísla equipos | Misma red Wi-Fi, sin aislamiento de clientes |
 | Se ve la pantalla pero no responde (Xiaomi) | MIUI/HyperOS bloquea la inyección de toques | Activar *Depuración USB (ajustes de seguridad)* |
 | Se desconecta al cambiar de red | La depuración inalámbrica se apaga al cambiar de Wi-Fi | Volver a activarla; no hace falta vincular de nuevo |

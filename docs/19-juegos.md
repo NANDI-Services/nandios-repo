@@ -15,6 +15,11 @@ instalar, o un botón después, la PC queda lista para jugar, sin comandos.
 parcial puede romper el sistema), `nandios-drivers`, y suma a cada usuario al
 grupo `gamemode`. Al final pide reiniciar.
 
+Si `pacman` falla (Wi-Fi que recién se conecta, DNS que responde tarde:
+visto en una PC real con *Resolving timed out after 10000 milliseconds*),
+reintenta **3 veces con 20 s de espera**. Si igual falla, explica que es la
+conexión y sugiere volver a tocar *Modo juegos* o usar *¿Algo no anda?*.
+
 ## Qué instala `nandios-gaming`
 
 | Para qué | Paquetes |

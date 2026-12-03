@@ -4,7 +4,7 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.4.1
+pkgver=1.4.2
 pkgrel=1
 pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults, graphics driver, gaming setup"
 arch=('any')
@@ -57,7 +57,7 @@ sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             'cbc3200f57aa64fe65c0722f2b2c74d740bb07231316e99180e6fb416a8f4f34'
             '7fb7ec35a8dec0575023b630c410fcc78edaa09a1a4b0c6bfe3c3e7eb70499b3'
             'cad23dd93d2ff252f089dde825ddf2202ad34f015705ca1d679065124976fda6'
-            'c7e60a2d6b143057017f094c39d7cf009cdb4731bd34386071745080b0a86c2e'
+            'f5cd181fe33a4b4792e684bbd5f0111882174199c51206b9abf6b679fd2b273a'
             '61fe9fb71c0b265093cbbf89f72296f2c9bcf315f4a37b1b0bc63b54b19ba8ea'
             '094b6255434eca4dfb3517632f279d1ab5efce983da8a1cb9b6097943cca7da1')
 

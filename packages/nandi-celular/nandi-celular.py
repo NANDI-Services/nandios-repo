@@ -277,6 +277,9 @@ class AdbWorker(QObject):
         self._stop = threading.Event()
         self._poke = threading.Event()
         self.pending_code = ""
+        self.pending_address = ""     # "IP:port" typed by hand (mDNS blocked)
+        self._code_deadline = 0.0
+        self.ask_address = False      # mDNS did not find the phone: offer the IP field
         self._tried: dict[str, float] = {}
         self._first_seen: dict[str, float] = {}
         self._names: dict[str, str] = {}
@@ -289,12 +292,26 @@ class AdbWorker(QObject):
         self._stop.set()
         self._poke.set()
 
-    def pair_with_code(self, code: str) -> None:
+    def pair_with_code(self, code: str, address: str = "") -> None:
         """6-digit code shown by the phone ("Vincular dispositivo con código de
         vinculación"). The phone announces that dialog over mDNS, so the user
-        never types an IP address or port."""
+        never types an IP address or port. Some networks block that
+        announcement (guest Wi-Fi, "client isolation", some routers): then the
+        IP address and port the same dialog shows can be typed by hand."""
         self.pending_code = code
+        self.pending_address = address
+        # adb's mDNS browser needs a few seconds after it starts (and the phone
+        # repeats its announcement only every few seconds): keep looking.
+        self._code_deadline = time.monotonic() + 20
         self.status = "Buscando el celular…"
+        self._poke.set()
+
+    def connect_address(self, address: str) -> None:
+        """Already paired, but mDNS cannot see the phone: connect to the
+        address shown in Depuración inalámbrica."""
+        self.pending_address = address
+        self.pending_code = ""
+        self.status = "Conectando…"
         self._poke.set()
 
     def new_code(self) -> None:
@@ -308,22 +325,53 @@ class AdbWorker(QObject):
         adb("start-server", timeout=30)
         while not self._stop.is_set():
             services = list_services()
+            if self.pending_address and not self.pending_code:
+                addr, self.pending_address = self.pending_address, ""
+                rc, out = adb("connect", addr, timeout=10)
+                if "connected to" not in out:
+                    self.status = ("No pude conectarme a " + addr + ". Revisá la dirección en "
+                                   "Depuración inalámbrica (cambia cada vez que se activa).")
             if self.pending_code:
-                code, self.pending_code = self.pending_code, ""
-                dialogs = [(i, a) for i, t, a in services
-                           if t.startswith("_adb-tls-pairing") and i != self.pair_name]
-                if not dialogs:
-                    self.status = ("No encuentro el celular. Dejá abierta en el teléfono la ventana "
-                                   "con el código y probá de nuevo.")
-                for _inst, addr in dialogs:
+                if self.pending_address:
+                    dialogs = [("manual", self.pending_address)]
+                else:
+                    dialogs = [(i, a) for i, t, a in services
+                               if t.startswith("_adb-tls-pairing") and i != self.pair_name]
+                if dialogs or time.monotonic() > self._code_deadline:
+                    code, self.pending_code, self.pending_address = self.pending_code, "", ""
+                else:
+                    dialogs = None   # not seen yet: look again on the next round
+                    self.status = "Buscando el celular…"
+                if dialogs == []:
+                    self.ask_address = True
+                    self.status = ("No encuentro el celular. Fijate que esté conectado al mismo "
+                                   "Wi-Fi que la computadora y que siga abierta la ventana con el "
+                                   "código. Si igual no aparece, escribí abajo la dirección IP y "
+                                   "el puerto que muestra esa ventana.")
+                for _inst, addr in dialogs or []:
                     self.status = "Vinculando con el celular…"
                     self.changed.emit({"devices": list_devices(), "status": self.status})
                     rc, out = adb("pair", addr, code, timeout=20)
                     if rc == 0 and "Successfully paired" in out:
-                        self.status = "Vinculado. Conectando…"
                         self._tried.clear()
+                        if _inst == "manual":
+                            # mDNS is blocked here, so adb will not find the
+                            # phone by itself: it needs the connection address
+                            # too (the pairing one only works for pairing).
+                            self.status = ("Vinculado. Ahora cerrá la ventana del código y escribí "
+                                           "la dirección IP y el puerto que muestra "
+                                           "<b>Depuración inalámbrica</b>, sin código.")
+                        else:
+                            self.status = "Vinculado. Conectando…"
                         break
-                    self.status = "El código no coincide. Revisalo en el teléfono y probá de nuevo."
+                    # wrong code: "Failed: Wrong password or connection was
+                    # dropped."; anything else (protocol fault, timeout,
+                    # refused) means the phone was not reached
+                    if "password" in out.lower():
+                        self.status = "El código no coincide. Revisalo en el teléfono y probá de nuevo."
+                    else:
+                        self.status = ("No pude llegar al celular en " + addr + ". Revisá la "
+                                       "dirección y que los dos estén en el mismo Wi-Fi.")
             for inst, typ, addr in services:
                 if typ.startswith("_adb-tls-pairing") and inst == self.pair_name:
                     self.status = "Vinculando con el celular…"
@@ -360,7 +408,9 @@ class AdbWorker(QObject):
                     d.notifications = (bool(kde_match(self._kde_available(), d.model, d.name))
                                        and self._listener_allowed(d.serial))
                     self.status = ""
-            self.changed.emit({"devices": devices, "status": self.status})
+                    self.ask_address = False
+            self.changed.emit({"devices": devices, "status": self.status,
+                               "ask_address": self.ask_address})
             self._poke.wait(2)
             self._poke.clear()
 
@@ -572,6 +622,16 @@ class AndroidPage(QWidget):
         self.code_edit.setValidator(QRegularExpressionValidator(QRegularExpression(r"\d{0,6}")))
         self.code_edit.returnPressed.connect(self.submit_code)
         cb.addWidget(self.code_edit)
+        # Plan B, shown only when the phone cannot be found by itself
+        self.address_edit = QLineEdit()
+        self.address_edit.setObjectName("address")
+        self.address_edit.setPlaceholderText("Dirección IP y puerto, ej. 192.168.0.23:37145")
+        self.address_edit.setAlignment(Qt.AlignCenter)
+        self.address_edit.setValidator(QRegularExpressionValidator(
+            QRegularExpression(r"[0-9.]{0,15}:?\d{0,5}")))
+        self.address_edit.returnPressed.connect(self.submit_code)
+        self.address_edit.hide()
+        cb.addWidget(self.address_edit)
         cb.addWidget(button("Vincular", self.submit_code, "primary"))
         q.addWidget(self.code_box)
         self.qr.hide()
@@ -684,6 +744,8 @@ class AndroidPage(QWidget):
             return
         self.stack.setCurrentIndex(0)
         self.back.setVisible(bool(online))
+        if state.get("ask_address") and self.code_mode:
+            self.address_edit.show()
         if any(d.state == "unauthorized" for d in self.devices):
             text = "Aceptá «Permitir depuración USB» en la pantalla del celular."
         else:
@@ -706,12 +768,22 @@ class AndroidPage(QWidget):
 
     def submit_code(self) -> None:
         code = self.code_edit.text().strip()
+        address = self.address_edit.text().strip() if self.address_edit.isVisible() else ""
+        if address and not re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}:\d{2,5}", address):
+            self.status.setText("La dirección va con el puerto al final, así: 192.168.0.23:37145")
+            return
+        if address and not code:
+            # already paired: only connect (address from Depuración inalámbrica)
+            self.status.setText("Conectando…")
+            self.worker.connect_address(address)
+            return
         if len(code) != 6:
             self.status.setText("El código tiene 6 números.")
             return
         self.code_edit.clear()
-        self.status.setText("Buscando el celular…")
-        self.worker.pair_with_code(code)
+        self.address_edit.clear()
+        self.status.setText("Vinculando con el celular…" if address else "Buscando el celular…")
+        self.worker.pair_with_code(code, address)
 
     def enter_pairing(self) -> None:
         self.forced_pairing = True

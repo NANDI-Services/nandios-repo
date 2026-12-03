@@ -11,8 +11,24 @@ set -eu
 
 echo "== Preparando la PC para juegos"
 echo "== Instalando Steam, Heroic, Lutris y las herramientas de juego…"
-# -Syu, never -Sy alone: a partial upgrade can break an Arch system
-pacman -Syu --needed --noconfirm nandios-gaming
+# -Syu, never -Sy alone: a partial upgrade can break an Arch system.
+# A slow or just-connected network (Wi-Fi still joining, DNS answering late)
+# fails the first try: wait a little and try again before giving up.
+ok=0
+for attempt in 1 2 3; do
+  if pacman -Syu --needed --noconfirm nandios-gaming; then ok=1; break; fi
+  [[ $attempt -lt 3 ]] || break
+  echo
+  echo "== La conexión a internet falló. Pruebo de nuevo en 20 segundos (intento $((attempt + 1)) de 3)…"
+  sleep 20
+done
+if [[ $ok -eq 0 ]]; then
+  echo
+  echo "No se pudo descargar lo necesario: la conexión a internet no responde bien."
+  echo "Revisá el Wi-Fi o el cable y volvé a tocar «Modo juegos» en la Bienvenida."
+  echo "Si sigue fallando, abrí «¿Algo no anda?» (Mi PC anda mal) y tocá «Arreglar todo»."
+  exit 1
+fi
 /usr/lib/nandios/nandios-drivers
 for user in $(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' /etc/passwd); do
   usermod -aG gamemode "$user"
