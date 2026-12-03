@@ -125,17 +125,29 @@ def quarantine_items() -> list[tuple[str, Path, bool]]:
     for base, system in ((USER_QUAR, False), (SYS_QUAR, True)):
         try:
             for p in sorted(base.iterdir()):
-                items.append((p.name, p, system))
+                if not p.name.startswith("."):   # ClamAV's own lock files
+                    items.append((p.name, p, system))
         except OSError:
             pass   # the system one is root-only: listed by count from the history
     return items
 
 
+def system_quarantine() -> list[tuple[float, str, str]]:
+    """What the real-time engine and the weekly scan put in the root-only
+    quarantine: (time, threat, original path), minus what was deleted or
+    restored since. Read from the history: the folder itself is root's."""
+    items = []
+    for t, kind, text, extra in sorted(events((SYS_EVENTS,))):
+        if kind == "virus":
+            items.append((t, text, extra))
+        elif kind == "quarantine":
+            items = [i for i in items if f"«{os.path.basename(i[2])}»" not in text]
+    return items
+
+
 def quarantine_count() -> int:
-    n = len(quarantine_items())
-    if not os.access(SYS_QUAR, os.R_OK):
-        n += sum(1 for e in events() if e[1] == "virus" and not e[3].startswith(str(Path.home())))
-    return n
+    user = sum(1 for _n, _p, system in quarantine_items() if not system)
+    return user + len(system_quarantine())
 
 
 def active_networks() -> list[tuple[str, str, str, str]]:
@@ -216,6 +228,19 @@ def area_system() -> Area:
                            "una actualización. Pedí asistencia técnica a NANDI.")
         else:
             a.lines.append(f"Integridad: ningún programa del sistema fue modificado (revisado {ago(float(st['integrity_last']))}).")
+    if st.get("vuln_last"):
+        n, fixable = int(st.get("vuln_count") or 0), int(st.get("vuln_fixable") or 0)
+        if not n:
+            a.lines.append("Ningún programa instalado tiene fallas de seguridad públicas conocidas.")
+        elif fixable:
+            a.lines.append(f"<b>{n}</b> programa{'s' if n != 1 else ''} con fallas de seguridad conocidas; "
+                           f"{fixable} ya tiene{'n' if fixable != 1 else ''} arreglo y se instala{'n' if fixable != 1 else ''} "
+                           "con la próxima actualización.")
+            if a.level == OK:
+                a.level, a.status = WARN, "Hay arreglos de seguridad para instalar"
+        else:
+            a.lines.append(f"<b>{n}</b> programa{'s' if n != 1 else ''} con fallas conocidas todavía sin arreglo "
+                           "publicado. NandiOS lo instala apenas exista.")
     score = st.get("lynis_score")
     if score:
         a.lines.append(f"Puntaje de seguridad (Lynis): <b>{score}</b> de 100.")
@@ -281,13 +306,13 @@ def area_care() -> Area:
     return a
 
 
-def events() -> list[tuple[float, str, str, str]]:
-    """(time, kind, text, extra) newest first, from the system and this user."""
+def events(paths: tuple = (SYS_EVENTS, USER_EVENTS)) -> list[tuple[float, str, str, str]]:
+    """(time, kind, text, extra) newest first; by default the system's and this user's."""
     out = []
-    for path in (SYS_EVENTS, USER_EVENTS):
+    for path in paths:
         try:
             for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-                p = line.split("\t")
+                p = line.split(chr(9))
                 if len(p) >= 3:
                     out.append((float(p[0]), p[1], p[2], p[3] if len(p) > 3 else ""))
         except (OSError, ValueError):
@@ -427,8 +452,7 @@ class SecurityWindow(QWidget):
 
         footer = QHBoxLayout()
         footer.addWidget(label("¿Algo te parece raro? Pedí asistencia en la Bienvenida → Soporte técnico NANDI.",
-                               css_class="muted"))
-        footer.addStretch(1)
+                               css_class="muted"), 1)
         footer.addWidget(button("Cerrar", self.close))
         root.addLayout(footer)
 
@@ -515,6 +539,8 @@ class SecurityWindow(QWidget):
                            "" if on else "primary")]
         if a.key == "sys" and a.level == WARN and "AppArmor" in a.status:
             return [button("Reiniciar ahora", self.reboot, "primary")]
+        if a.key == "sys" and "arreglos de seguridad" in a.status:
+            return [button("Actualizar ahora", lambda: QProcess.startDetached("nandios-update", []), "primary")]
         if a.key == "acc" and "no se bloquea" in a.status:
             return [button("Activar el bloqueo", self.enable_lock, "primary")]
         if a.key == "care":
@@ -531,6 +557,7 @@ class SecurityWindow(QWidget):
         if running:
             what = {"antivirus": "analizando toda tu carpeta personal con el antivirus",
                     "integrity": "verificando que ningún programa del sistema haya sido modificado",
+                    "vulnerabilities": "buscando programas con fallas de seguridad conocidas",
                     "score": "calculando el puntaje de seguridad"}.get(running, "revisando")
             self.detail.setText(f"Revisión en curso: {what}. Podés seguir usando la PC.")
             self.was_running = True
@@ -635,13 +662,11 @@ class QuarantineDialog(QDialog):
             item = QListWidgetItem(QIcon.fromTheme("security-low"), name)
             item.setData(Qt.UserRole, (str(path), system))
             self.list.addItem(item)
-        if not os.access(SYS_QUAR, os.R_OK):
-            for t, kind, text, extra in events():
-                if kind == "virus" and not extra.startswith(str(Path.home())):
-                    item = QListWidgetItem(QIcon.fromTheme("security-low"),
-                                           f"{os.path.basename(extra)}  ({text}, {when(t)})")
-                    item.setData(Qt.UserRole, (os.path.basename(extra), True))
-                    self.list.addItem(item)
+        for t, threat, path in system_quarantine():
+            item = QListWidgetItem(QIcon.fromTheme("security-low"),
+                                   f"{os.path.basename(path)}  ({threat}, {when(t)})")
+            item.setData(Qt.UserRole, (os.path.basename(path), True))
+            self.list.addItem(item)
 
     def selected(self):
         item = self.list.currentItem()

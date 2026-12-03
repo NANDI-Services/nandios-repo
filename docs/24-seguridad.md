@@ -1,0 +1,173 @@
+# 24 · Seguridad de NandiOS (`nandios-security`)
+
+El centro de seguridad de NANDI, como **Seguridad de Windows**: protección
+encendida de fábrica, una ventana que dice en criollo cómo está la PC, y
+avisos cuando la protección hace algo. NANDI se dedica a ciberseguridad: este
+es el fuerte de NandiOS.
+
+Decisiones (con el dueño del proyecto, 2026-12-03): **firewalld con zonas**,
+**ClamAV según la RAM**, **Quad9** para la navegación protegida, **AppArmor
+activado por defecto**. rkhunter se descartó: en Arch da muchas falsas
+alarmas, y para alguien que no es técnico una falsa alarma es peor que ninguna.
+
+## Capas
+
+| Capa | Qué hace | Con qué |
+|---|---|---|
+| Firewall | Bloquea todo lo entrante salvo lo que NandiOS usa. En redes públicas, nada | firewalld + zonas `nandios-privada` / `nandios-publica` |
+| Antivirus | Tiempo real (≥ 8 GB) o vigilante liviano; pendrives al enchufarlos; cuarentena; análisis semanal | ClamAV (`clamd`, `clamonacc`, `clamscan`) |
+| Navegación protegida | Phishing, malware y estafas bloqueados por DNS, en todos los programas | `systemd-resolved` + Quad9 con DNS-over-TLS |
+| Endurecimiento | Ajustes del kernel, LLMNR apagado, AppArmor | sysctl, resolved, AppArmor |
+| Integridad | Ningún programa del sistema cambió fuera de una actualización | `pacman -Qkk` semanal |
+| Puntaje | Índice de endurecimiento | Lynis |
+| Ventana y avisos | Estado general, una tarjeta por área, historial, notificaciones | `nandios-seguridad`, `nandios-security-watch` |
+
+## Firewall
+
+- **firewalld** reemplaza a ufw. ufw venía instalado pero **nunca estuvo
+  activo** (`ENABLED=no`): hasta `nandios-security` las PCs no tenían firewall.
+- Zonas propias (`/usr/lib/firewalld/zones/`):
+  - `nandios-privada` (casa/trabajo): `dhcpv6-client`, `mdns`, `ipp-client`,
+    `samba-client`, `kdeconnect` (Mi celular), `nandios-airplay` (UxPlay: TCP
+    7000-7001 y 7100, UDP 6000-6001 y 7011) y `nandios-localsend` (53317).
+  - `nandios-publica`: solo `dhcpv6-client`. Es la **zona por defecto**: lo que
+    no se clasificó, falla del lado seguro.
+- **Cada red se clasifica sola** la primera vez que conecta
+  (`/usr/lib/NetworkManager/dispatcher.d/90-nandios-zone` →
+  `nandios-security-helper zone-auto`): Wi-Fi abierta (sin contraseña u OWE)
+  → pública; Wi-Fi con contraseña o cable → privada. Se guarda en la conexión
+  (`connection.zone`) y no se vuelve a tocar: lo que la persona eligió en la
+  ventana manda.
+- `LogDenied=unicast`: los intentos rechazados quedan en el journal del kernel;
+  la ventana cuenta los de las últimas 24 h.
+
+## Antivirus
+
+- **Configuración propia** en `/usr/share/nandios-security/` (`clamd.conf`,
+  `freshclam.conf`): los archivos de Arch en `/etc/clamav` no se tocan.
+- **Firmas:** `nandios-freshclam.service`, cada 2 h. La primera descarga
+  (~300 MB) tarda unos minutos después del primer arranque.
+- **Modo según la RAM** (`nandios-security-helper apply-mode`, al arrancar y
+  cuando cambian las firmas vía `nandios-security-engine.path`):
+  - **Tiempo real** con 8 GB o más (`MemTotal` ≥ 7 GiB): `nandios-clamd`
+    (corre como `clamav`, ~1 GB de RAM) + `nandios-clamonacc` sobre
+    Descargas, Escritorio y Documentos de cada usuario, `/run/media`
+    (pendrives) y `/tmp`. Lo detectado va a
+    `/var/lib/nandios-security/cuarentena` (solo root) y, por `VirusEvent`,
+    al historial.
+  - **Liviano** con menos RAM (`/run/nandios-security-mode = light`): el
+    vigilante del usuario (`nandios-security-watch`) analiza con `clamscan` lo
+    que termina de llegar a Descargas y Escritorio. Cuarentena en
+    `~/.local/share/nandios-security/cuarentena`.
+  - Forzar: `nandios-security-helper realtime on|off|auto`
+    (`/etc/nandios/security.conf`).
+- **Pendrives:** en los dos modos se analizan al enchufarlos, con aviso
+  "Analizando el pendrive…" y resultado.
+- **Semanal:** `nandios-security-audit.timer` (miércoles 13:00 ± 2 h,
+  persistente) analiza `/home` salteando cachés, Steam, juegos y papelera.
+
+Probado en la VM 900 (8 GB, tiempo real) con el archivo de prueba **EICAR**
+creado en Descargas como `factura-pendiente.exe`: detectado en menos de 5 s,
+movido a la cuarentena y anotado en el historial ("Amenaza bloqueada:
+«factura-pendiente.exe» tenía Eicar-Test-Signature").
+
+Errores encontrados y corregidos en la VM:
+
+| Síntoma | Causa | Arreglo |
+|---|---|---|
+| `freshclam`: "usuario inválido clamav" | El hook de pacman que crea usuarios corre después del `.install` | `systemd-sysusers` al principio del `.install` |
+| El motor no arrancaba cuando llegaban las firmas | Nada lo volvía a lanzar | `nandios-security-engine.path` |
+| `clamd`: "socket could not be bound: Permission denied", reinicio en bucle (30 s de CPU cada vez) | `clamd` pasa a `clamav` antes de crear el socket en una carpeta de root | Servicio con `User=clamav` (dueño de `/run/nandios-security`), `RestartSec=60` |
+| `clamonacc` no vigilaba `/tmp` y llenó un log de 300 MB | `/tmp` era la carpeta temporal de `clamd` | `TemporaryDirectory /var/tmp`; mensajes al journal |
+
+## Navegación protegida
+
+- `/etc/systemd/resolved.conf.d/50-nandios-quad9.conf` (copiado desde
+  `/usr/share/nandios-security/`): Quad9 (`9.9.9.9`, `149.112.112.112` y sus
+  IPv6) con `DNSOverTLS=opportunistic` y `Domains=~.`. *Opportunistic*: si una
+  red bloquea el puerto 853, sigue usando Quad9 sin cifrar en vez de dejar sin
+  internet; los portales cautivos siguen funcionando.
+- `/etc/resolv.conf` → `stub-resolv.conf` de `systemd-resolved`;
+  NetworkManager lo detecta solo.
+- Apagar (empresas con DNS propio): botón en la ventana →
+  `nandios-security-helper dns off`. Queda anotado en
+  `/etc/nandios/security.conf` y las actualizaciones no lo vuelven a prender.
+
+## Endurecimiento
+
+- `/usr/lib/sysctl.d/90-nandios-security.conf`: `kptr_restrict=2`,
+  `dmesg_restrict=1`, `ptrace_scope=1`, `suid_dumpable=0`,
+  `protected_fifos/regular=2`, sin redirecciones ICMP ni source routing,
+  `tcp_syncookies`, `tcp_rfc1337`, `icmp_echo_ignore_broadcasts`.
+- `/usr/lib/systemd/resolved.conf.d/40-nandios-resolved.conf`: **LLMNR
+  apagado** (envenenamiento de nombres en redes locales, vector clásico de
+  robo de credenciales) y el mDNS de resolved apagado (chocaba con Avahi).
+- **AppArmor:** `apparmor.service` habilitado y
+  `GRUB_CMDLINE_LINUX="lsm=landlock,lockdown,yama,integrity,apparmor,bpf"`
+  (no `_DEFAULT`, que el instalador reescribe). Se activa en el próximo
+  arranque; la ventana lo dice y ofrece *Reiniciar ahora*.
+- Cuenta: `pam_faillock` de Arch (3 intentos, 10 minutos de bloqueo).
+
+## Revisión semanal (`nandios-security-audit`)
+
+Prioridad mínima (`Nice=19`, IO y CPU *idle*). Resultados en
+`/var/lib/nandios-security/state`; mientras corre, `running` dice la etapa y
+la ventana muestra una barra.
+
+1. Antivirus de `/home` (`clamdscan --fdpass` si el motor corre, si no
+   `clamscan`).
+2. **Integridad:** `pacman -Qkk` y se cuentan los archivos de `/usr` y `/boot`
+   cuyo checksum, tamaño o enlace no coincide (los de configuración, que la
+   gente edita, pacman ya los saltea). Si hay alguno: aviso urgente y la
+   ventana en rojo con "pedí asistencia técnica".
+3. **Lynis** (`--quick`): puntaje de endurecimiento sobre 100.
+
+## Ventana `nandios-seguridad`
+
+- Estado general: verde "Tu PC está protegida", ámbar "Hay algo para
+  revisar" (nombra qué) o rojo "Tu PC necesita atención".
+- Botones *Revisar ahora* (la revisión semanal ya) y *Analizar Descargas y
+  Escritorio*.
+- Tarjetas: **Antivirus** (modo, firmas, último análisis, cuarentena),
+  **Firewall y redes** (cada red con su tipo y el botón para cambiarlo,
+  bloqueos 24 h), **Navegación protegida** (activar/desactivar),
+  **Protección del sistema** (AppArmor, ajustes, integridad, puntaje),
+  **Cuenta y acceso** (bloqueo de pantalla con botón para activarlo, inicio
+  sin contraseña, faillock, acceso remoto, cifrado del disco) y
+  **Actualizaciones y copias** (NandiOS Update, copias, instantáneas).
+- **Historial de protección**: lo último que hizo, en palabras
+  ("Amenaza bloqueada…", "Pendrive «X» analizado: limpio", "Red «Y»: pública").
+- **Cuarentena**: lista de archivos; *Eliminar* o *Restaurar* (a Descargas,
+  con advertencia).
+- Cambios con polkit `org.nandios.security` (contraseña una vez, recordada
+  unos minutos).
+
+## Avisos (`nandios-security-watch`, servicio de usuario)
+
+Lee `/var/lib/nandios-security/events.log` y avisa: amenaza bloqueada
+(urgente), archivos del sistema cambiados (urgente), red clasificada. Cada
+aviso tiene *Abrir Seguridad*.
+
+## Archivos y estado
+
+| Ruta | Qué |
+|---|---|
+| `/etc/nandios/security.conf` | Elecciones de la persona (`dns`, `realtime`) |
+| `/var/lib/nandios-security/events.log` | Historial (root:clamav 664) |
+| `/var/lib/nandios-security/state` | Resultado de la revisión semanal |
+| `/var/lib/nandios-security/cuarentena/` | Cuarentena del motor (root 700) |
+| `~/.local/share/nandios-security/cuarentena/` | Cuarentena del modo liviano |
+| `/run/nandios-security-mode` | `realtime` o `light` |
+
+## Probar
+
+```bash
+nandios-seguridad                                          # la ventana
+systemctl status nandios-clamd nandios-clamonacc           # tiempo real
+firewall-cmd --get-active-zones                            # zonas
+resolvectl status | head                                   # Quad9 + DoT
+cat /sys/kernel/security/lsm                               # apparmor (tras reiniciar)
+# EICAR en Descargas: debe desaparecer a la cuarentena en segundos
+echo 'WDVPIVAlQEFQWzRcUFpYNTQoUF4pN0NDKTd9JEVJQ0FSLVNUQU5EQVJELUFOVElWSVJVUy1URVNULUZJTEUhJEgrSCo=' \
+  | base64 -d > ~/Descargas/prueba.exe
+```

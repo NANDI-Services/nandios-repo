@@ -9,8 +9,8 @@ After=nandios-clamd.service
 ExecStartPre=/usr/lib/nandios/nandios-security-helper watch-list
 # clamd needs a few seconds to load the signatures before it answers
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do [ -S /run/nandios-security/clamd.sock ] && exit 0; sleep 2; done; exit 1'
-ExecStart=/usr/bin/clamonacc --foreground --fdpass --config-file=/usr/share/nandios-security/clamd.conf \
-  --watch-list=/run/nandios-security/watch-list --move=/var/lib/nandios-security/cuarentena \
-  --log=/var/log/nandios-security/onaccess.log
+# Messages go to the journal, which rotates by itself (a log file once grew
+# to 300 MB repeating one error).
+ExecStart=/usr/bin/clamonacc --foreground --fdpass --config-file=/usr/share/nandios-security/clamd.conf --watch-list=/run/nandios-security/watch-list --move=/var/lib/nandios-security/cuarentena
 Restart=on-failure
 RestartSec=30

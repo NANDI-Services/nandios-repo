@@ -6,9 +6,16 @@ ConditionPathExists=/var/lib/clamav/main.cvd
 After=nandios-freshclam.service
 
 [Service]
+# As clamav from the start, owning the folder of its socket (clamd drops to
+# its user before binding the socket: a root-owned folder failed). It reads
+# people's files through descriptors passed by clamonacc/clamdscan (--fdpass).
+User=clamav
+Group=clamav
 RuntimeDirectory=nandios-security
 RuntimeDirectoryMode=0755
 RuntimeDirectoryPreserve=yes
 ExecStart=/usr/bin/clamd --config-file=/usr/share/nandios-security/clamd.conf
 Restart=on-failure
+# loading the signatures costs ~30 s of CPU: never retry in a tight loop
+RestartSec=60
 Nice=5

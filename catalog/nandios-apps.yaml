@@ -86,7 +86,7 @@ preinstalado:
       - { nombre: grub-btrfs, origen: extra }
       - { nombre: inotify-tools, origen: extra, nota: "lo necesita grub-btrfsd (instantáneas en el menú de GRUB)" }
       - { nombre: snap-pac, origen: extra }
-      - { nombre: ufw, origen: extra }
+      - { nombre: nandios-security, origen: nandios, nota: "Seguridad de NandiOS: firewalld, ClamAV, Quad9, AppArmor (docs/24). Reemplaza a ufw, que nunca estuvo activo" }
       - { nombre: reflector, origen: extra }
       - { nombre: cups, origen: extra }
       - { nombre: system-config-printer, origen: extra,

@@ -55,7 +55,19 @@ put integrity_changed "$count"
 put integrity_files "$(printf '%s' "$changed" | head -20 | paste -sd ';')"
 [ "$count" -gt 0 ] && event integrity "$count archivos del sistema cambiaron sin una actualización"
 
-# 3. Lynis score
+# 3. programs with publicly known vulnerabilities (CVE), from Arch's security
+#    tracker: arch-audit -u lists the ones an update already fixes
+running vulnerabilities
+if command -v arch-audit >/dev/null; then
+  vulns=$(arch-audit --format '%n' 2>/dev/null | sort -u)
+  fixed=$(arch-audit -u --format '%n' 2>/dev/null | sort -u)
+  put vuln_count "$(printf '%s' "$vulns" | grep -c .)"
+  put vuln_fixable "$(printf '%s' "$fixed" | grep -c .)"
+  put vuln_list "$(printf '%s' "$vulns" | head -15 | paste -sd ';')"
+  put vuln_last "$(date +%s)"
+fi
+
+# 4. Lynis score
 running score
 if command -v lynis >/dev/null; then
   lynis audit system --quick --no-colors --quiet --report-file /var/log/lynis-report.dat >/dev/null 2>&1
