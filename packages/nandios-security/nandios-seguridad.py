@@ -6,6 +6,7 @@ protects in plain words and what to do, and the protection history. Root
 changes go through nandios-security-helper (polkit org.nandios.security).
 See docs/24-seguridad.md.
 """
+import json
 import os
 import subprocess
 import sys
@@ -84,6 +85,21 @@ class Area:
     level: str = OK
     status: str = ""
     lines: list = field(default_factory=list)   # extra HTML lines
+    reasons: list = field(default_factory=list)  # one id per problem: what "Omitir" remembers
+
+    def flag(self, level: str, reason: str, status: str | None = None) -> None:
+        """Raise the card to `level` (never lower it) and record why."""
+        order = [OK, INFO, WARN, BAD]
+        if order.index(level) > order.index(self.level):
+            self.level = level
+            if status:
+                self.status = status
+        elif status and self.level == level and not self.reasons:
+            self.status = status
+        self.reasons.append(reason)
+
+    def signature(self) -> str:
+        return self.key + ":" + ",".join(sorted(self.reasons))
 
 
 def area_antivirus() -> Area:
@@ -94,10 +110,10 @@ def area_antivirus() -> Area:
     ram = int(open("/proc/meminfo").read().split()[1]) // (1024 * 1024) + 1
     engine_on = os.path.exists(SOCK)
     if sig_age is None:
-        a.level, a.status = WARN, "Descargando las firmas de virus por primera vez…"
+        a.flag(WARN, "sigs-first", "Descargando las firmas de virus por primera vez…")
         a.lines.append("Con internet tarda unos minutos. Mientras tanto, el resto de la protección ya funciona.")
     elif mode == "realtime" and not engine_on:
-        a.level, a.status = WARN, "Iniciando la protección en tiempo real…"
+        a.flag(WARN, "engine-starting", "Iniciando la protección en tiempo real…")
     elif mode == "realtime":
         a.status = "Protección en tiempo real activa"
         a.lines.append("Cada archivo que bajás, abrís desde un pendrive o guardás en el Escritorio se analiza al instante.")
@@ -108,7 +124,7 @@ def area_antivirus() -> Area:
     if sig_age is not None:
         a.lines.append(f"Firmas de virus actualizadas {ago(time.time() - sig_age * 86400)}.")
         if sig_age > 7:
-            a.level, a.status = BAD, "Las firmas de virus están viejas"
+            a.flag(BAD, "sigs-old", "Las firmas de virus están viejas")
     a.lines.append("Los pendrives se analizan solos al enchufarlos.")
     st = read_kv(STATE_DIR / "state")
     last = float(st.get("scan_last") or 0)
@@ -170,7 +186,7 @@ def area_firewall() -> Area:
     a = Area("fw", "Firewall y redes", "network-firewall")
     code, _ = run(["systemctl", "is-active", "--quiet", "firewalld"])
     if code != 0:
-        a.level, a.status = BAD, "El firewall está apagado"
+        a.flag(BAD, "fw-off", "El firewall está apagado")
         a.lines.append("Cualquiera en tu red podría intentar conectarse a tu PC.")
         return a
     a.status = "Firewall activo"
@@ -199,7 +215,7 @@ def area_dns() -> Area:
         a.lines.append("Las páginas conocidas por phishing, estafas y virus no se abren, en ningún navegador "
                        "ni programa. Usa Quad9 (Suiza, sin fines de lucro, no guarda tu IP) con conexión cifrada.")
     else:
-        a.level, a.status = WARN, "Desactivada"
+        a.flag(WARN, "dns-off", "Desactivada")
         a.lines.append("Las páginas de estafas y virus no se bloquean antes de abrirse. Activala salvo que tu "
                        "empresa use su propio DNS.")
     return a
@@ -243,7 +259,7 @@ def area_system() -> Area:
         a.status = "AppArmor activo"
         a.lines.append("Los programas trabajan encerrados: si uno es atacado, no puede tocar el resto del sistema.")
     else:
-        a.level, a.status = WARN, "Reiniciá para activar AppArmor"
+        a.flag(WARN, "apparmor-reboot", "Reiniciá para activar AppArmor")
         a.lines.append("La protección que encierra a los programas se activa en el próximo reinicio.")
     try:
         kptr = Path("/proc/sys/kernel/kptr_restrict").read_text().strip()
@@ -254,7 +270,7 @@ def area_system() -> Area:
     if st.get("integrity_last"):
         changed = int(st.get("integrity_changed") or 0)
         if changed:
-            a.level, a.status = BAD, "Cambiaron archivos del sistema"
+            a.flag(BAD, f"integrity-{changed}", "Cambiaron archivos del sistema")
             a.lines.append(f"<b>{changed}</b> programas del sistema son distintos a los originales y no fue por "
                            "una actualización. Pedí asistencia técnica a NANDI.")
         else:
@@ -267,8 +283,7 @@ def area_system() -> Area:
             a.lines.append(f"<b>{n}</b> programa{'s' if n != 1 else ''} con fallas de seguridad conocidas; "
                            f"{fixable} ya tiene{'n' if fixable != 1 else ''} arreglo y se instala{'n' if fixable != 1 else ''} "
                            "con la próxima actualización.")
-            if a.level == OK:
-                a.level, a.status = WARN, "Hay arreglos de seguridad para instalar"
+            a.flag(WARN, "vuln-fixable", "Hay arreglos de seguridad para instalar")
         else:
             a.lines.append(f"<b>{n}</b> programa{'s' if n != 1 else ''} con fallas conocidas todavía sin arreglo "
                            "publicado. NandiOS lo instala apenas exista.")
@@ -284,7 +299,7 @@ def area_account() -> Area:
     code, out = run(["kreadconfig6", "--file", "kscreenlockerrc", "--group", "Daemon", "--key", "Autolock",
                      "--default", "true"])
     if out.strip() == "false":
-        a.level, a.status = WARN, "La pantalla no se bloquea sola"
+        a.flag(WARN, "autolock-off", "La pantalla no se bloquea sola")
         a.lines.append("Si te alejás de la PC, cualquiera puede usarla. Conviene que se bloquee sola.")
     else:
         a.lines.append("La pantalla se bloquea sola cuando no usás la PC.")
@@ -292,7 +307,7 @@ def area_account() -> Area:
                     for f in Path("/etc/sddm.conf.d").glob("*.conf") for line in f.read_text().splitlines()
                     if line.strip().startswith("User=")) if Path("/etc/sddm.conf.d").exists() else False
     if autologin:
-        a.level = WARN if a.level == OK else a.level
+        a.flag(WARN, "autologin", "La PC entra sin contraseña")
         a.lines.append("La PC entra sin contraseña al encenderla.")
     a.lines.append("Después de 3 contraseñas incorrectas la cuenta se bloquea 10 minutos (contra quien intenta adivinarla).")
     code, _ = run(["systemctl", "is-active", "--quiet", "rustdesk"])
@@ -300,7 +315,7 @@ def area_account() -> Area:
     if code == 0:
         a.lines.append("Soporte remoto <b>abierto</b> ahora: se cierra al cerrar RustDesk.")
     elif code2 == 0:
-        a.level = WARN if a.level == OK else a.level
+        a.flag(WARN, "ssh-on", "El acceso remoto por SSH está activo")
         a.lines.append("El acceso remoto por SSH está activo.")
     else:
         a.lines.append("Nadie puede conectarse a tu PC de forma remota.")
@@ -319,14 +334,14 @@ def area_care() -> Area:
     up = read_kv(Path("/var/lib/nandios-update/state"))
     result = up.get("result", "")
     if result == "error":
-        a.level, a.status = WARN, "La última actualización falló"
+        a.flag(WARN, "update-error", "La última actualización falló")
     else:
         a.status = "Al día"
     last = float(up.get("last_run") or 0)
     a.lines.append(f"Actualizaciones de seguridad: automáticas, última {ago(last)}.")
     conf = read_kv(Path.home() / ".config/nandios-backup.conf")
     if not conf.get("uuid"):
-        a.level = WARN if a.level == OK else a.level
+        a.flag(WARN, "backup-none", "Falta configurar las copias de seguridad")
         a.lines.append("Copias de seguridad: <b>sin configurar</b>. Si un virus o un disco roto se lleva tus "
                        "archivos, no hay de dónde recuperarlos.")
     else:
@@ -374,6 +389,24 @@ def describe(kind: str, text: str, extra: str) -> tuple[str, str]:
     return "dialog-information", text
 
 
+# ---------------------------------------------------------- "Omitir"
+# Alerts the person chose to skip, by signature (card + its problem ids): a
+# different problem in the same card has another signature and shows again.
+DISMISSED = Path.home() / ".config" / "nandios-seguridad-omitidas.json"
+
+
+def load_dismissed() -> set:
+    try:
+        return set(json.loads(DISMISSED.read_text()))
+    except (OSError, ValueError):
+        return set()
+
+
+def save_dismissed(sigs: set) -> None:
+    DISMISSED.parent.mkdir(parents=True, exist_ok=True)
+    DISMISSED.write_text(json.dumps(sorted(sigs)))
+
+
 # --------------------------------------------------------------- window
 class Loader(QObject):
     done = Signal(object)
@@ -391,7 +424,8 @@ class Loader(QObject):
 
 
 class Tile(QWidget):
-    def __init__(self, area: Area, actions: list) -> None:
+    def __init__(self, area: Area, actions: list, dismissed: bool = False, on_dismiss=None,
+                 on_restore=None) -> None:
         super().__init__()
         from PySide6.QtWidgets import QFrame
         frame = QFrame()
@@ -408,7 +442,15 @@ class Tile(QWidget):
         head.addWidget(ico)
         head.addWidget(label(area.title, "cardTitle"), 1)
         lay.addLayout(head)
-        lay.addWidget(label(f"{dot(COLORS[area.level])} <b>{area.status}</b>"))
+        alert = area.level in (WARN, BAD)
+        if alert and dismissed:
+            lay.addWidget(label(f"{dot(STEEL)} <b>{area.status}</b> "
+                                f"<span style='color:{STEEL}'>· alerta omitida</span>"))
+            actions = list(actions) + [button("Volver a avisarme", on_restore)]
+        else:
+            lay.addWidget(label(f"{dot(COLORS[area.level])} <b>{area.status}</b>"))
+            if alert:
+                actions = list(actions) + [button("Omitir esta alerta", on_dismiss)]
         for line in area.lines:
             lay.addWidget(label(line, css_class="muted"))
         lay.addStretch(1)
@@ -505,12 +547,26 @@ class SecurityWindow(QWidget):
         while self.grid.count():
             w = self.grid.takeAt(0).widget()
             if w:
+                w.hide()          # gone now, not at the next event loop (no overlap)
                 w.deleteLater()
+        # forget skipped alerts that are gone: if the problem comes back, it alerts again
+        current = {a.signature() for a in areas if a.level in (WARN, BAD)}
+        dismissed = load_dismissed() & current
+        save_dismissed(dismissed)
         for i, a in enumerate(areas):
-            self.grid.addWidget(Tile(a, self.actions_for(a)), i // 2, i % 2)
-        worst = BAD if any(a.level == BAD for a in areas) else WARN if any(a.level == WARN for a in areas) else OK
-        attention = [a.title for a in areas if a.level in (BAD, WARN)]
-        if worst == OK:
+            sig = a.signature()
+            self.grid.addWidget(Tile(a, self.actions_for(a), sig in dismissed,
+                                     lambda _=False, a=a: self.dismiss(a),
+                                     lambda _=False, sg=sig: self.restore(sg)), i // 2, i % 2)
+        active = [a for a in areas if a.level in (WARN, BAD) and a.signature() not in dismissed]
+        worst = BAD if any(a.level == BAD for a in active) else WARN if active else OK
+        attention = [a.title for a in active]
+        if worst == OK and dismissed:
+            n = len(dismissed)
+            self.set_hero("security-high", OK_GREEN, "Todo en orden",
+                          f"Tu PC está protegida. Omitiste {n} aviso{'s' if n != 1 else ''}: "
+                          "lo ves en gris en su tarjeta y podés volver a activarlo cuando quieras.")
+        elif worst == OK:
             self.set_hero("security-high", OK_GREEN, "Tu PC está protegida",
                           "Antivirus, firewall, navegación protegida y protección del sistema funcionando. "
                           "No tenés que hacer nada.")
@@ -607,6 +663,19 @@ class SecurityWindow(QWidget):
             self.refresh()
 
     # ------------------------------------------------------- actions
+    def dismiss(self, area: Area) -> None:
+        if area.level == BAD and QMessageBox.question(
+                self, "Omitir esta alerta",
+                f"«{area.status}» es importante para la seguridad de tu PC.\n\n¿Omitirla igual? Si cambia "
+                "algo, te vamos a volver a avisar.") != QMessageBox.Yes:
+            return
+        save_dismissed(load_dismissed() | {area.signature()})
+        self.show_areas(self.areas)
+
+    def restore(self, sig: str) -> None:
+        save_dismissed(load_dismissed() - {sig})
+        self.show_areas(self.areas)
+
     def helper(self, *args: str) -> None:
         proc = QProcess(self)
         proc.finished.connect(lambda *_: (proc.deleteLater(), self.refresh()))

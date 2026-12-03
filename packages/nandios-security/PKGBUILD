@@ -10,7 +10,7 @@
 #  - The "Seguridad de NandiOS" window and plain-language notifications
 # See docs/24-seguridad.md.
 pkgname=nandios-security
-pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc="NandiOS security center: firewall, antivirus, protected browsing, hardening and integrity checks"
 arch=('any')
@@ -49,7 +49,7 @@ source=("nandios-seguridad.py"
         "nandios-coredump.conf"
         "nandios-warp"
         "90-nandios-warp.conf")
-sha256sums=('8c2c409edfd9dbaedce1dce643466a44491a5db1a8358a62f0e5f7cfe532e0b8'
+sha256sums=('5a13bbf6e0411e6f0793b3821ffbedadfc753f280888a5bfaa84ce3a4ba9ca8f'
             '802a5c196949ac6959869d925a2e67caba436ad5b32b178ed0b921b0586f733f'
             '644d956ad7593c8558e5f9fcfd9c8b798720b24defc6bcbe3a0e0c7f327063e1'
             'f86817743ca4b4dce9bfed088556bf0916e85918055f065b277050d394a428a1'

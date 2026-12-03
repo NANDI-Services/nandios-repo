@@ -248,3 +248,23 @@ pública/privada seguidos, siempre con internet (`warp=on` en pública,
 personal), que es justamente el uso que permite WARP gratis. Si algún día se
 instala en empresas, ahí corresponde Cloudflare Zero Trust (gratis hasta 50
 usuarios, mismo cliente) o una VPN propia de NANDI.
+
+## Omitir una alerta (`nandios-security` 1.1.1)
+
+Cada tarjeta en ámbar o rojo tiene **"Omitir esta alerta"** (por ejemplo, la
+persona decide no hacer copias). La tarjeta queda en gris ("· alerta
+omitida", con **"Volver a avisarme"**) y deja de contar arriba: si no queda
+nada pendiente, el estado general dice **"Todo en orden"** ("Omitiste N
+avisos: los ves en gris en su tarjeta").
+
+- Lo que se omite es **ese problema**, no la tarjeta: cada aviso tiene un
+  identificador (`backup-none`, `update-error`, `autolock-off`, `autologin`,
+  `ssh-on`, `dns-off`, `fw-off`, `sigs-old`, `apparmor-reboot`,
+  `vuln-fixable`, `integrity-N`…) y la firma omitida es tarjeta + sus
+  identificadores. **Un problema distinto en la misma tarjeta vuelve a
+  avisar.** Probado: copias omitidas → "Todo en orden"; aparece una falla de
+  actualización → "Hay algo para revisar".
+- Si el problema se resuelve, la omisión se olvida: si vuelve a pasar, avisa.
+- Las alertas **rojas** piden confirmación ("es importante para la
+  seguridad de tu PC. ¿Omitirla igual?").
+- Se guarda por usuario en `~/.config/nandios-seguridad-omitidas.json`.
