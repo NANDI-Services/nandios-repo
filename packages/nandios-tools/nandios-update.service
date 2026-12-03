@@ -1,0 +1,11 @@
+[Unit]
+Description=NandiOS Update (automatic updates)
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/20-nandios-update.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-update-helper auto
+Nice=19
+IOSchedulingClass=idle

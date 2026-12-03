@@ -1,0 +1,12 @@
+# NandiOS fleet update policy, published to https://repo.rettercorp.com/policy/updates.txt
+# Read by every NandiOS PC before an automatic update (nandios-update-helper).
+#
+#   hold=0   automatic updates run normally
+#   hold=1   automatic updates pause on every NandiOS PC (manual "Actualizar
+#            ahora" still works, with a warning). Use it when Arch publishes an
+#            update that needs manual steps (https://archlinux.org/news/), until
+#            NANDI has checked it. "message=" is shown to the user.
+#
+# Edit, commit and push: the build workflow publishes it. See docs/20-nandios-update.md.
+hold=0
+message=

@@ -1,0 +1,72 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# NandiOS tools that make Linux feel like a finished product:
+#  - NandiOS Update: automatic updates like Windows Update, with notifications,
+#    one-click "go back" (snapper) and a NANDI-wide pause (docs/20).
+#  - Programa de Windows: what to do when someone opens a .exe/.msi (docs/21).
+#  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
+pkgname=nandios-tools
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS Update, Windows program helper and 'Mi PC anda mal' troubleshooter"
+arch=('any')
+url="https://github.com/NANDI-Services/nandios-repo"
+license=('MIT')
+depends=('python' 'pyside6' 'ttf-jetbrains-mono' 'ttf-ibm-plex' 'polkit'
+         'pacman-contrib'   # checkupdates, paccache
+         'libnotify'        # notify-send
+         'curl' 'networkmanager' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
+optdepends=('wine-staging: open Windows programs'
+            'cups: printer repairs')
+install=nandios-tools.install
+source=("nandiui.py"
+        "nandios-update.py"
+        "nandios-update-helper"
+        "nandios-update-notify"
+        "nandios-update.service"
+        "nandios-update.timer"
+        "nandios-update-notify.service"
+        "nandios-update-notify.timer"
+        "nandios-update.desktop"
+        "nandios-exe.py"
+        "nandios-exe.desktop"
+        "nandios-ayuda.py"
+        "nandios-fix"
+        "nandios-ayuda.desktop"
+        "org.nandios.tools.policy")
+sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
+            'cf09281e967f2468f37d0db4c1ae3026b54d032d15927c94a93e1ba7deea5b60'
+            '30cec9f609036485bb0abc1f6ab41a417e666cfc16088110a395c0ff444f2b29'
+            '8b37e755c27355c6e4a19260459f435b80f5dc92b5e165a9d91206f7c29eeac1'
+            'e74d0df6d8462efe5e52c5cb855728ff9f6727221ad06b641223c885189a0a65'
+            '7b0c61275c2804512afc5999efec65956a171a3c7ca90fa2f7ed444b75efefa2'
+            'aa65fa76f3aef8cee83d3613755bbc863c10ca8a99b11b68db394549018d3442'
+            'af3b7b2493ba6b36ef072145eae8e60148112bdd5f532b6a13cdc73d62b0315a'
+            '69c68fad5bff5f83cf9a092aebe61a283888fd3c4ebd552347d38d02b7a99b2c'
+            'bdd69eb8ff8acbb17808466e43e92c891f968758ef58f476e8933c5284919a2b'
+            '34a1284c8766fe51d5c440c0b9eae97f0e5c91d74fe050e12e1ac7f9621599e9'
+            '13ec288fa0a7b8bbe62b4cfb328d3031e79a4b94edb51d52660e03b88c6fbb35'
+            '928efceb0ef36e81046c59016657cf05ecbec1d2a0f80e38274c98034ea6a135'
+            '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
+            'ed8eecb02a339966af519b700672b059870d61f635b141b8b6ba621cae7d37fb')
+
+package() {
+  local lib="$pkgdir/usr/lib/nandios"
+  install -Dm644 nandiui.py "$lib/nandiui.py"
+  # NandiOS Update
+  install -Dm755 nandios-update.py "$pkgdir/usr/bin/nandios-update"
+  install -Dm755 nandios-update-helper "$lib/nandios-update-helper"
+  install -Dm755 nandios-update-notify "$lib/nandios-update-notify"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system" nandios-update.service nandios-update.timer
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" nandios-update-notify.service nandios-update-notify.timer
+  install -Dm644 nandios-update.desktop "$pkgdir/usr/share/applications/nandios-update.desktop"
+  # Windows programs
+  install -Dm755 nandios-exe.py "$pkgdir/usr/bin/nandios-exe"
+  install -Dm644 nandios-exe.desktop "$pkgdir/usr/share/applications/nandios-exe.desktop"
+  # Mi PC anda mal
+  install -Dm755 nandios-ayuda.py "$pkgdir/usr/bin/nandios-ayuda"
+  install -Dm755 nandios-fix "$lib/nandios-fix"
+  install -Dm644 nandios-ayuda.desktop "$pkgdir/usr/share/applications/nandios-ayuda.desktop"
+  # polkit: updates without a password (like Windows Update), repairs with one
+  install -Dm644 org.nandios.tools.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.tools.policy"
+}

@@ -8,6 +8,7 @@ on:
       - "scripts/**"
       - "keys/**"
       - "catalog/**"
+      - "policy/**"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
@@ -257,6 +258,30 @@ jobs:
           done
           grep -q "PluginChecker" /usr/lib/qt6/qml/org/kde/kdeconnect/qmldir
           echo "OK: nandios-menu installed; kicker and KDE Connect types present"
+
+      - name: NandiOS tools install and load
+        run: |
+          pacman -S --noconfirm nandios-tools
+          for f in /usr/bin/nandios-update /usr/bin/nandios-exe /usr/bin/nandios-ayuda; do python -m py_compile $f; done
+          for f in /usr/lib/nandios/nandios-update-helper /usr/lib/nandios/nandios-update-notify /usr/lib/nandios/nandios-fix; do bash -n $f; done
+          python -c "import xml.dom.minidom; xml.dom.minidom.parse('/usr/share/polkit-1/actions/org.nandios.tools.policy')"
+          systemd-analyze verify /usr/lib/systemd/system/nandios-update.service /usr/lib/systemd/system/nandios-update.timer
+          # the helpers refuse anything outside their fixed list
+          ! /usr/lib/nandios/nandios-update-helper "rm -rf /" && ! /usr/lib/nandios/nandios-fix "rm"
+          # windows built offscreen (checks and searches stubbed: no network, no systemd here)
+          printf 'MZ' > /tmp/ChromeSetup.exe
+          QT_QPA_PLATFORM=offscreen timeout 60 python -c "
+          import runpy, sys; sys.path.insert(0, '/usr/lib/nandios')
+          from PySide6.QtWidgets import QApplication
+          import nandiui; app = QApplication(sys.argv); app.setStyleSheet(nandiui.STYLE)
+          u = runpy.run_path('/usr/bin/nandios-update', run_name='u'); u['Checker'].start = lambda self: self.done.emit([])
+          w1 = u['UpdateWindow'](); w1.show()
+          e = runpy.run_path('/usr/bin/nandios-exe', run_name='e')
+          w2 = e['ExeWindow']('/tmp/ChromeSetup.exe'); w2.show()
+          assert e['match']('', 'EpicInstaller.msi')[1] == 'open:heroic'
+          a = runpy.run_path('/usr/bin/nandios-ayuda', run_name='a'); a['Runner'].start = lambda self: self.done.emit(a['run_checks']())
+          w3 = a['Ayuda'](); w3.show(); app.processEvents(); print('checks:', len(w3.checks))"
+          echo "OK: NandiOS Update, Windows-program helper and Mi PC anda mal load"
 
       - name: Gaming mode resolves without conflicts
         run: |

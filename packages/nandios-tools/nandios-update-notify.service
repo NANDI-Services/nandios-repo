@@ -1,0 +1,6 @@
+[Unit]
+Description=NandiOS Update notifications
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-update-notify

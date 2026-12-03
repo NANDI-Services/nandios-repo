@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NandiOS Update
+GenericName=Actualizaciones
+Comment=Actualizaciones automáticas, reiniciar y volver atrás
+Exec=nandios-update
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+Keywords=actualizar;actualizaciones;windows update;update;volver atrás;restaurar;

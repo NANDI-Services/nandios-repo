@@ -1,0 +1,144 @@
+#!/bin/bash
+# NandiOS Update, root part. Run by systemd (auto) or by the NandiOS Update app
+# through pkexec (polkit action org.nandios.update: no password for the active
+# user, like Windows Update). Only these fixed operations, no free arguments:
+#
+#   auto                 timer: update if plugged in, not metered and not paused
+#   apply                "Actualizar ahora": update, with progress on stdout
+#   undo PRE POST        revert the update between two snapper snapshots
+#   autoupdates on|off   turn the timer on or off
+#
+# State for the app and the notifier: /var/lib/nandios-update/state
+# Log: /var/log/nandios-update.log. See docs/20-nandios-update.md.
+set -u
+export LANG=es_AR.UTF-8 LC_ALL=es_AR.UTF-8
+
+STATE_DIR=/var/lib/nandios-update
+STATE=$STATE_DIR/state
+LOG=/var/log/nandios-update.log
+POLICY_URL=${NANDIOS_POLICY_URL:-https://repo.rettercorp.com/policy/updates.txt}
+mkdir -p "$STATE_DIR"
+
+say() { echo "$*"; echo "$(date '+%F %T') $*" >> "$LOG"; }
+
+write_state() {  # result count message
+  local reboot=0
+  [ -d "/usr/lib/modules/$(uname -r)" ] || reboot=1   # running kernel was replaced
+  {
+    echo "last_run=$(date +%s)"
+    echo "result=$1"
+    echo "count=$2"
+    echo "reboot_needed=$reboot"
+    echo "message=$3"
+  } > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+  chmod 644 "$STATE"
+}
+
+# NANDI can pause automatic updates on every NandiOS PC (an Arch update that
+# needs manual steps): policy file "hold=1" + "message=...".
+policy_hold() {
+  local p
+  p=$(curl -fsS --max-time 15 "$POLICY_URL" 2>/dev/null) || return 1
+  grep -qx 'hold=1' <<<"$p" || return 1
+  HOLD_MESSAGE=$(sed -n 's/^message=//p' <<<"$p" | head -1)
+  return 0
+}
+
+on_battery() {
+  local ac
+  for ac in /sys/class/power_supply/*; do
+    [ "$(cat "$ac/type" 2>/dev/null)" = Mains ] || continue
+    [ "$(cat "$ac/online" 2>/dev/null)" = 1 ] && return 1
+    return 0   # has a charger input and it is unplugged
+  done
+  return 1     # desktop PC: no battery logic
+}
+
+metered() {
+  command -v nmcli >/dev/null || return 1
+  local dev
+  for dev in $(nmcli -t -f DEVICE,STATE device | awk -F: '$2=="connected"{print $1}'); do
+    case "$(nmcli -g GENERAL.METERED device show "$dev" 2>/dev/null)" in
+      yes*) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+update() {  # the actual update; stdout = progress for the app
+  if [ -e /var/lib/pacman/db.lck ]; then
+    if pgrep -x pacman >/dev/null; then
+      write_state busy 0 "Otra instalación está en curso. Se reintenta más tarde."
+      say "pacman is busy"; return 1
+    fi
+    rm -f /var/lib/pacman/db.lck   # stale lock (power cut in the middle of an update)
+  fi
+  local before after count
+  before=$(pacman -Q | md5sum)
+  say "== Buscando actualizaciones…"
+  # keyrings first (Arch's documented order), then the whole system: never a
+  # partial upgrade. snap-pac saves a snapshot before and after.
+  if ! pacman -Sy --noconfirm --needed archlinux-keyring nandios-keyring >> "$LOG" 2>&1; then
+    write_state error 0 "No se pudo conectar con los servidores de actualización."
+    say "sync failed"; return 1
+  fi
+  count=$(pacman -Qu 2>/dev/null | wc -l)
+  if [ "$count" -gt 0 ]; then
+    say "== Instalando $count actualizaciones…"
+    pacman -Su --noconfirm 2>&1 | tee -a "$LOG" | grep --line-buffered -E '^\(|^::|error'
+    local rc=${PIPESTATUS[0]}   # pacman's exit code, not grep's
+    if [ "$rc" -ne 0 ]; then
+      write_state error "$count" "La actualización no se pudo completar. El sistema quedó como estaba."
+      say "pacman failed"; return 1
+    fi
+  fi
+  if command -v flatpak >/dev/null; then
+    say "== Actualizando apps de Flathub…"
+    flatpak update -y --noninteractive >> "$LOG" 2>&1 || true
+  fi
+  command -v paccache >/dev/null && paccache -rk2 >> "$LOG" 2>&1
+  after=$(pacman -Q | md5sum)
+  if [ "$count" -eq 0 ] && [ "$before" = "$after" ]; then
+    write_state uptodate 0 "Tu PC está al día."
+  else
+    write_state ok "$count" "Se instalaron $count actualizaciones."
+  fi
+  say "== Listo."
+}
+
+case "${1:-}" in
+  auto)
+    [ -f "$STATE_DIR/disabled" ] && exit 0
+    if policy_hold; then write_state paused 0 "${HOLD_MESSAGE:-NANDI pausó las actualizaciones automáticas mientras revisa una actualización.}"; exit 0; fi
+    on_battery && { say "on battery: skipped"; exit 0; }
+    metered && { say "metered connection: skipped"; exit 0; }
+    update >/dev/null
+    ;;
+  apply)
+    if policy_hold; then say "Aviso de NANDI: ${HOLD_MESSAGE:-hay una actualización en revisión.}"; fi
+    update
+    ;;
+  undo)
+    [[ "${2:-}" =~ ^[0-9]+$ && "${3:-}" =~ ^[0-9]+$ ]] || { echo "uso: undo PRE POST"; exit 2; }
+    # only a real pre/post pair of the root config
+    snapper -c root --csvout list --columns number,type,pre-number \
+      | grep -qx "$3,post,$2" || { echo "No es un par de instantáneas válido."; exit 2; }
+    say "== Volviendo atrás la actualización ($2..$3)…"
+    if snapper -c root undochange "$2..$3" >> "$LOG" 2>&1; then
+      write_state reverted 0 "Se volvió atrás la actualización. Reiniciá la computadora."
+      sed -i 's/^reboot_needed=0/reboot_needed=1/' "$STATE"
+      say "== Listo. Reiniciá la computadora."
+    else
+      say "No se pudo volver atrás. Pedí asistencia técnica."; exit 1
+    fi
+    ;;
+  autoupdates)
+    case "${2:-}" in
+      on)  rm -f "$STATE_DIR/disabled"; systemctl enable --now nandios-update.timer ;;
+      off) touch "$STATE_DIR/disabled" ;;
+      *)   echo "uso: autoupdates on|off"; exit 2 ;;
+    esac
+    ;;
+  *)
+    echo "uso: nandios-update-helper auto|apply|undo PRE POST|autoupdates on|off"; exit 2 ;;
+esac

@@ -1,0 +1,11 @@
+[Unit]
+Description=NandiOS Update: look for updates twice a day
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=12h
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

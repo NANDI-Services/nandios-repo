@@ -250,6 +250,10 @@ fi
 
 if [[ "$PUBLISH" == 1 ]]; then
   rclone copyto "$PUBKEY" "r2:$R2_BUCKET/$REPO_NAME.asc" --header-upload 'Cache-Control: no-cache, max-age=0'
+  # fleet update policy (NANDI can pause automatic updates on every PC)
+  if [[ -f "$WORKSPACE/policy/updates.txt" ]]; then
+    rclone copyto "$WORKSPACE/policy/updates.txt" "r2:$R2_BUCKET/policy/updates.txt"       --header-upload 'Cache-Control: no-cache, max-age=0' --header-upload 'Content-Type: text/plain; charset=utf-8'
+  fi
 fi
 
 log "Repository contents"

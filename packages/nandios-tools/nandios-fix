@@ -1,0 +1,69 @@
+#!/bin/bash
+# "Mi PC anda mal", root part. Run by nandios-ayuda through pkexec (polkit
+# action org.nandios.fix: password once, kept a few minutes). Only these fixed
+# repairs; several can go in one call so the password is asked once:
+#
+#   cleanup         free disk space (package cache, old logs, unused Flatpak
+#                   runtimes, old numbered snapshots)
+#   unlock          remove a stale pacman lock (power cut during an update)
+#   network         restart NetworkManager
+#   restart-failed  restart the system services that failed
+#   printers        restart CUPS and re-enable paused printers
+#   time            turn on and restart network time
+#
+# Prints one line per repair. See docs/22-mi-pc-anda-mal.md.
+set -u
+export LANG=es_AR.UTF-8 LC_ALL=es_AR.UTF-8
+
+free_mb() { df -Pm / | awk 'NR==2 {print $4}'; }
+
+for action in "$@"; do
+  case "$action" in
+    cleanup)
+      before=$(free_mb)
+      command -v paccache >/dev/null && { paccache -rk1 -q; paccache -ruk0 -q; } >/dev/null 2>&1
+      journalctl --vacuum-size=200M >/dev/null 2>&1
+      command -v flatpak >/dev/null && flatpak uninstall --unused -y --noninteractive >/dev/null 2>&1
+      if command -v snapper >/dev/null && snapper -c root list >/dev/null 2>&1; then
+        # keep the 6 newest update snapshots this once, then restore the setting
+        old=$(grep '^NUMBER_LIMIT=' /etc/snapper/configs/root)
+        sed -i 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="6"/' /etc/snapper/configs/root
+        snapper -c root cleanup number >/dev/null 2>&1
+        [ -n "$old" ] && sed -i "s/^NUMBER_LIMIT=.*/$old/" /etc/snapper/configs/root
+      fi
+      find /var/tmp -mindepth 1 -mtime +10 -delete 2>/dev/null
+      echo "cleanup: se liberaron $(( $(free_mb) - before )) MB"
+      ;;
+    unlock)
+      if [ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null; then
+        rm -f /var/lib/pacman/db.lck && echo "unlock: se destrabó el instalador de programas"
+      else
+        echo "unlock: no hacía falta"
+      fi
+      ;;
+    network)
+      systemctl restart NetworkManager && sleep 5
+      echo "network: conexión reiniciada ($(nmcli networking connectivity 2>/dev/null))"
+      ;;
+    restart-failed)
+      for unit in $(systemctl --failed --no-legend --plain | awk '{print $1}'); do
+        systemctl reset-failed "$unit"
+        systemctl restart "$unit" >/dev/null 2>&1 && echo "restart-failed: $unit reiniciado" \
+                                                || echo "restart-failed: $unit sigue fallando"
+      done
+      ;;
+    printers)
+      systemctl restart cups.service
+      for p in $(lpstat -p 2>/dev/null | awk '/disabled|deshabilitad/ {print $2}'); do
+        cupsenable "$p" && cupsaccept "$p"
+      done
+      echo "printers: servicio de impresión reiniciado"
+      ;;
+    time)
+      timedatectl set-ntp true && systemctl restart systemd-timesyncd
+      echo "time: hora sincronizándose por internet"
+      ;;
+    *)
+      echo "acción desconocida: $action" >&2; exit 2 ;;
+  esac
+done

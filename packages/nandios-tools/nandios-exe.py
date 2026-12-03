@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""What happens when someone opens a Windows program (.exe / .msi) on NandiOS.
+
+People coming from Windows download "setup.exe" by reflex. Instead of nothing
+(or a cryptic Wine error), this window says what it is and offers the right
+path: the app is already in NandiOS, here is its Linux version (one click), a
+good alternative, or "try to open it anyway" with Wine. See docs/21-programas-windows.md.
+"""
+import os
+import re
+import shutil
+import sys
+import threading
+
+sys.path.insert(0, "/usr/lib/nandios")
+from nandiui import STEEL, button, card, header, label, launch, make_app, run, scrollable  # noqa: E402
+from PySide6.QtCore import QObject, QProcess, Signal  # noqa: E402
+from PySide6.QtGui import QIcon  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QHBoxLayout, QMessageBox, QPlainTextEdit, QVBoxLayout, QWidget,
+)
+
+APP_ID = "nandios-exe"
+
+# Windows program -> what to do on NandiOS. Matched against the product name
+# and the file name (lowercase, without spaces). Kinds:
+#   open:CMD     already in NandiOS          flatpak:ID   one click from Flathub
+#   pacman:PKG   one click from the repos    info         explanation only
+KNOWN = [
+    (("chrome",), "Google Chrome ya está instalado en NandiOS.", "open:flatpak run com.google.Chrome"),
+    (("firefox",), "Firefox para Linux, desde Flathub.", "flatpak:org.mozilla.firefox"),
+    (("brave",), "Brave para NandiOS.", "pacman:brave-bin"),
+    (("operagx", "opera"), "Opera para Linux, desde Flathub.", "flatpak:com.opera.Opera"),
+    (("vlc",), "VLC ya está instalado en NandiOS.", "open:vlc"),
+    (("spotify",), "Spotify para Linux, desde Flathub.", "flatpak:com.spotify.Client"),
+    (("discord",), "Discord para Linux.", "pacman:discord"),
+    (("whatsapp",), "WhatsApp ya está en NandiOS (aplicación web).", "open:nandios-webapp whatsapp https://web.whatsapp.com"),
+    (("telegram",), "Telegram para Linux.", "pacman:telegram-desktop"),
+    (("zoom",), "Zoom para Linux, desde Flathub.", "flatpak:us.zoom.Zoom"),
+    (("teams",), "Microsoft Teams funciona en el navegador: teams.microsoft.com.", "info"),
+    (("skype",), "Skype ya no existe: Microsoft lo reemplazó por Teams (teams.microsoft.com).", "info"),
+    (("steam",), "Steam para Linux. Para dejar la PC lista para jugar, usá «Preparar la PC para juegos».", "pacman:steam"),
+    (("epicgames", "epic"), "Los juegos de Epic se juegan con Heroic, que ya está en NandiOS o se instala con el Modo juegos.", "open:heroic"),
+    (("battle.net", "battlenet", "eaapp", "origin", "ubisoft", "gog"), "Estas tiendas de juegos funcionan con Lutris o Heroic (Modo juegos).", "open:lutris"),
+    (("minecraft",), "Minecraft con Prism Launcher, desde Flathub.", "flatpak:org.prismlauncher.PrismLauncher"),
+    (("obsidian",), "Obsidian para Linux, desde Flathub.", "flatpak:md.obsidian.Obsidian"),
+    (("obs",), "OBS Studio para Linux.", "pacman:obs-studio"),
+    (("anydesk", "teamviewer"), "Para asistencia remota NandiOS trae RustDesk (y el soporte técnico NANDI).", "open:rustdesk"),
+    (("rustdesk",), "RustDesk ya está en NandiOS.", "open:rustdesk"),
+    (("winrar", "7-zip", "7zip", "winzip"), "No hace falta: NandiOS abre ZIP, RAR y 7z con doble clic (Ark).", "info"),
+    (("acrobat", "adobereader", "foxit"), "Para PDF NandiOS trae PdfCraft: leer, completar, firmar y editar.", "open:pdfcraft"),
+    (("excel",), "Excel no funciona en Linux. NandiOS trae GridCraft, que abre y guarda planillas de Excel. "
+     "También podés usar office.com en el navegador.", "open:gridcraft"),
+    (("powerpoint",), "PowerPoint no funciona en Linux. NandiOS trae DeckCraft, que abre y guarda presentaciones "
+     "de PowerPoint. También podés usar office.com en el navegador.", "open:deckcraft"),
+    (("office", "word", "microsoft365"),
+     "Microsoft Office no funciona en Linux. NandiOS trae WordCraft, GridCraft y DeckCraft, que abren y guardan "
+     "archivos de Word, Excel y PowerPoint. También podés usar office.com en el navegador.", "open:wordcraft"),
+    (("outlook",), "Para correo y calendario NandiOS trae MailCraft (Microsoft 365, Outlook.com e IMAP).", "open:mailcraft"),
+    (("photoshop",), "Photoshop no funciona en Linux. Alternativas: GIMP o Krita, o PhotoCraft desde ArtCraft Launcher.", "flatpak:org.gimp.GIMP"),
+    (("illustrator", "coreldraw", "corel"), "Alternativa: Inkscape (dibujo vectorial).", "flatpak:org.inkscape.Inkscape"),
+    (("premiere", "vegas", "filmora", "capcut"), "Alternativa: Kdenlive (edición de video).", "pacman:kdenlive"),
+    (("audacity",), "Audacity para Linux, desde Flathub.", "flatpak:org.audacityteam.Audacity"),
+    (("notepad++", "notepadplusplus"), "Alternativa: Kate, el editor de texto de NandiOS.", "pacman:kate"),
+    (("vscode", "visualstudiocode"), "Visual Studio Code para Linux, desde Flathub.", "flatpak:com.visualstudio.code"),
+    (("gimp",), "GIMP para Linux, desde Flathub.", "flatpak:org.gimp.GIMP"),
+    (("libreoffice",), "LibreOffice para Linux, desde Flathub.", "flatpak:org.libreoffice.LibreOffice"),
+    (("qbittorrent", "utorrent", "bittorrent"), "qBittorrent para Linux.", "pacman:qbittorrent"),
+    (("ccleaner", "cleaner", "optimizer", "booster", "driverbooster", "drivereasy"),
+     "No hace falta en NandiOS: la limpieza y los drivers los maneja el sistema. Si la PC anda lenta, usá «Mi PC anda mal».",
+     "open:nandios-ayuda"),
+    (("avast", "avg", "norton", "mcafee", "kaspersky", "eset", "malwarebytes", "antivirus"),
+     "No hace falta un antivirus: los programas de Windows no se ejecutan solos en NandiOS y el sistema se "
+     "actualiza automáticamente.", "info"),
+    (("nvidia", "geforce", "amdsoftware", "radeon", "intelgraphics", "driver", "realtek"),
+     "Los drivers de Windows no sirven en NandiOS: el sistema ya trae los suyos (y el de NVIDIA se instala solo).", "info"),
+    (("python",), "Python ya está instalado en NandiOS.", "info"),
+    (("java", "jre", "jdk"), "Java para Linux.", "pacman:jre-openjdk"),
+]
+
+
+def product_name(path: str) -> str:
+    """ProductName (or FileDescription) from the .exe version resource: the name
+    Windows shows in Properties. Falls back to the file name."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read(64 * 1024 * 1024)
+    except OSError:
+        data = b""
+    for key in ("ProductName", "FileDescription"):
+        k = key.encode("utf-16-le")
+        i = data.find(k)
+        if i < 0:
+            continue
+        j = i + len(k)
+        while j < len(data) - 1 and data[j:j + 2] == b"\0\0":   # padding before the value
+            j += 2
+        end = data.find(b"\0\0\0", j)
+        if end < 0:
+            continue
+        value = data[j:end + 1].decode("utf-16-le", errors="ignore").strip()
+        if 2 <= len(value) <= 80 and value.isprintable():
+            return value
+    name = os.path.splitext(os.path.basename(path))[0]
+    name = re.sub(r"(?i)[_\-. ]*(setup|installer|install|win(dows)?(32|64)?|x64|x86|amd64|full|latest|v?\d[\d.]*)\b", " ", name)
+    return re.sub(r"[_\-.]+", " ", name).strip() or os.path.basename(path)
+
+
+def match(name: str, filename: str) -> tuple[str, str] | None:
+    """First entry whose key appears in the product or file name. Long keys
+    match anywhere; short ones (5 letters or less) only at the start of a word,
+    so "avg" is not "Ravg..." (more specific entries, like Obsidian, go first)."""
+    text = f"{name} {filename}".lower()
+    squashed = re.sub(r"\s+", "", text)
+    for keys, answer, action in KNOWN:
+        for k in keys:
+            k = k.replace(" ", "")
+            if len(k) > 5:
+                hit = k in squashed
+            else:
+                hit = re.search(r"(^|[^a-z0-9])" + re.escape(k), text) is not None
+            if hit:
+                return answer, action
+    return None
+
+
+def flathub_search(term: str) -> list[tuple[str, str, str]]:
+    """(name, app id, description) from Flathub."""
+    code, out = run(["flatpak", "search", "--columns=name,application,description", term], timeout=60)
+    if code != 0:
+        return []
+    found = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3 and "." in parts[1]:
+            found.append((parts[0].strip(), parts[1].strip(), parts[2].strip()))
+    return found[:4]
+
+
+class Searcher(QObject):
+    done = Signal(object)
+
+    def start(self, term: str) -> None:
+        threading.Thread(target=lambda: self.done.emit(flathub_search(term)), daemon=True).start()
+
+
+class ExeWindow(QWidget):
+    def __init__(self, path: str) -> None:
+        super().__init__()
+        self.path = path
+        self.name = product_name(path)
+        self.setWindowTitle(f"Programa de Windows · {os.path.basename(path)}")
+        self.setWindowIcon(QIcon.fromTheme("application-x-ms-dos-executable", QIcon.fromTheme("nandios-logo")))
+        self.resize(820, 640)
+        self.proc: QProcess | None = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(32, 26, 32, 20)
+        root.setSpacing(14)
+        root.addLayout(header("Esto es un programa de Windows",
+                              f"<b>{self.name}</b> · {os.path.basename(path)}"))
+
+        inner = QWidget()
+        self.lay = QVBoxLayout(inner)
+        self.lay.setContentsMargins(0, 8, 12, 8)
+        self.lay.setSpacing(16)
+        root.addWidget(scrollable(inner), 1)
+
+        known = match(self.name, os.path.basename(path))
+        if known:
+            self.answer(*known)
+        else:
+            self.search_card()
+        self.wine_card()
+        self.lay.addStretch(1)
+
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumHeight(140)
+        self.log.hide()
+        root.addWidget(self.log)
+        footer = QHBoxLayout()
+        footer.addWidget(label("En NandiOS los programas se instalan desde la <b>Tienda de apps</b>, sin "
+                               "archivos .exe.", css_class="muted"), 1)
+        footer.addWidget(button("Abrir la Tienda", lambda: launch(self, ["unigetui"])))
+        footer.addWidget(button("Cerrar", self.close))
+        root.addLayout(footer)
+
+    # ----------------------------------------------------------- cards
+    def answer(self, text: str, action: str) -> None:
+        frame, c = card("hero")
+        c.setContentsMargins(26, 22, 26, 22)
+        c.addWidget(label("La versión para NandiOS", "cardTitle"))
+        c.addWidget(label(text))
+        kind, _, target = action.partition(":")
+        row = QHBoxLayout()
+        if kind == "open":
+            row.addWidget(button("Abrir", lambda: self.open_cmd(target), "primary"))
+        elif kind == "flatpak":
+            row.addWidget(button("Instalar", lambda: self.install(["flatpak", "install", "-y", "--noninteractive",
+                                                                  "flathub", target]), "primary"))
+        elif kind == "pacman":
+            row.addWidget(button("Instalar", lambda: self.install(["pkexec", "pacman", "-S", "--needed",
+                                                                  "--noconfirm", target]), "primary"))
+        row.addStretch(1)
+        if kind != "info":
+            c.addLayout(row)
+        self.lay.addWidget(frame)
+
+    def search_card(self) -> None:
+        frame, c = card("hero")
+        c.setContentsMargins(26, 22, 26, 22)
+        c.addWidget(label("Buscando la versión para NandiOS…", "cardTitle"))
+        self.results = QVBoxLayout()
+        c.addLayout(self.results)
+        self.lay.addWidget(frame)
+        self.search_title = c.itemAt(0).widget()
+        self.searcher = Searcher()
+        self.searcher.done.connect(self.found)
+        self.searcher.start(self.name.split()[0] if self.name else os.path.basename(self.path))
+
+    def found(self, items: list) -> None:
+        if not items:
+            self.search_title.setText("No encontramos una versión para NandiOS")
+            self.results.addWidget(label("Buscalo por su nombre en la Tienda de apps, o probá abrirlo con "
+                                         "la opción de abajo.", css_class="muted"))
+            return
+        self.search_title.setText("Encontramos esto en Flathub")
+        for name, app_id, desc in items:
+            row = QHBoxLayout()
+            row.addWidget(label(f"<b>{name}</b><br><span style='color:{STEEL}'>{desc}</span>"), 1)
+            row.addWidget(button("Instalar", lambda _=False, a=app_id: self.install(
+                ["flatpak", "install", "-y", "--noninteractive", "flathub", a])))
+            self.results.addLayout(row)
+
+    def wine_card(self) -> None:
+        frame, c = card()
+        c.addWidget(label("Probar abrirlo igual", "cardTitle"))
+        has_wine = bool(shutil.which("wine"))
+        c.addWidget(label(
+            "Muchos programas de Windows funcionan en NandiOS con Wine, pero no todos. Si es un juego, "
+            "conviene instalarlo desde Steam, Heroic o Lutris (Modo juegos)." if has_wine else
+            "Para abrir programas de Windows hace falta Wine (unos 500 MB). Se instala una sola vez.",
+            css_class="muted"))
+        row = QHBoxLayout()
+        if has_wine:
+            row.addWidget(button("Abrir con Wine", self.open_wine))
+        else:
+            row.addWidget(button("Instalar Wine", lambda: self.install(
+                ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "wine-staging", "winetricks"])))
+        row.addStretch(1)
+        c.addLayout(row)
+        self.lay.addWidget(frame)
+
+    # ---------------------------------------------------------- actions
+    def open_cmd(self, cmd: str) -> None:
+        parts = cmd.split()
+        if launch(self, parts):
+            self.close()
+
+    def open_wine(self) -> None:
+        if self.path.lower().endswith(".msi"):
+            QProcess.startDetached("wine", ["msiexec", "/i", self.path])
+        else:
+            QProcess.startDetached("wine", [self.path])
+        self.close()
+
+    def install(self, cmd: list[str]) -> None:
+        if self.proc:
+            return
+        self.log.clear()
+        self.log.show()
+        self.log.appendPlainText("Instalando…")
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.MergedChannels)
+        self.proc.readyRead.connect(lambda: self.log.appendPlainText(
+            bytes(self.proc.readAll()).decode(errors="replace").rstrip()))
+        self.proc.finished.connect(self.installed)
+        self.proc.start(cmd[0], cmd[1:])
+
+    def installed(self, code: int, _status) -> None:
+        self.proc.deleteLater()
+        self.proc = None
+        if code == 0:
+            QMessageBox.information(self, "Listo", "Se instaló. Lo encontrás en el menú de inicio.")
+            self.close()
+        else:
+            self.log.appendPlainText("No se pudo instalar.")
+
+
+def main() -> int:
+    app = make_app(APP_ID, sys.argv)
+    if len(sys.argv) < 2 or not os.path.isfile(sys.argv[1]):
+        print("uso: nandios-exe ARCHIVO.exe")
+        return 2
+    w = ExeWindow(os.path.abspath(sys.argv[1]))
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

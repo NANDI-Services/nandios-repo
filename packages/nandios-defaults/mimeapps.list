@@ -16,3 +16,10 @@ application/vnd.openxmlformats-officedocument.presentationml.presentation=ai.sto
 application/vnd.openxmlformats-officedocument.presentationml.slideshow=ai.storyteller.deckcraft.desktop;
 application/vnd.ms-powerpoint=ai.storyteller.deckcraft.desktop;
 application/pdf=ai.storyteller.pdfcraft.desktop;
+# Windows programs: explain and offer the NandiOS version (nandios-tools)
+application/x-ms-dos-executable=nandios-exe.desktop;
+application/x-msdownload=nandios-exe.desktop;
+application/vnd.microsoft.portable-executable=nandios-exe.desktop;
+application/x-msi=nandios-exe.desktop;
+application/x-ms-ne-executable=nandios-exe.desktop;
+application/x-dosexec=nandios-exe.desktop;

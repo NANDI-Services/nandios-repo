@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mi PC anda mal
+GenericName=Solucionar problemas
+Comment=Revisa la computadora y arregla lo que se pueda con un clic
+Exec=nandios-ayuda
+Icon=tools-wizard
+Terminal=false
+Categories=System;Utility;
+Keywords=ayuda;problema;lenta;arreglar;reparar;soporte;sonido;internet;disco lleno;

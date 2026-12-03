@@ -1,0 +1,34 @@
+#!/bin/bash
+# NandiOS Update, user part: tells the user what the automatic update did, once
+# per update, with a button that opens NandiOS Update. Run by the user timer
+# nandios-update-notify.timer (and at login).
+set -u
+STATE=/var/lib/nandios-update/state
+SEEN="${XDG_STATE_HOME:-$HOME/.local/state}/nandios/update-notified"
+[ -r "$STATE" ] || exit 0
+command -v notify-send >/dev/null || exit 0
+get() { sed -n "s/^$1=//p" "$STATE" | head -1; }
+
+last=$(get last_run) result=$(get result) count=$(get count) reboot=$(get reboot_needed) msg=$(get message)
+key="$last:$result:$reboot"
+mkdir -p "$(dirname "$SEEN")"
+[ "$(cat "$SEEN" 2>/dev/null)" = "$key" ] && exit 0
+
+title="" body="" urgency=normal
+if [ "$reboot" = 1 ]; then
+  title="Reiniciá para terminar de actualizar"
+  body="NandiOS instaló actualizaciones importantes. Reiniciá cuando te quede cómodo."
+elif [ "$result" = error ]; then
+  title="No se pudo actualizar"; body="$msg"; urgency=critical
+elif [ "$result" = ok ] && [ "${count:-0}" -gt 0 ]; then
+  title="NandiOS se actualizó"; body="Se instalaron $count actualizaciones. Tu PC está al día."
+elif [ "$result" = paused ]; then
+  title="Actualizaciones en pausa"; body="$msg"
+fi
+echo "$key" > "$SEEN"
+[ -n "$title" ] || exit 0
+
+action=$(notify-send -a "NandiOS Update" -i system-software-update -u "$urgency" \
+                     -A open="Abrir NandiOS Update" "$title" "$body")
+[ "$action" = open ] && exec nandios-update
+exit 0

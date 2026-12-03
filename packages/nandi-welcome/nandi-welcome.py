@@ -173,10 +173,12 @@ class FirstSteps(QWidget):
                  [button("Abrir Steam", lambda: launch(self, ["steam"]), primary=True)] if shutil.which("steam") else
                  [button("Preparar la PC para juegos", lambda: launch(
                      self, ["konsole", "--hold", "-e", "/usr/bin/nandios-gaming-setup"]), primary=True)]),
-            card("Actualizar el sistema",
-                 "Aplica todas las actualizaciones. Antes se guarda una instantánea para poder volver atrás.",
-                 [button("Actualizar", lambda: launch(
-                     self, ["konsole", "--hold", "-e", "sudo", "pacman", "-Syu"]))]),
+            card("Actualizaciones",
+                 "Se instalan solas, como en Windows. Antes de cada una se guarda una instantánea para volver atrás.",
+                 [button("Abrir NandiOS Update", lambda: launch(self, ["nandios-update"]))]),
+            card("¿Algo no anda?",
+                 "Revisá la computadora y arreglá lo más común con un clic: disco lleno, internet, sonido, impresoras.",
+                 [button("Mi PC anda mal", lambda: launch(self, ["nandios-ayuda"]))]),
         ]
         for i, c in enumerate(cards):
             c.setMinimumHeight(150)   # never squeezed: the page scrolls instead

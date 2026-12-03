@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>NandiOS</vendor>
+  <vendor_url>https://nandi.com.ar</vendor_url>
+
+  <!-- Like Windows Update: the person sitting at the PC can update, undo an
+       update or turn automatic updates on/off without a password. The helper
+       only runs those fixed operations. -->
+  <action id="org.nandios.update">
+    <description>Update NandiOS</description>
+    <description xml:lang="es">Actualizar NandiOS</description>
+    <message>Authentication is required to update the system</message>
+    <message xml:lang="es">Se necesita autorización para actualizar el sistema</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-update-helper</annotate>
+  </action>
+
+  <!-- "Mi PC anda mal" repairs: fixed list, password once (kept a few minutes). -->
+  <action id="org.nandios.fix">
+    <description>Repair NandiOS</description>
+    <description xml:lang="es">Reparar NandiOS</description>
+    <message>Authentication is required to repair the system</message>
+    <message xml:lang="es">Se necesita tu contraseña para reparar el sistema</message>
+    <icon_name>tools-wizard</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-fix</annotate>
+  </action>
+</policyconfig>

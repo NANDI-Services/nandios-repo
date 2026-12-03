@@ -69,6 +69,9 @@ configurado.
 | [Mi celular](docs/17-mi-celular.md) | App `nandi-celular`: ver y manejar el Android, pantalla y fotos del iPhone |
 | [Menú de inicio](docs/18-menu-inicio.md) | `nandios-menu`: menú estilo Windows 11 con el celular a la derecha |
 | [Juegos y drivers](docs/19-juegos.md) | `nandios-gaming` (Modo juegos) y `nandios-drivers` (NVIDIA) |
+| [NandiOS Update](docs/20-nandios-update.md) | Actualizaciones automáticas, volver atrás y pausa de flota |
+| [Programas de Windows](docs/21-programas-windows.md) | Qué pasa al abrir un `.exe` |
+| [Mi PC anda mal](docs/22-mi-pc-anda-mal.md) | Diagnóstico, reparación e informe para soporte |
 | [Identidad visual](docs/14-branding.md) | Fondo, tema global, botón de inicio, acento dorado, GRUB |
 | [Instalador](docs/15-instalador.md) | Calamares: pasos, selección de apps, limpieza, disco y arranque |
 | [Pantalla de arranque](docs/13-plymouth.md) | Tema Plymouth `nandi-os`: diseño, barra de progreso real, cómo habilitarlo |
