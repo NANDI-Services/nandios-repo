@@ -10,6 +10,9 @@
 #   restart-failed  restart the system services that failed
 #   printers        restart CUPS and re-enable paused printers
 #   time            turn on and restart network time
+#   backup-dir MP   create NandiOS-Copias, owned by the user, on an external
+#                   disk mounted at MP (/run/media/<user>/<disk>): a fresh
+#                   ext4 disk has a root-owned top folder
 #
 # Prints one line per repair. See docs/22-mi-pc-anda-mal.md.
 set -u
@@ -17,8 +20,20 @@ export LANG=es_AR.UTF-8 LC_ALL=es_AR.UTF-8
 
 free_mb() { df -Pm / | awk 'NR==2 {print $4}'; }
 
-for action in "$@"; do
+while [ $# -gt 0 ]; do
+  action=$1; shift
   case "$action" in
+    backup-dir)
+      mp=${1:-}; shift || true
+      user=$(id -un "${PKEXEC_UID:-0}" 2>/dev/null)
+      # only the user's own removable-media mount point, nothing else
+      if [[ "$mp" =~ ^/run/media/[^/]+/[^/]+$ && "$mp" == /run/media/"$user"/* ]]          && findmnt -rn "$mp" >/dev/null && [ "${PKEXEC_UID:-0}" -ge 1000 ]; then
+        install -d -o "$PKEXEC_UID" -g "$(id -g "$PKEXEC_UID")" -m 755 "$mp/NandiOS-Copias"
+        echo "backup-dir: carpeta de copias lista"
+      else
+        echo "backup-dir: ruta no permitida" >&2; exit 2
+      fi
+      ;;
     cleanup)
       before=$(free_mb)
       command -v paccache >/dev/null && { paccache -rk1 -q; paccache -ruk0 -q; } >/dev/null 2>&1

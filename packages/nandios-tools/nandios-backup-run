@@ -72,7 +72,14 @@ backup() {
   [ -n "$mp" ] || { echo "El disco de copias no está conectado."; return 3; }
   fstype=$(findmnt -rn -S "UUID=$uuid" -o FSTYPE | head -1)
   dest="$mp/NandiOS-Copias/$(hostname)-$(id -un)"
-  mkdir -p "$dest" || { echo "No se puede escribir en el disco."; return 4; }
+  if ! mkdir -p "$dest" 2>/dev/null; then
+    # fresh ext4 disk: its top folder belongs to root. From the app ("now"),
+    # ask once for the password to create NandiOS-Copias for this user.
+    if [ "${INTERACTIVE:-0}" = 1 ]; then
+      pkexec /usr/lib/nandios/nandios-fix backup-dir "$mp" >/dev/null && mkdir -p "$dest"
+    fi
+    [ -d "$dest" ] || { echo "No se puede escribir en el disco. Abrí Copias de seguridad y hacé una copia ahora."; return 4; }
+  fi
   stamp=$(date +%Y-%m-%d_%H%M)
   prev=$(ls -1d "$dest"/20??-??-??_???? 2>/dev/null | tail -1)
   echo "Copiando a $dest/$stamp…"
@@ -101,7 +108,7 @@ backup() {
 
 case "${1:-}" in
   now)
-    backup
+    INTERACTIVE=1 backup
     ;;
   auto)
     uuid=$(conf uuid)

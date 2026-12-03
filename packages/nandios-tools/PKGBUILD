@@ -7,7 +7,7 @@
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -53,11 +53,11 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'bdd69eb8ff8acbb17808466e43e92c891f968758ef58f476e8933c5284919a2b'
             '34a1284c8766fe51d5c440c0b9eae97f0e5c91d74fe050e12e1ac7f9621599e9'
             'a33e6a090e674956441750b59580f63eddc3a1a8caa03fb3e4470ee5bc5de98e'
-            '928efceb0ef36e81046c59016657cf05ecbec1d2a0f80e38274c98034ea6a135'
+            '0cb95ea9c9a9ac5915f53128ed74eeb6a2186080a28971aafb5fb503c01e0d59'
             '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
             'ed8eecb02a339966af519b700672b059870d61f635b141b8b6ba621cae7d37fb'
             '42103faa8c45f4bb5d453c4b6c5e9ed21bc50d8d064b5c13364db9d2f31d5ad0'
-            '3a592b9fb1b09a15c4409fb9b4883a602e5115550a939908b4ce261c1210587a'
+            'ed12c847f6f378c35482bce680acadda873932f5b81c4046b98a3df418342cb4'
             '8bddb301aef260b03760940743863b36fead80013c0ab3f18c845704304dc350'
             '061814afb2626b71e01f96277d882103a6c9715cac8e8f0361778759be02e825'
             '783d3de0d62ee531efa076313f3c02b3434587298b6c191b308148d80ba6c548')

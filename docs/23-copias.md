@@ -48,4 +48,11 @@ Configuración: `~/.config/nandios-backup.conf` (`uuid`, `label`, `enabled`,
 
 La lista de discos sale de `lsblk -J` y se lee con Python, **sin `eval`**: la
 etiqueta de un pendrive es texto ajeno (una etiqueta `$(…)` no debe ejecutar
-nada). Todo corre como el usuario, sin permisos de administrador.
+nada). Todo corre como el usuario, sin permisos de administrador, salvo un
+caso: un disco **ext4** recién formateado tiene su carpeta principal de *root*
+y el usuario no puede escribir. *Hacer una copia ahora* pide entonces la
+contraseña una vez y `nandios-fix backup-dir` crea `NandiOS-Copias` a nombre
+del usuario. Solo acepta un punto de montaje del propio usuario en
+`/run/media/<usuario>/<disco>`. La copia automática no pide contraseña: avisa
+que hay que abrir la app. Los discos que vienen de fábrica (exFAT o NTFS) no
+tienen este problema.
