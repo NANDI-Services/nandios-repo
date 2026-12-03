@@ -72,7 +72,7 @@ class Backup(QWidget):
         super().__init__()
         self.setWindowTitle("Copias de seguridad")
         self.setWindowIcon(QIcon.fromTheme("drive-harddisk"))
-        self.resize(860, 720)
+        self.resize(860, 680)
         self.proc: QProcess | None = None
 
         root = QVBoxLayout(self)

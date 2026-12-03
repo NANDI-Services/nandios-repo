@@ -263,7 +263,7 @@ class Ayuda(QWidget):
         super().__init__()
         self.setWindowTitle("Mi PC anda mal")
         self.setWindowIcon(QIcon.fromTheme("tools-wizard", QIcon.fromTheme("nandios-logo")))
-        self.resize(900, 780)
+        self.resize(900, 680)
         self.checks: list[Check] = []
         self.proc: QProcess | None = None
 

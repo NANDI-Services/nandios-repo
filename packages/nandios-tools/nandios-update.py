@@ -86,7 +86,7 @@ class UpdateWindow(QWidget):
         super().__init__()
         self.setWindowTitle("NandiOS Update")
         self.setWindowIcon(QIcon.fromTheme("system-software-update"))
-        self.resize(900, 760)
+        self.resize(900, 680)
         self.pending: list[str] | None = None
         self.proc: QProcess | None = None
 

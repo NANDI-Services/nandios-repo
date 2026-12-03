@@ -28,7 +28,7 @@ from PySide6.QtCore import QObject, QProcess, QRegularExpression, QSize, QStanda
 from PySide6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QPainter, QPixmap,
                            QRegularExpressionValidator)
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+    QAbstractItemView, QApplication, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QScrollArea,
     QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox,
     QPushButton, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
@@ -49,6 +49,10 @@ QLabel#deviceName {{ font-family: "{TITLE_FONT}"; font-size: 22px; font-weight: 
 QLabel#stepNumber {{ font-family: "{TITLE_FONT}"; font-size: 18px; font-weight: 600; color: {GOLD}; }}
 QLabel#status {{ color: {GOLD}; font-weight: 500; }}
 QWidget#codeBox {{ background: transparent; }}
+QScrollArea {{ border: none; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; }}
+QScrollBar::handle:vertical {{ background: {NAVY_BORDER}; border-radius: 5px; min-height: 30px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
 QListWidget {{ background: {NAVY_LIFTED}; border: 1px solid {NAVY_BORDER}; border-radius: 10px; padding: 8px;
                outline: none; }}
 QListWidget::item {{ color: {STEEL}; border: 2px solid transparent; border-radius: 8px; padding: 4px; }}
@@ -511,7 +515,12 @@ class AndroidPage(QWidget):
         self.stack.addWidget(self._connected_page())
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 20, 4, 4)
-        lay.addWidget(self.stack)
+        # scrolls on small screens (1366x768) instead of clipping the steps
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.NoFrame)
+        area.setWidget(self.stack)
+        lay.addWidget(area)
         worker.changed.connect(self.update_state)
         self.refresh_qr()
 
@@ -931,7 +940,7 @@ class PhotosDialog(QDialog):
     def __init__(self, parent: QWidget, device: Device) -> None:
         super().__init__(parent)
         self.setWindowTitle(f"Fotos · {device.name}")
-        self.resize(1040, 720)
+        self.resize(1040, 680)
         self.items: list[Media] = []
         self.dest = os.path.join(QStandardPaths.writableLocation(QStandardPaths.PicturesLocation), "Celular")
         self.worker = PhotoWorker(device.serial)
@@ -1185,8 +1194,8 @@ class MiCelular(QWidget):
         super().__init__()
         self.setWindowTitle("Mi celular")
         self.setWindowIcon(QIcon.fromTheme("smartphone", QIcon.fromTheme("phone")))
-        self.resize(1000, 740)
-        self.setMinimumSize(860, 680)
+        self.resize(1000, 680)   # fits 1366x768 laptops
+        self.setMinimumSize(860, 560)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(32, 26, 32, 20)

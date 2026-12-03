@@ -7,7 +7,7 @@
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.1.1
+pkgver=1.1.2
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -42,7 +42,7 @@ source=("nandiui.py"
         "nandios-backup.timer"
         "nandios-backup.desktop")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
-            'cf09281e967f2468f37d0db4c1ae3026b54d032d15927c94a93e1ba7deea5b60'
+            'a8845ab20db9bdaa7a8ca33dac776222054768053b341baf630ebb78598b9d61'
             '7ccd45813076b0db98dc71fe5a50fc4e50877c823086edb265c081f62a8cf3bf'
             '8b37e755c27355c6e4a19260459f435b80f5dc92b5e165a9d91206f7c29eeac1'
             'e74d0df6d8462efe5e52c5cb855728ff9f6727221ad06b641223c885189a0a65'
@@ -52,11 +52,11 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '69c68fad5bff5f83cf9a092aebe61a283888fd3c4ebd552347d38d02b7a99b2c'
             'bdd69eb8ff8acbb17808466e43e92c891f968758ef58f476e8933c5284919a2b'
             '34a1284c8766fe51d5c440c0b9eae97f0e5c91d74fe050e12e1ac7f9621599e9'
-            'a33e6a090e674956441750b59580f63eddc3a1a8caa03fb3e4470ee5bc5de98e'
+            '82d2e19e4b8503efd2df38782ec60465e09e8a53fdfca38bbe1f04d40cc5ce9e'
             '0cb95ea9c9a9ac5915f53128ed74eeb6a2186080a28971aafb5fb503c01e0d59'
             '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
             'ed8eecb02a339966af519b700672b059870d61f635b141b8b6ba621cae7d37fb'
-            '42103faa8c45f4bb5d453c4b6c5e9ed21bc50d8d064b5c13364db9d2f31d5ad0'
+            '72c4e0d05c0f0052f921b34a06fd2ee59ab033eb6dbe0847ac3626354a0b6cf0'
             'ed12c847f6f378c35482bce680acadda873932f5b81c4046b98a3df418342cb4'
             '8bddb301aef260b03760940743863b36fead80013c0ab3f18c845704304dc350'
             '061814afb2626b71e01f96277d882103a6c9715cac8e8f0361778759be02e825'

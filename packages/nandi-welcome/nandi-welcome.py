@@ -289,7 +289,7 @@ class Welcome(QWidget):
         super().__init__()
         self.setWindowTitle("Bienvenida a NandiOS")
         self.setWindowIcon(QIcon.fromTheme("nandios-logo"))
-        self.resize(960, 760)
+        self.resize(960, 680)   # fits 1366x768 laptops (panel + title bar)
         self.setMinimumSize(760, 540)
 
         root = QVBoxLayout(self)
