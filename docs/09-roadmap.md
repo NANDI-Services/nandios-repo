@@ -49,6 +49,9 @@
 ## Etapa 1.9 · Identidad visual e instalador
 
 - [x] Suite ArtCraft: PdfCraft y MailCraft preinstalados.
+- [x] Oficina básica: WordCraft, GridCraft y DeckCraft tildados por defecto; Office y PDF se abren con la suite.
+- [x] Impresoras: "Agregar impresora" funciona al primer clic, con drivers comunes.
+- [ ] "Mi celular": ver y manejar el teléfono desde la PC.
 - [x] `nandios-branding`: fondo, tema global, isotipo en el botón de inicio,
       acento dorado, SDDM, tema de GRUB ([detalle](14-branding.md)).
 - [x] Pantalla de arranque `nandi-os` en la ISO.

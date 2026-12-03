@@ -7,7 +7,7 @@
 # See docs/15-instalador.md.
 pkgname=nandios-calamares
 pkgver=1.0.1
-pkgrel=2
+pkgrel=3
 pkgdesc="NandiOS installer configuration and branding for Calamares"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"

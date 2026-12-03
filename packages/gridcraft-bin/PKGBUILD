@@ -1,0 +1,29 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Repackages the official .deb (checksum matches upstream SHA256SUMS.txt).
+# Named <app>-bin on purpose: ArtCraft Launcher recognises it as installed and
+# leaves its updates to pacman ([nandios] + the daily updater).
+pkgname=gridcraft-bin
+_pkgname=gridcraft
+pkgver=0.20.0
+pkgrel=1
+pkgdesc="Open-source native spreadsheet, compatible with Excel workbooks (ArtCraft)"
+arch=('x86_64')
+url="https://github.com/storytold/gridcraft"
+license=('MIT OR Apache-2.0')
+depends=('glibc' 'gcc-libs' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'hicolor-icon-theme')
+optdepends=('wayland: native Wayland support'
+            'libx11: X11 and XWayland support'
+            'xdg-desktop-portal: native file dialogs'
+            'cups: printing')
+provides=("$_pkgname")
+conflicts=("$_pkgname" "ai.storyteller.$_pkgname")
+options=('!strip' '!debug')
+source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/$_pkgname-$pkgver-linux-x86_64.deb")
+sha256sums=('d1ef4643993a770c53bb9b884550dd991c79ba7e8f41174750b8769c6c062958')
+
+package() {
+  bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  chmod 755 "$pkgdir" "$pkgdir/usr"
+  install -Dm644 "$pkgdir/usr/share/doc/$_pkgname/LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+}

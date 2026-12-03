@@ -1,0 +1,29 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Repackages the official .deb (checksum matches upstream SHA256SUMS.txt).
+# Named <app>-bin on purpose: ArtCraft Launcher recognises it as installed and
+# leaves its updates to pacman ([nandios] + the daily updater).
+pkgname=wordcraft-bin
+_pkgname=wordcraft
+pkgver=0.19.1
+pkgrel=1
+pkgdesc="Open-source native word processor, compatible with Word documents (ArtCraft)"
+arch=('x86_64')
+url="https://github.com/storytold/wordcraft"
+license=('MIT OR Apache-2.0')
+depends=('glibc' 'gcc-libs' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'hicolor-icon-theme')
+optdepends=('wayland: native Wayland support'
+            'libx11: X11 and XWayland support'
+            'xdg-desktop-portal: native file dialogs'
+            'cups: printing')
+provides=("$_pkgname")
+conflicts=("$_pkgname" "ai.storyteller.$_pkgname")
+options=('!strip' '!debug')
+source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/$_pkgname-$pkgver-linux-x86_64.deb")
+sha256sums=('9ba913f053ab9cb9160d080f0c8db08c1c9eb94b3bdc7f2c0a0d784e034a5bd5')
+
+package() {
+  bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  chmod 755 "$pkgdir" "$pkgdir/usr"
+  install -Dm644 "$pkgdir/usr/share/doc/$_pkgname/LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+}

@@ -1,0 +1,29 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Repackages the official .deb (checksum matches upstream SHA256SUMS.txt).
+# Named <app>-bin on purpose: ArtCraft Launcher recognises it as installed and
+# leaves its updates to pacman ([nandios] + the daily updater).
+pkgname=deckcraft-bin
+_pkgname=deckcraft
+pkgver=0.20.0
+pkgrel=1
+pkgdesc="Open-source native presentation app, compatible with PowerPoint decks (ArtCraft)"
+arch=('x86_64')
+url="https://github.com/storytold/deckcraft"
+license=('MIT OR Apache-2.0')
+depends=('glibc' 'gcc-libs' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'hicolor-icon-theme' 'alsa-lib')
+optdepends=('wayland: native Wayland support'
+            'libx11: X11 and XWayland support'
+            'xdg-desktop-portal: native file dialogs'
+            'cups: printing')
+provides=("$_pkgname")
+conflicts=("$_pkgname" "ai.storyteller.$_pkgname")
+options=('!strip' '!debug')
+source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/$_pkgname-$pkgver-linux-x86_64.deb")
+sha256sums=('523211d540a89bf9e9750ed08dfe5b00a35a7c33e8b0fba3175d542601be58b7')
+
+package() {
+  bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  chmod 755 "$pkgdir" "$pkgdir/usr"
+  install -Dm644 "$pkgdir/usr/share/doc/$_pkgname/LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+}

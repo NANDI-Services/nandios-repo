@@ -18,6 +18,8 @@ que se configura una sola vez dentro de la ISO no se actualiza nunca más.
 | 6 | Bloq Num apagado al prender | Encendido en el login y en la sesión | `/usr/lib/sddm/sddm.conf.d/nandios.conf` (`Numlock=on`) y `/etc/xdg/kcminputrc` (`NumLock=0`) |
 | 8 | Ctrl+Shift+Esc no abre nada | Abre Mission Center, como el Administrador de tareas | `/usr/share/kglobalaccel/nandios-taskmanager.desktop` |
 | 7 | Reloj corrido 3 h en dual boot con Windows | Si hay Windows, el reloj de hardware pasa a hora local | `nandios-rtc-dualboot.service` (una sola vez, en el primer arranque) + `os-prober` |
+| 9 | "Impresoras" pide instalar `system-config-printer` a mano | Todo lo necesario para agregar impresoras al primer clic, con la contraseña del usuario, y drivers comunes | `system-config-printer`, `cups-pk-helper`, `cups-filters`, `ghostscript`, `gutenprint` (Epson/Canon), `foomatic-db(-engine)`, `hplip` (HP), `ipp-usb` (USB sin driver), `sane-airscan` (escáneres de red) |
+| 10 | Un `.docx` o `.xlsx` no se abre con nada útil | Office y PDF se abren con la suite ArtCraft | `/etc/xdg/mimeapps.list` |
 
 Además se habilita `systemd-timesyncd`, para que la hora se sincronice por
 internet.
@@ -86,6 +88,20 @@ mecanismo que usan Konsole (Ctrl+Alt+T) y Spectacle (Win+Shift+S).
   catálogo). Sin él, el atajo no hace nada.
 - ⚠️ No se puede probar en CI porque requiere una sesión de Plasma. Queda en la
   lista de pruebas de la ISO en máquina virtual.
+
+### 9 · Impresoras al primer clic
+
+El módulo *Impresoras* de Plasma (`print-manager`) depende de
+`system-config-printer` para agregar impresoras. Sin él muestra: "Como esta
+distribución no incluye PackageKit, no podemos proporcionar una opción de
+instalación". Arch lo deja como opcional; NandiOS lo trae siempre.
+
+- `cups-pk-helper` permite agregar y configurar impresoras con la contraseña
+  del usuario (polkit), sin abrir una terminal.
+- `cups.socket` y `avahi-daemon` los habilita el instalador
+  (`services-systemd.conf`): las impresoras de red aparecen solas.
+- Al ser dependencias de `nandios-defaults`, también llegan a las PCs ya
+  instaladas con la próxima actualización.
 
 ## Identidad del sistema (`nandios-release`)
 

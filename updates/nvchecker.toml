@@ -66,3 +66,21 @@ gitea = "Calamares/calamares"
 use_max_tag = true
 prefix = "v"
 exclude_regex = ".*(alpha|beta|rc).*"
+
+[wordcraft-bin]
+source = "github"
+github = "storytold/wordcraft"
+use_latest_release = true
+prefix = "v"
+
+[gridcraft-bin]
+source = "github"
+github = "storytold/gridcraft"
+use_latest_release = true
+prefix = "v"
+
+[deckcraft-bin]
+source = "github"
+github = "storytold/deckcraft"
+use_latest_release = true
+prefix = "v"

@@ -4,9 +4,9 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.1.0
+pkgver=1.2.0
 pkgrel=1
-pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc"
+pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
@@ -23,10 +23,14 @@ depends=(
   'xdg-desktop-portal-kde' 'xdg-desktop-portal-gtk'
   # 7. Dual boot: detect Windows (also lists it in the GRUB menu)
   'os-prober' 'util-linux'
+  # 9. Printers: "Agregar impresora" works on the first click (print-manager
+  #    needs system-config-printer) with the user's password, plus common drivers
+  'cups' 'system-config-printer' 'cups-pk-helper' 'cups-filters' 'ghostscript'
+  'gutenprint' 'foomatic-db-engine' 'foomatic-db' 'hplip' 'ipp-usb' 'sane-airscan'
 )
 optdepends=('mission-center: opened by Ctrl+Shift+Esc (task manager)')
 install=nandios-defaults.install
-backup=('etc/xdg/kcminputrc')
+backup=('etc/xdg/kcminputrc' 'etc/xdg/mimeapps.list')
 source=("zram-generator.conf"
         "99-nandios-zram.conf"
         "nandios.conf"
@@ -34,7 +38,8 @@ source=("zram-generator.conf"
         "80-nandios.preset"
         "nandios-rtc-dualboot"
         "nandios-rtc-dualboot.service"
-        "nandios-taskmanager.desktop")
+        "nandios-taskmanager.desktop"
+        "mimeapps.list")
 sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             'a90df2954acfffbbb694c6c69207371b4394df116eb42d61a5ae6f1e701fa284'
             'e8dd3c94316e4a375ee4af1ba822ecd81e64f4a4f1f87af57a1a1fd0ff80f790'
@@ -42,7 +47,8 @@ sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             '969fa60930a39e16e3e1d114293ead91a50d153fd52e4c345f7d415cbb095288'
             '99ae424bad62dae13ae6f03986a6b2141a5fdc1ec49a369cd1bc1bc6391a32a7'
             '0ec8967ed3420156dc256e5fba4b8ff7a7336f9105c0c9198375d7a95ef9d59c'
-            'cbc3200f57aa64fe65c0722f2b2c74d740bb07231316e99180e6fb416a8f4f34')
+            'cbc3200f57aa64fe65c0722f2b2c74d740bb07231316e99180e6fb416a8f4f34'
+            '00ac85dbc2d5cc6b1c717577bf2f914ed01779ccb80ba417081f21267ce7bf40')
 
 package() {
   # 2. zram
@@ -58,4 +64,6 @@ package() {
   install -Dm644 nandios-rtc-dualboot.service "$pkgdir/usr/lib/systemd/system/nandios-rtc-dualboot.service"
   # 8. Ctrl+Shift+Esc = task manager (Plasma default global shortcut)
   install -Dm644 nandios-taskmanager.desktop "$pkgdir/usr/share/kglobalaccel/nandios-taskmanager.desktop"
+  # 10. Office and PDF files open with the ArtCraft suite
+  install -Dm644 mimeapps.list "$pkgdir/etc/xdg/mimeapps.list"
 }

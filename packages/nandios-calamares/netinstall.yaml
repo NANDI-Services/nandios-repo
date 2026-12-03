@@ -81,13 +81,28 @@
     selected: true
     packages:
     - artcraft-launcher-bin
+  - name: WordCraft
+    description: 'WordCraft: documentos de texto, como Word (.docx)'
+    selected: true
+    packages:
+    - wordcraft-bin
+  - name: GridCraft
+    description: 'GridCraft: planillas de cálculo, como Excel (.xlsx)'
+    selected: true
+    packages:
+    - gridcraft-bin
+  - name: DeckCraft
+    description: 'DeckCraft: presentaciones, como PowerPoint (.pptx)'
+    selected: true
+    packages:
+    - deckcraft-bin
   - name: PdfCraft
-    description: PdfCraft
+    description: 'PdfCraft: leer, completar, firmar y editar PDF'
     selected: true
     packages:
     - pdfcraft-bin
   - name: MailCraft
-    description: MailCraft
+    description: 'MailCraft: correo, calendario y contactos, como Outlook'
     selected: true
     packages:
     - mailcraft-bin

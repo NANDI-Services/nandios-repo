@@ -23,6 +23,9 @@ El CI controla que todo lo marcado como `origen: nandios` exista en
 | ArtCraft Launcher | `artcraft-launcher-bin` | `.tar.gz` oficial (storytold/craft-launcher) | MIT/Apache-2.0 | Checksum cruzado con el `SHA256SUMS.txt` del proyecto |
 | PdfCraft | `pdfcraft-bin` | `.deb` oficial (storytold/pdfcraft) | MIT/Apache-2.0 | Suite ArtCraft; ver abajo |
 | MailCraft | `mailcraft-bin` | `.deb` oficial (UCSLabs/mailcraft, app de la comunidad del launcher) | MIT/Apache-2.0 | Suite ArtCraft; ver abajo |
+| WordCraft | `wordcraft-bin` | `.deb` oficial (storytold/wordcraft) | MIT/Apache-2.0 | Suite ArtCraft ("Word") |
+| GridCraft | `gridcraft-bin` | `.deb` oficial (storytold/gridcraft) | MIT/Apache-2.0 | Suite ArtCraft ("Excel") |
+| DeckCraft | `deckcraft-bin` | `.deb` oficial (storytold/deckcraft) | MIT/Apache-2.0 | Suite ArtCraft ("PowerPoint") |
 | Heroic Games Launcher | `heroic-games-launcher-bin` | `.pacman` oficial | GPL-3.0 | PKGBUILD mantenido por el equipo de Heroic |
 | LocalSend | `localsend-bin` | `.deb` oficial | Apache-2.0 | |
 | RustDesk | `rustdesk-bin` | `.pkg.tar.zst` oficial | AGPL-3.0 | Trae servicio `rustdesk.service` (ver abajo) |
@@ -68,7 +71,19 @@ Agregar una WebApp: una línea en `_apps` de
 ## Suite ArtCraft
 
 ArtCraft Launcher es el "Creative Cloud" de las Craft Apps. NandiOS trae
-preinstalados el launcher, **PdfCraft** y **MailCraft**.
+en el instalador, tildados por defecto, el launcher y lo básico de oficina:
+
+| App | Equivale a | Abre y guarda |
+|---|---|---|
+| **WordCraft** | Word | `.docx`, `.doc`, `.odt`, `.rtf` |
+| **GridCraft** | Excel | `.xlsx`, `.ods`, `.csv` |
+| **DeckCraft** | PowerPoint | `.pptx`, `.ppt` |
+| **PdfCraft** | Acrobat | `.pdf` |
+| **MailCraft** | Outlook | correo, calendario y contactos (Microsoft 365, Outlook.com, IMAP) |
+
+`nandios-defaults` instala `/etc/xdg/mimeapps.list` para que esos archivos
+se abran con la suite al hacer doble clic. Si el usuario destildó una app, su
+línea se ignora; si elige otra con "Abrir con… / Recordar", gana la suya.
 
 - Las apps se llaman `<app>-bin` a propósito. El launcher lee `pacman -Q` y
   reconoce `<app>`, `<app>-bin`, `<app>-git` y el bundle id. Una app que vino
@@ -76,7 +91,7 @@ preinstalados el launcher, **PdfCraft** y **MailCraft**.
   reemplaza**: deja la actualización al gestor de paquetes. Así no hay copias
   duplicadas, y las versiones nuevas llegan por `[nandios]` con el
   actualizador diario.
-- Las demás Craft Apps (PhotoCraft, WordCraft, etc.) se instalan desde el
+- Las demás Craft Apps (PhotoCraft, VectorCraft, FilmCraft, etc.) se instalan desde el
   launcher, como siempre.
 - MailCraft es una app de la comunidad (`UCSLabs/mailcraft`) que el propio
   launcher lista. Es el repo que usa su catálogo; hay otros proyectos con el

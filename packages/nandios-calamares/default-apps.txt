@@ -2,6 +2,9 @@
 unigetui-bin
 flatpak:com.google.Chrome
 artcraft-launcher-bin
+wordcraft-bin
+gridcraft-bin
+deckcraft-bin
 pdfcraft-bin
 mailcraft-bin
 nandios-webapp-whatsapp

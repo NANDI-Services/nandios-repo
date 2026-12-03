@@ -83,6 +83,17 @@ preinstalado:
       - { nombre: ufw, origen: extra }
       - { nombre: reflector, origen: extra }
       - { nombre: cups, origen: extra }
+      - { nombre: system-config-printer, origen: extra,
+          nota: "sin esto, Impresoras (print-manager) no deja agregar ninguna: pide instalarlo a mano" }
+      - { nombre: cups-pk-helper, origen: extra, nota: "agregar/configurar impresoras con la contraseña del usuario (polkit), sin root" }
+      - { nombre: cups-filters, origen: extra }
+      - { nombre: ghostscript, origen: extra }
+      - { nombre: gutenprint, origen: extra, nota: "drivers Epson, Canon y otras de chorro de tinta" }
+      - { nombre: foomatic-db-engine, origen: extra }
+      - { nombre: foomatic-db, origen: extra }
+      - { nombre: hplip, origen: extra, nota: "drivers HP, las más comunes en hogares y oficinas" }
+      - { nombre: ipp-usb, origen: extra, nota: "impresoras y multifunción USB modernas sin driver (IPP over USB)" }
+      - { nombre: sane-airscan, origen: extra, nota: "escáneres de red y multifunción sin driver (eSCL/WSD)" }
       - { nombre: avahi, origen: extra }
       - { nombre: bluez, origen: extra }
       - { nombre: pipewire, origen: extra }
@@ -119,14 +130,19 @@ seleccionable:
 
   - grupo: Suite ArtCraft
     nota: >
-      ArtCraft Launcher (estilo Adobe Creative Cloud) + PdfCraft y MailCraft
-      preinstalados. Empaquetados como <app>-bin: el launcher los reconoce como
-      instalados y deja sus actualizaciones a pacman ([nandios]).
+      ArtCraft Launcher (estilo Adobe Creative Cloud) + lo básico de oficina:
+      WordCraft (Word), GridCraft (Excel), DeckCraft (PowerPoint), PdfCraft y
+      MailCraft (Outlook), todos tildados por defecto. Empaquetados como
+      <app>-bin: el launcher los reconoce como instalados y deja sus
+      actualizaciones a pacman ([nandios]).
     apps:
       - { app: ArtCraft Launcher, paquete: artcraft-launcher-bin, origen: nandios, modo: por_defecto,
           acceso_escritorio: true }
-      - { app: PdfCraft, paquete: pdfcraft-bin, origen: nandios, modo: por_defecto, nota: "PDF: leer, anotar, firmar, editar" }
-      - { app: MailCraft, paquete: mailcraft-bin, origen: nandios, modo: por_defecto, nota: "correo, calendario, contactos y tareas, estilo Outlook" }
+      - { app: WordCraft, paquete: wordcraft-bin, origen: nandios, modo: por_defecto, descripcion: "WordCraft: documentos de texto, como Word (.docx)" }
+      - { app: GridCraft, paquete: gridcraft-bin, origen: nandios, modo: por_defecto, descripcion: "GridCraft: planillas de cálculo, como Excel (.xlsx)" }
+      - { app: DeckCraft, paquete: deckcraft-bin, origen: nandios, modo: por_defecto, descripcion: "DeckCraft: presentaciones, como PowerPoint (.pptx)" }
+      - { app: PdfCraft, paquete: pdfcraft-bin, origen: nandios, modo: por_defecto, descripcion: "PdfCraft: leer, completar, firmar y editar PDF" }
+      - { app: MailCraft, paquete: mailcraft-bin, origen: nandios, modo: por_defecto, descripcion: "MailCraft: correo, calendario y contactos, como Outlook" }
 
   - grupo: Creación, diseño y video
     apps:
