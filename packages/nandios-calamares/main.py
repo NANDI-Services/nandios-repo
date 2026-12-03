@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""NandiOS: apply the app selection made in netinstall.
+"""NandiOS: apply the apps chosen in the installer's step-by-step pages.
 
-The installed system starts as a copy of the live one, which already has every
-'por_defecto' app of the catalog. Netinstall only knows how to *add*
-packages, so this job, which runs before the 'packages' module:
+The installed system starts as a copy of the live one (only the NandiOS base:
+since 2026-12-03 every app is chosen in the installer's step-by-step pages,
+Calamares packagechooser, and downloaded). This job, which runs before the
+'packages' module:
 
-1. removes default apps the user unticked (pacman -Rns),
-2. writes the ticked pacman apps for nandios-firstboot-packages.service,
+1. writes the chosen pacman apps for nandios-firstboot-packages.service,
    which installs on the first boot whatever 'packages' could not (no
    internet during the install),
-3. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
+2. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
    they are installed on the first boot with internet
    (nandios-firstboot-flatpaks.service), since the Chrome Flatpak cannot be
    installed from inside the installer's chroot.
@@ -19,8 +19,7 @@ import os
 import libcalamares
 from libcalamares.utils import debug, target_env_call, warning
 
-DEFAULTS = "/usr/share/nandios/installer/default-apps.txt"
-SENTINEL = "nandios-release"   # hidden, always-selected netinstall group
+SENTINEL = "nandios-release"   # old netinstall marker: never a "chosen app"
 FLATPAK = "flatpak:"
 
 
@@ -58,9 +57,6 @@ def _without_flatpaks(ops):
     return clean
 
 
-def _defaults():
-    with open(DEFAULTS, encoding="utf-8") as fh:
-        return [l.strip() for l in fh if l.strip() and not l.startswith("#")]
 
 
 def _write_target(path, text, mode=0o644):
@@ -93,20 +89,9 @@ def run():
     gs = libcalamares.globalstorage
     ops = gs.value("packageOperations") or []
     selected = _selected(ops)
+    debug("choices from the installer pages: " + " ".join(sorted(selected)))
 
-    if SENTINEL not in selected:
-        warning("netinstall selection not found; keeping the default apps")
-        return None
-
-    # 1. Default apps the user unticked.
-    unticked = [p for p in _defaults() if not p.startswith(FLATPAK) and p not in selected]
-    installed = [p for p in unticked if target_env_call(["pacman", "-Qq", p]) == 0]
-    if installed:
-        debug("removing unticked default apps: " + " ".join(installed))
-        if target_env_call(["pacman", "-Rns", "--noconfirm"] + installed) != 0:
-            warning("could not remove: " + " ".join(installed))
-
-    # 2. Safety net for the pacman apps: 'packages' (next job) installs them
+    # 1. Safety net for the pacman apps: 'packages' (next job) installs them
     #    now, but with no internet or a network that drops it skips them
     #    without a word (seen: "Modo juegos" ticked, not installed). The first
     #    boot installs whatever is still missing (nandios-defaults:
@@ -116,8 +101,9 @@ def run():
         _write_target("/var/lib/nandios/firstboot-packages", " ".join(wanted) + "\n")
         target_env_call(["systemctl", "enable", "nandios-firstboot-packages.service"])
 
-    # 3. Flatpak apps.
-    flatpaks =sorted(n[len(FLATPAK):] for n in selected if n.startswith(FLATPAK))
+    # 2. Flatpak apps (Chrome, Brave, Zoom...): out of the pacman operations,
+    #    installed on the first boot with internet.
+    flatpaks = sorted(n[len(FLATPAK):] for n in selected if n.startswith(FLATPAK))
     gs.insert("packageOperations", _without_flatpaks(ops))
     if flatpaks:
         # Not installed from the installer: the Chrome Flatpak downloads Chrome

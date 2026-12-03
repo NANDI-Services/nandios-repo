@@ -155,11 +155,11 @@ if [[ -f "$CATALOG" ]]; then
   (( ${#missing_cat[@]} == 0 )) || die "catalog lists packages not in packages/: ${missing_cat[*]}"
   echo "  catalog OK"
 
-  # The installer's app list is generated from the catalog: it must be current.
+  # The installer's step-by-step pages are generated from the catalog: current?
   if [[ -d "$WORKSPACE/packages/nandios-calamares" ]]; then
-    python3 "$WORKSPACE/scripts/catalog-netinstall.py" --check "$CATALOG" "$WORKSPACE/packages/nandios-calamares" \
-      || die "installer app list out of date (see message above), then update nandios-calamares checksums and pkgver"
-    echo "  installer app list OK"
+    python3 "$WORKSPACE/scripts/catalog-installer.py" --check "$CATALOG" "$WORKSPACE/packages/nandios-calamares" \
+      || die "installer pages out of date: run scripts/catalog-installer.py --images, then bump nandios-calamares"
+    echo "  installer pages OK"
   fi
 fi
 

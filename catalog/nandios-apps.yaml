@@ -107,84 +107,293 @@ preinstalado:
       - { nombre: vulkan-icd-loader, origen: extra }
       - { nombre: lib32-vulkan-icd-loader, origen: multilib }
 
-seleccionable:
-  - grupo: Tienda de apps
-    nota: >
-      UniGetUI maneja Pacman (repos de Arch + [nandios]) y Flatpak/Flathub.
-      Se actualiza por pacman desde [nandios]. Requiere ID_LIKE=arch en
-      /etc/os-release para ofrecer Pacman.
-    apps:
-      - { app: UniGetUI, paquete: unigetui-bin, origen: nandios, modo: por_defecto, nota: "para técnicos: sin ícono ni anclado; la Tienda de apps es Discover (docs/27)" }
+  - grupo: Soporte y herramientas de NandiOS
+    nota: Software libre alojado en [nandios], con su licencia (y su código fuente si es copyleft).
+    paquetes:
+      - { nombre: rustdesk-bin, origen: nandios, nota: "soporte remoto NANDI (AGPL-3.0; el servicio solo corre con RustDesk abierto)" }
+      - { nombre: localsend-bin, origen: nandios, nota: "pasar archivos entre la PC y el celular (Apache-2.0)" }
+      - { nombre: unigetui-bin, origen: nandios, nota: "para técnicos: sin ícono ni anclado; la Tienda de apps es Discover (MIT)" }
 
-  - grupo: Navegadores
-    apps:
-      - { app: Google Chrome, paquete: com.google.Chrome, origen: flatpak, modo: por_defecto, navegador_predeterminado: true,
-          nota: "Flatpak oficial: descarga Chrome directo de Google, sin redistribuirlo; se actualiza solo por Flathub" }
-      - { app: Brave, paquete: com.brave.Browser, origen: flatpak, modo: opcional, nota: "oficial de Flathub: NandiOS no aloja Brave (marca registrada)" }
-      - { app: Firefox, paquete: firefox, origen: extra, modo: opcional }
+# El instalador pregunta paso a paso, como un asistente: una página por tema
+# (Calamares packagechooser, generadas por scripts/catalog-installer.py).
+# Cada opción explica qué tiene de bueno y qué no. Nada de esto viene en la
+# ISO: se baja durante la instalación (o en el primer arranque, sin internet).
+# modo: unica (se elige una) | varias (ninguna, una o varias).
+# NandiOS solo aloja en [nandios] software libre y redistribuible; lo demás se
+# baja del proveedor (Flathub oficial). Ver docs/28-distribucion.md.
+pasos:
+  - id: navegador
+    titulo: Navegador
+    pregunta: "¿Con qué navegador querés entrar a internet?"
+    modo: unica
+    defecto: chrome
+    opciones:
+      - id: chrome
+        nombre: Google Chrome
+        resumen: "El navegador más usado. Si venís de Windows o Android, ya lo conocés."
+        pros: ["Iniciás sesión con Google y aparecen tus favoritos y contraseñas", "Compatible con todas las páginas"]
+        contras: ["Programa de Google, no es software libre", "Usa más memoria que otros"]
+        paquetes:
+          - { paquete: com.google.Chrome, origen: flatpak }
+      - id: firefox
+        nombre: Firefox
+        resumen: "El navegador libre de Mozilla, enfocado en la privacidad."
+        pros: ["Software libre", "Bloquea rastreadores de fábrica", "Liviano"]
+        contras: ["Tus favoritos de Chrome se importan a mano (una vez)"]
+        paquetes:
+          - { paquete: firefox, origen: extra }
+          - { paquete: firefox-i18n-es-ar, origen: extra }
+      - id: brave
+        nombre: Brave
+        resumen: "Basado en Chrome, con bloqueo de publicidad incluido."
+        pros: ["Bloquea anuncios y rastreadores sin instalar nada", "Funciona como Chrome"]
+        contras: ["Trae funciones de criptomonedas (se pueden apagar)"]
+        paquetes:
+          - { paquete: com.brave.Browser, origen: flatpak }
 
-  - grupo: Inteligencia Artificial
-    nota: WebApps en ventana propia; usan Chrome de Flathub (o Brave/Chromium si no está).
-    apps:
-      - { app: ChatGPT, paquete: nandios-webapp-chatgpt, origen: nandios, modo: opcional }
-      - { app: Gemini, paquete: nandios-webapp-gemini, origen: nandios, modo: opcional }
-      - { app: Claude, paquete: nandios-webapp-claude, origen: nandios, modo: opcional }
-      - { app: Perplexity, paquete: nandios-webapp-perplexity, origen: nandios, modo: opcional }
-      - { app: DeepSeek, paquete: nandios-webapp-deepseek, origen: nandios, modo: opcional }
-      - { app: Jan (IA offline), paquete: ai.jan.Jan, origen: flatpak, modo: opcional,
-          nota: "elegido sobre LM Studio: Jan es open source (Apache-2.0); LM Studio es privativo" }
+  - id: oficina
+    titulo: Oficina
+    pregunta: "¿Qué paquete de oficina querés para documentos, planillas y presentaciones?"
+    modo: unica
+    defecto: libreoffice
+    opciones:
+      - id: libreoffice
+        nombre: LibreOffice (recomendado)
+        resumen: "La suite de oficina libre más usada del mundo: Writer, Calc, Impress y Draw."
+        pros: ["Abre y guarda Word, Excel y PowerPoint", "Muy completa y probada", "Software libre (MPL-2.0)"]
+        contras: ["Su aspecto es más clásico", "Unos 300 MB de descarga"]
+        paquetes:
+          - { paquete: libreoffice-fresh, origen: extra }
+          - { paquete: libreoffice-fresh-es, origen: extra }
+      - id: craft
+        nombre: Apps Craft (del proyecto ArtCraft)
+        resumen: "WordCraft, GridCraft, DeckCraft, PdfCraft y MailCraft, del proyecto independiente ArtCraft (getartcraft.com), no asociado a NANDI."
+        pros: ["Aspecto moderno, parecido a Microsoft 365", "Incluye PDF y correo", "Licencia libre MIT o Apache-2.0"]
+        contras: ["Proyecto nuevo: menos funciones avanzadas", "Al elegirlas aceptás sus términos de uso"]
+        paquetes:
+          - { paquete: artcraft-launcher-bin, origen: nandios }
+          - { paquete: wordcraft-bin, origen: nandios }
+          - { paquete: gridcraft-bin, origen: nandios }
+          - { paquete: deckcraft-bin, origen: nandios }
+          - { paquete: pdfcraft-bin, origen: nandios }
+          - { paquete: mailcraft-bin, origen: nandios }
+      - id: ninguna
+        nombre: Ninguna por ahora
+        resumen: "No se instala ningún paquete de oficina."
+        pros: ["Podés instalar uno cuando quieras desde la Tienda de apps"]
+        contras: ["Los documentos de Office solo se podrán ver, no editar"]
+        paquetes: []
 
-  - grupo: Oficina
-    nota: >
-      Se elige en el paso "Oficina" del instalador (packagechooser-oficina.conf),
-      no con casillas: modo "eleccion". Nada de esto viene en la ISO; se baja
-      durante la instalación. Las apps Craft son de un proyecto independiente
-      (MIT o Apache-2.0): se mencionan solo para identificarlas, nunca como
-      parte de NandiOS (docs/28-distribucion.md).
-    apps:
-      - { app: LibreOffice, paquete: libreoffice-fresh, origen: extra, modo: eleccion }
-      - { app: LibreOffice en español, paquete: libreoffice-fresh-es, origen: extra, modo: eleccion }
-      - { app: ArtCraft Launcher, paquete: artcraft-launcher-bin, origen: nandios, modo: eleccion }
-      - { app: WordCraft, paquete: wordcraft-bin, origen: nandios, modo: eleccion }
-      - { app: GridCraft, paquete: gridcraft-bin, origen: nandios, modo: eleccion }
-      - { app: DeckCraft, paquete: deckcraft-bin, origen: nandios, modo: eleccion }
-      - { app: PdfCraft, paquete: pdfcraft-bin, origen: nandios, modo: eleccion }
-      - { app: MailCraft, paquete: mailcraft-bin, origen: nandios, modo: eleccion }
+  - id: juegos
+    titulo: Juegos
+    pregunta: "¿Vas a jugar videojuegos en esta PC?"
+    modo: unica
+    defecto: nojuego
+    opciones:
+      - id: nojuego
+        nombre: No juego en esta PC
+        resumen: "No se instala nada de juegos."
+        pros: ["La PC queda más liviana"]
+        contras: ["Si después querés jugar: Bienvenida, tarjeta Juegos, un botón"]
+        paquetes: []
+      - id: modojuegos
+        nombre: Sí, dejala lista para jugar
+        resumen: "Modo juegos: Steam, Heroic (Epic, GOG, Amazon), Lutris, Wine y Proton, GameMode y MangoHud, con la PC ajustada para jugar."
+        pros: ["Juegos de Windows con Proton", "Driver de video correcto para tu PC", "Todo configurado"]
+        contras: ["Alrededor de 1 GB de descarga"]
+        paquetes:
+          - { paquete: nandios-gaming, origen: nandios }
+          - { paquete: com.heroicgameslauncher.hgl, origen: flatpak }
+      - id: solosteam
+        nombre: Solo Steam
+        resumen: "Solo la tienda de Steam, sin el resto de las herramientas."
+        pros: ["Más liviano que el Modo juegos completo"]
+        contras: ["Sin Heroic ni los ajustes de rendimiento"]
+        paquetes:
+          - { paquete: steam, origen: multilib }
 
-  - grupo: Creación, diseño y video
-    apps:
-      - { app: OpenCut, paquete: nandios-webapp-opencut, origen: nandios, modo: opcional }
-      - { app: Kdenlive, paquete: kdenlive, origen: extra, modo: opcional }
-      - { app: OBS Studio, paquete: obs-studio, origen: extra, modo: opcional }
+  - id: comunicacion
+    titulo: Comunicación
+    pregunta: "¿Qué usás para hablar con la gente y para entretenerte? Podés elegir varias."
+    modo: varias
+    defecto: whatsapp
+    opciones:
+      - id: whatsapp
+        nombre: WhatsApp
+        resumen: "WhatsApp Web en su propia ventana, con su ícono."
+        pros: ["Se vincula con tu celular escaneando un código"]
+        contras: ["Necesita el celular con WhatsApp"]
+        paquetes:
+          - { paquete: nandios-webapp-whatsapp, origen: nandios }
+      - id: telegram
+        nombre: Telegram
+        resumen: "Mensajería, con app propia para PC."
+        pros: ["Funciona sin el celular encendido", "Software libre"]
+        contras: []
+        paquetes:
+          - { paquete: telegram-desktop, origen: extra }
+      - id: discord
+        nombre: Discord
+        resumen: "Chat de voz y texto, muy usado para juegos y comunidades."
+        pros: ["App oficial"]
+        contras: ["No es software libre"]
+        paquetes:
+          - { paquete: discord, origen: extra }
+      - id: zoom
+        nombre: Zoom
+        resumen: "Videollamadas y reuniones."
+        pros: ["App oficial de Zoom (Flathub)"]
+        contras: ["No es software libre", "Meet y Teams funcionan en el navegador sin instalar nada"]
+        paquetes:
+          - { paquete: us.zoom.Zoom, origen: flatpak }
+      - id: spotify
+        nombre: Spotify
+        resumen: "Spotify Web en su propia ventana."
+        pros: ["Liviano, con tu cuenta de siempre"]
+        contras: ["Necesita internet"]
+        paquetes:
+          - { paquete: nandios-webapp-spotify, origen: nandios }
+      - id: stremio
+        nombre: Stremio
+        resumen: "Centro de películas y series."
+        pros: ["Organiza lo que mirás"]
+        contras: ["No es software libre"]
+        paquetes:
+          - { paquete: com.stremio.Stremio, origen: flatpak }
 
-  - grupo: Gaming
-    apps:
-      - { app: Modo juegos, paquete: nandios-gaming, origen: nandios, modo: opcional,
-          descripcion: "Voy a jugar en esta PC: Steam, Heroic, Lutris, Wine y Proton, GameMode, MangoHud y ajustes, todo listo",
-          nota: "como el 'Install gaming packages' de CachyOS; el driver NVIDIA lo pone nandios-drivers" }
-      - { app: Steam, paquete: steam, origen: multilib, modo: opcional }
-      - { app: Lutris, paquete: lutris, origen: extra, modo: opcional }
-      - { app: Heroic Games Launcher, paquete: com.heroicgameslauncher.hgl, origen: flatpak, modo: opcional }
-      - { app: Discord, paquete: discord, origen: extra, modo: opcional }
+  - id: ia
+    titulo: Inteligencia artificial
+    pregunta: "¿Usás asistentes de inteligencia artificial? Podés elegir varios."
+    modo: varias
+    opciones:
+      - id: chatgpt
+        nombre: ChatGPT
+        resumen: "ChatGPT en su propia ventana."
+        pros: ["El más conocido"]
+        contras: ["Necesita una cuenta de OpenAI"]
+        paquetes:
+          - { paquete: nandios-webapp-chatgpt, origen: nandios }
+      - id: gemini
+        nombre: Gemini
+        resumen: "El asistente de Google."
+        pros: ["Usa tu cuenta de Google"]
+        contras: []
+        paquetes:
+          - { paquete: nandios-webapp-gemini, origen: nandios }
+      - id: claude
+        nombre: Claude
+        resumen: "El asistente de Anthropic."
+        pros: ["Muy bueno para escribir y analizar documentos"]
+        contras: ["Necesita una cuenta"]
+        paquetes:
+          - { paquete: nandios-webapp-claude, origen: nandios }
+      - id: perplexity
+        nombre: Perplexity
+        resumen: "Buscador que responde con fuentes."
+        pros: ["Cita de dónde saca cada dato"]
+        contras: []
+        paquetes:
+          - { paquete: nandios-webapp-perplexity, origen: nandios }
+      - id: deepseek
+        nombre: DeepSeek
+        resumen: "Asistente de IA."
+        pros: ["Gratis"]
+        contras: ["Empresa con sede en China: tené en cuenta qué datos compartís"]
+        paquetes:
+          - { paquete: nandios-webapp-deepseek, origen: nandios }
+      - id: jan
+        nombre: Jan (IA sin internet)
+        resumen: "Corre modelos de IA en tu propia PC."
+        pros: ["Privado: nada sale de tu PC", "Software libre"]
+        contras: ["Necesita una PC potente (16 GB de RAM o más)"]
+        paquetes:
+          - { paquete: ai.jan.Jan, origen: flatpak }
 
-  - grupo: Periféricos
-    apps:
-      - { app: Piper, paquete: piper, origen: extra, modo: opcional, nota: "DPI y botones de mouses gamer (libratbag)" }
-      - { app: Solaar, paquete: solaar, origen: extra, modo: opcional, nota: "dispositivos Logitech (Unifying/Bolt)" }
-      - { app: OpenRGB, paquete: openrgb, origen: extra, modo: opcional, nota: "luces RGB; el RGB de placa madre y RAM necesita el módulo i2c-dev" }
+  - id: creacion
+    titulo: Creación
+    pregunta: "¿Editás fotos, video o hacés streaming? Podés elegir varios."
+    modo: varias
+    opciones:
+      - id: gimp
+        nombre: GIMP
+        resumen: "Edición de fotos, la alternativa libre a Photoshop."
+        pros: ["Muy completo", "Software libre"]
+        contras: ["Se maneja distinto a Photoshop"]
+        paquetes:
+          - { paquete: gimp, origen: extra }
+      - id: krita
+        nombre: Krita
+        resumen: "Dibujo y pintura digital."
+        pros: ["Ideal con tableta gráfica", "Software libre"]
+        contras: []
+        paquetes:
+          - { paquete: krita, origen: extra }
+      - id: inkscape
+        nombre: Inkscape
+        resumen: "Diseño vectorial: logos, afiches, ilustraciones."
+        pros: ["Alternativa libre a Illustrator y Corel"]
+        contras: []
+        paquetes:
+          - { paquete: inkscape, origen: extra }
+      - id: kdenlive
+        nombre: Kdenlive
+        resumen: "Edición de video."
+        pros: ["Completo y libre, alternativa a Premiere"]
+        contras: ["Pide una PC con buen procesador"]
+        paquetes:
+          - { paquete: kdenlive, origen: extra }
+      - id: opencut
+        nombre: OpenCut
+        resumen: "Edición de video simple, estilo CapCut, en su propia ventana."
+        pros: ["Muy fácil de usar"]
+        contras: ["Necesita internet"]
+        paquetes:
+          - { paquete: nandios-webapp-opencut, origen: nandios }
+      - id: obs
+        nombre: OBS Studio
+        resumen: "Grabar la pantalla y transmitir en vivo."
+        pros: ["El estándar para streaming", "Software libre"]
+        contras: []
+        paquetes:
+          - { paquete: obs-studio, origen: extra }
 
-  - grupo: Comunicación y entretenimiento
-    apps:
-      - { app: WhatsApp, paquete: nandios-webapp-whatsapp, origen: nandios, modo: por_defecto }
-      - { app: Telegram, paquete: telegram-desktop, origen: extra, modo: opcional }
-      - { app: Spotify, paquete: nandios-webapp-spotify, origen: nandios, modo: opcional,
-          nota: "WebApp: la licencia de Spotify no permite redistribuir su cliente. Alternativa nativa: flatpak com.spotify.Client" }
-      - { app: Stremio, paquete: com.stremio.Stremio, origen: flatpak, modo: opcional,
-          nota: "Flathub es la vía oficial de Stremio en Linux; el cliente nativo (stremio-linux-shell) sigue en beta" }
-
-  - grupo: Utilidades
-    apps:
-      - { app: LocalSend, paquete: localsend-bin, origen: nandios, modo: por_defecto }
-      - { app: RustDesk, paquete: rustdesk-bin, origen: nandios, modo: por_defecto }
-      - { app: Bitwarden, paquete: bitwarden, origen: extra, modo: opcional }
-      - { app: qBittorrent, paquete: qbittorrent, origen: extra, modo: opcional }
+  - id: herramientas
+    titulo: Herramientas
+    pregunta: "¿Querés sumar alguna de estas herramientas? Podés elegir varias."
+    modo: varias
+    opciones:
+      - id: bitwarden
+        nombre: Bitwarden
+        resumen: "Guarda tus contraseñas de forma segura."
+        pros: ["Software libre", "Se sincroniza con tu celular"]
+        contras: ["Necesita una cuenta (gratis)"]
+        paquetes:
+          - { paquete: bitwarden, origen: extra }
+      - id: qbittorrent
+        nombre: qBittorrent
+        resumen: "Descargas por torrent."
+        pros: ["Software libre, sin publicidad"]
+        contras: []
+        paquetes:
+          - { paquete: qbittorrent, origen: extra }
+      - id: piper
+        nombre: Piper
+        resumen: "Configura mouses gamer: botones y DPI."
+        pros: ["Logitech, Razer, SteelSeries y otros"]
+        contras: []
+        paquetes:
+          - { paquete: piper, origen: extra }
+      - id: solaar
+        nombre: Solaar
+        resumen: "Teclados y mouses Logitech (Unifying/Bolt)."
+        pros: ["Batería y emparejamiento de dispositivos Logitech"]
+        contras: []
+        paquetes:
+          - { paquete: solaar, origen: extra }
+      - id: openrgb
+        nombre: OpenRGB
+        resumen: "Controla las luces RGB de la PC."
+        pros: ["Una sola app para todas las marcas"]
+        contras: ["Algunas placas necesitan pasos extra"]
+        paquetes:
+          - { paquete: openrgb, origen: extra }
