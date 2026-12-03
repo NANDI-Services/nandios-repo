@@ -19,6 +19,10 @@ Presentation {
         anchors.fill: parent
         source: "slide-bg.jpg"
         fillMode: Image.PreserveAspectCrop
+        // The bull sits on the right of the picture: when the window is
+        // narrower than the image, crop the empty grid on the left, never
+        // the horns.
+        horizontalAlignment: Image.AlignRight
         z: -1
     }
 
@@ -29,7 +33,7 @@ Presentation {
             anchors.left: parent.left
             anchors.leftMargin: parent.width * 0.07
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * 0.52
+            width: parent.width * 0.46
             spacing: 18
             Rectangle { width: 6; height: 56; color: "#C18E3A" }
             Text {
