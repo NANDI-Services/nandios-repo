@@ -6,7 +6,10 @@ The installed system starts as a copy of the live one, which already has every
 packages, so this job, which runs before the 'packages' module:
 
 1. removes default apps the user unticked (pacman -Rns),
-2. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
+2. writes the ticked pacman apps for nandios-firstboot-packages.service,
+   which installs on the first boot whatever 'packages' could not (no
+   internet during the install),
+3. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
    they are installed on the first boot with internet
    (nandios-firstboot-flatpaks.service), since the Chrome Flatpak cannot be
    installed from inside the installer's chroot.
@@ -103,8 +106,18 @@ def run():
         if target_env_call(["pacman", "-Rns", "--noconfirm"] + installed) != 0:
             warning("could not remove: " + " ".join(installed))
 
-    # 2. Flatpak apps.
-    flatpaks = sorted(n[len(FLATPAK):] for n in selected if n.startswith(FLATPAK))
+    # 2. Safety net for the pacman apps: 'packages' (next job) installs them
+    #    now, but with no internet or a network that drops it skips them
+    #    without a word (seen: "Modo juegos" ticked, not installed). The first
+    #    boot installs whatever is still missing (nandios-defaults:
+    #    nandios-firstboot-packages.service, retries until it works).
+    wanted = sorted(n for n in selected if not n.startswith(FLATPAK) and n != SENTINEL)
+    if wanted:
+        _write_target("/var/lib/nandios/firstboot-packages", " ".join(wanted) + "\n")
+        target_env_call(["systemctl", "enable", "nandios-firstboot-packages.service"])
+
+    # 3. Flatpak apps.
+    flatpaks =sorted(n[len(FLATPAK):] for n in selected if n.startswith(FLATPAK))
     gs.insert("packageOperations", _without_flatpaks(ops))
     if flatpaks:
         # Not installed from the installer: the Chrome Flatpak downloads Chrome

@@ -1,0 +1,40 @@
+#!/bin/bash
+# Packages ticked in the installer that are not installed yet.
+#
+# The installer installs what was ticked in "Aplicaciones" while it runs. With
+# no internet, or a network that drops (seen: DNS timing out), Calamares skips
+# them without saying anything, and the user finds "Modo juegos" not done on
+# the first boot. The installer (nandiosapps job) writes the list to
+# /var/lib/nandios/firstboot-packages; this service installs whatever is
+# missing on the first boots with internet, retrying until it works, and
+# removes the list. See docs/13-instalador.md.
+set -u
+LIST=/var/lib/nandios/firstboot-packages
+[[ -s $LIST ]] || exit 0
+
+# Wait for another pacman (NandiOS Update) instead of failing
+while [[ -e /var/lib/pacman/db.lck ]]; do
+  pgrep -x pacman >/dev/null || { rm -f /var/lib/pacman/db.lck; break; }
+  sleep 15
+done
+
+missing=()
+for pkg in $(cat "$LIST"); do
+  pacman -Qq "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+done
+
+if (( ${#missing[@]} )); then
+  # Full upgrade first (never a partial one), then whatever still exists in
+  # the repos: a renamed or removed package must not block the rest forever.
+  pacman -Syu --noconfirm || exit 1
+  available=()
+  for pkg in "${missing[@]}"; do
+    pacman -Sp --print-format %n "$pkg" >/dev/null 2>&1 && available+=("$pkg")
+  done
+  if (( ${#available[@]} )); then
+    pacman -S --needed --noconfirm "${available[@]}" || exit 1
+  fi
+  # Graphics driver for the gaming pack (also safe without it)
+  /usr/lib/nandios/nandios-drivers || true
+fi
+rm -f "$LIST"

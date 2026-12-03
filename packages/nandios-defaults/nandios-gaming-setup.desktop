@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Preparar la PC para juegos
+Name=Modo juegos
 Comment=Instala Steam, Heroic, Lutris, drivers y herramientas de juego, preconfigurados
-Exec=konsole --hold -e /usr/bin/nandios-gaming-setup
+Exec=nandios-juegos
 Icon=input-gaming
 Terminal=false
 Categories=Game;

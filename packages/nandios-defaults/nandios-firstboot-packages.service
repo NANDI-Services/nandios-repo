@@ -1,0 +1,16 @@
+[Unit]
+Description=NandiOS: install the apps ticked in the installer that could not be downloaded then
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/var/lib/nandios/firstboot-packages
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-firstboot-packages
+Restart=on-failure
+RestartSec=120
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

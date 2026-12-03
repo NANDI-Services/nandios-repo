@@ -71,7 +71,23 @@ python3 scripts/catalog-netinstall.py catalog/nandios-apps.yaml packages/nandios
    porque el Flatpak de Chrome descarga Chrome con un script (`apply_extra`)
    que no puede correr dentro del chroot. Probado: falla ahí y funciona al
    primer arranque.
-4. Seguridad: si no encuentra la marca de netinstall (`nandios-release`, en un
+4. **Red de seguridad** (desde `nandios-calamares` 1.0.1-7): escribe todas las
+   apps de pacman tildadas en `/var/lib/nandios/firstboot-packages` y habilita
+   `nandios-firstboot-packages.service` (en `nandios-defaults`). El módulo
+   `packages` tiene `skip_if_no_internet: true` y los grupos son
+   `critical: false`: sin internet, o con una red que se corta, **saltea las
+   apps sin avisar**. Visto en una PC real: *Modo juegos* tildado y no
+   instalado. En el primer arranque con internet el servicio:
+   - espera si otro pacman está corriendo (NandiOS Update),
+   - si falta algo: `pacman -Syu`, después `pacman -S --needed` de lo que
+     falta **y sigue existiendo** en los repos (un paquete renombrado no
+     traba el resto), y `nandios-drivers`,
+   - borra la lista. Si falla, reintenta cada 2 minutos
+     (`Restart=on-failure`, sin límite).
+
+   Si el instalador sí pudo instalar todo, el servicio no encuentra nada que
+   hacer y solo borra la lista.
+5. Seguridad: si no encuentra la marca de netinstall (`nandios-release`, en un
    grupo oculto y siempre tildado), **no desinstala nada**.
 
 ## Limpieza (`/usr/lib/nandios/installer/cleanup`)

@@ -1,16 +1,26 @@
 #!/bin/bash
 # NandiOS "Modo juegos": everything to play, preconfigured (like CachyOS's
-# "Install gaming packages"). Run as root (the welcome app uses pkexec):
+# "Install gaming packages"). Run as root; the user never sees this script:
+# the "Modo juegos" window (nandios-juegos, in nandios-tools) runs it with
+# pkexec and turns the "@@" lines into steps and a progress bar.
 #   1. nandios-gaming: Steam, Heroic, Lutris, Wine/Proton tools, GameMode,
 #      MangoHud, Gamescope, Vulkan 32/64-bit, controllers, system tweaks
 #   2. the right graphics driver (nandios-drivers)
 #   3. every regular user in the gamemode group
+# Lines for the window:  @@step <download|drivers|settings>  @@done  @@error <net|other>
 # See docs/19-juegos.md.
-set -eu
+set -u
 [[ $EUID -eq 0 ]] || exec pkexec "$0" "$@"
+export LC_ALL=C.UTF-8   # stable pacman output for the window to read
 
-echo "== Preparando la PC para juegos"
-echo "== Instalando Steam, Heroic, Lutris y las herramientas de juego…"
+# Another pacman running (automatic update): wait for it instead of failing
+while [[ -e /var/lib/pacman/db.lck ]]; do
+  if ! pgrep -x pacman >/dev/null; then rm -f /var/lib/pacman/db.lck; break; fi
+  echo "@@step wait"
+  sleep 5
+done
+
+echo "@@step download"
 # -Syu, never -Sy alone: a partial upgrade can break an Arch system.
 # A slow or just-connected network (Wi-Fi still joining, DNS answering late)
 # fails the first try: wait a little and try again before giving up.
@@ -18,20 +28,23 @@ ok=0
 for attempt in 1 2 3; do
   if pacman -Syu --needed --noconfirm nandios-gaming; then ok=1; break; fi
   [[ $attempt -lt 3 ]] || break
-  echo
-  echo "== La conexión a internet falló. Pruebo de nuevo en 20 segundos (intento $((attempt + 1)) de 3)…"
+  echo "@@retry $((attempt + 1))"
   sleep 20
 done
 if [[ $ok -eq 0 ]]; then
-  echo
-  echo "No se pudo descargar lo necesario: la conexión a internet no responde bien."
-  echo "Revisá el Wi-Fi o el cable y volvé a tocar «Modo juegos» en la Bienvenida."
-  echo "Si sigue fallando, abrí «¿Algo no anda?» (Mi PC anda mal) y tocá «Arreglar todo»."
+  if curl -fsS --max-time 15 -o /dev/null https://repo.rettercorp.com/policy/updates.txt; then
+    echo "@@error other"
+  else
+    echo "@@error net"
+  fi
   exit 1
 fi
-/usr/lib/nandios/nandios-drivers
+
+echo "@@step drivers"
+/usr/lib/nandios/nandios-drivers || true
+
+echo "@@step settings"
 for user in $(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' /etc/passwd); do
   usermod -aG gamemode "$user"
 done
-echo
-echo "Listo. Reiniciá la computadora para que todo quede activo."
+echo "@@done"

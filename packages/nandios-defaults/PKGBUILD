@@ -46,7 +46,9 @@ source=("zram-generator.conf"
         "nandios-drivers"
         "nandios-gaming-setup"
         "nandios-gaming-setup.desktop"
-        "20-nandios-connectivity.conf")
+        "20-nandios-connectivity.conf"
+        "nandios-firstboot-packages"
+        "nandios-firstboot-packages.service")
 sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             'a90df2954acfffbbb694c6c69207371b4394df116eb42d61a5ae6f1e701fa284'
             'e8dd3c94316e4a375ee4af1ba822ecd81e64f4a4f1f87af57a1a1fd0ff80f790'
@@ -57,9 +59,11 @@ sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             'cbc3200f57aa64fe65c0722f2b2c74d740bb07231316e99180e6fb416a8f4f34'
             '7fb7ec35a8dec0575023b630c410fcc78edaa09a1a4b0c6bfe3c3e7eb70499b3'
             'cad23dd93d2ff252f089dde825ddf2202ad34f015705ca1d679065124976fda6'
-            'f5cd181fe33a4b4792e684bbd5f0111882174199c51206b9abf6b679fd2b273a'
-            '61fe9fb71c0b265093cbbf89f72296f2c9bcf315f4a37b1b0bc63b54b19ba8ea'
-            '094b6255434eca4dfb3517632f279d1ab5efce983da8a1cb9b6097943cca7da1')
+            '00b2387bd6cfde08c6717ebc3f3a167a7ab8753ffc836165a85a64322a4c87b1'
+            '92d7e73c6bc7c7f536dabb8af180fb84201620c13c97c1a8ade0638fadc6ae94'
+            '094b6255434eca4dfb3517632f279d1ab5efce983da8a1cb9b6097943cca7da1'
+            '0eb13cf53b8773b9648836226346e88566427361972c3d8cb6cf5982dd8c5810'
+            '25ac3ba8d38b818e1821567eb28e01d2e7dfc91bbe99e9dcc154871a47cf6c40')
 
 package() {
   # 2. zram
@@ -84,4 +88,8 @@ package() {
   install -Dm644 nandios-gaming-setup.desktop "$pkgdir/usr/share/applications/nandios-gaming-setup.desktop"
   # 14. Real internet check (captive portals, "connected but no internet")
   install -Dm644 20-nandios-connectivity.conf "$pkgdir/usr/lib/NetworkManager/conf.d/20-nandios-connectivity.conf"
+  # 15. Apps ticked in the installer that could not be downloaded then
+  #     (enabled by the installer only when there is a list)
+  install -Dm755 nandios-firstboot-packages "$pkgdir/usr/lib/nandios/nandios-firstboot-packages"
+  install -Dm644 nandios-firstboot-packages.service "$pkgdir/usr/lib/systemd/system/nandios-firstboot-packages.service"
 }

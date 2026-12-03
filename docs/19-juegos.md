@@ -8,12 +8,37 @@ instalar, o un botón después, la PC queda lista para jugar, sin comandos.
 | Cuándo | Cómo |
 |---|---|
 | Al instalar | Grupo *Gaming* → **"Voy a jugar en esta PC"** (paquete `nandios-gaming`) |
-| Después | Bienvenida → tarjeta **Juegos** → *Preparar la PC para juegos*, o en el menú: **"Preparar la PC para juegos"**. Corre `nandios-gaming-setup` (pide la contraseña con polkit y muestra el avance en Konsole). Si Steam ya está, la tarjeta muestra *Abrir Steam* |
+| Después | Bienvenida → tarjeta **Juegos** → *Preparar la PC para juegos*, o en el menú: **"Modo juegos"**. Abre la ventana `nandios-juegos` (sin terminal). Si Steam ya está, la tarjeta muestra *Abrir Steam* |
+
+Si se tildó al instalar pero no había internet en ese momento, lo instala solo
+`nandios-firstboot-packages.service` en el primer arranque (ver
+[15-instalador](15-instalador.md#módulo-nandiosapps)). Mientras tanto la
+ventana *Modo juegos* dice "Se está instalando solo".
+
+### La ventana `nandios-juegos` (en `nandios-tools`, desde 1.2.0)
+
+**Cero terminal.** Corre `pkexec /usr/bin/nandios-gaming-setup` y muestra:
+
+- tres pasos con ✔ / ● / ○: descargar e instalar, driver de video, ajustes,
+- una barra de progreso: ocupada mientras descarga, y después avanza con las
+  líneas de pacman `(n/m) installing paquete` (el script fija
+  `LC_ALL=C.UTF-8` para que esas líneas no dependan del idioma),
+- al terminar: *Reiniciar ahora* y *Abrir Steam*,
+- si falla, el motivo en castellano (red o "algo falló") y *Probar de nuevo*;
+  la salida completa queda detrás de **Ver detalles** para el soporte.
+
+No se puede cerrar mientras pacman trabaja. Si se cancela la contraseña,
+vuelve al inicio sin error.
+
+El script habla con la ventana con líneas `@@`: `@@step wait|download|drivers|settings`,
+`@@retry N`, `@@done`, `@@error net|other` (`net` si tampoco responde
+`repo.rettercorp.com/policy/updates.txt`).
 
 `nandios-gaming-setup` (en `nandios-defaults`, siempre instalado):
 `pacman -Syu nandios-gaming` (nunca `-Sy` solo: en Arch una actualización
 parcial puede romper el sistema), `nandios-drivers`, y suma a cada usuario al
-grupo `gamemode`. Al final pide reiniciar.
+grupo `gamemode`. Si otro pacman está corriendo (actualización automática),
+espera a que termine en vez de fallar.
 
 Si `pacman` falla (Wi-Fi que recién se conecta, DNS que responde tarde:
 visto en una PC real con *Resolving timed out after 10000 milliseconds*),

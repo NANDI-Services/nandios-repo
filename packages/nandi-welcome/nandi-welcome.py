@@ -171,8 +171,7 @@ class FirstSteps(QWidget):
             card("Juegos",
                  "Steam, Heroic, Lutris, drivers y herramientas de juego, instalados y configurados de una vez.",
                  [button("Abrir Steam", lambda: launch(self, ["steam"]), primary=True)] if shutil.which("steam") else
-                 [button("Preparar la PC para juegos", lambda: launch(
-                     self, ["konsole", "--hold", "-e", "/usr/bin/nandios-gaming-setup"]), primary=True)]),
+                 [button("Preparar la PC para juegos", lambda: launch(self, ["nandios-juegos"]), primary=True)]),
             card("Actualizaciones",
                  "Se instalan solas, como en Windows. Antes de cada una se guarda una instantánea para volver atrás.",
                  [button("Abrir NandiOS Update", lambda: launch(self, ["nandios-update"]))]),
