@@ -69,7 +69,7 @@ update() {  # the actual update; stdout = progress for the app
   if [ -e /var/lib/pacman/db.lck ]; then
     if pgrep -x pacman >/dev/null; then
       write_state busy 0 "Otra instalación está en curso. Se reintenta más tarde."
-      say "pacman is busy"; return 1
+      say "pacman is busy"; return 0   # not a failure: the timer tries again later
     fi
     rm -f /var/lib/pacman/db.lck   # stale lock (power cut in the middle of an update)
   fi

@@ -66,6 +66,10 @@ def check_disk() -> Check:
 def check_internet() -> Check:
     code, out = run(["nmcli", "networking", "connectivity", "check"], timeout=20)
     state = out.strip() if code == 0 else "unknown"
+    if state not in ("full", "limited", "portal", "none"):
+        # NetworkManager without a connectivity check answers "unknown": try for real
+        code, _ = run(["curl", "-fsS", "-o", "/dev/null", "--max-time", "10", "https://repo.rettercorp.com/"])
+        state = "full" if code == 0 else "none"
     if state == "full":
         code, _ = run(["getent", "hosts", "repo.rettercorp.com"], timeout=10)
         if code == 0:

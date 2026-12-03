@@ -6,7 +6,7 @@
 #  - Programa de Windows: what to do when someone opens a .exe/.msi (docs/21).
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 pkgname=nandios-tools
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc="NandiOS Update, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -36,7 +36,7 @@ source=("nandiui.py"
         "org.nandios.tools.policy")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'cf09281e967f2468f37d0db4c1ae3026b54d032d15927c94a93e1ba7deea5b60'
-            '02185715dd3b095117abfb52cffe14bdbb3a675b817aa1b9b5a49802f43c267f'
+            '7ccd45813076b0db98dc71fe5a50fc4e50877c823086edb265c081f62a8cf3bf'
             '8b37e755c27355c6e4a19260459f435b80f5dc92b5e165a9d91206f7c29eeac1'
             'e74d0df6d8462efe5e52c5cb855728ff9f6727221ad06b641223c885189a0a65'
             '7b0c61275c2804512afc5999efec65956a171a3c7ca90fa2f7ed444b75efefa2'
@@ -45,7 +45,7 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '69c68fad5bff5f83cf9a092aebe61a283888fd3c4ebd552347d38d02b7a99b2c'
             'bdd69eb8ff8acbb17808466e43e92c891f968758ef58f476e8933c5284919a2b'
             '34a1284c8766fe51d5c440c0b9eae97f0e5c91d74fe050e12e1ac7f9621599e9'
-            '13ec288fa0a7b8bbe62b4cfb328d3031e79a4b94edb51d52660e03b88c6fbb35'
+            'dbaa181c886c93088508b8c3cdad99ea92ff5d6223880f9bae5b664fc932b439'
             '928efceb0ef36e81046c59016657cf05ecbec1d2a0f80e38274c98034ea6a135'
             '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
             'ed8eecb02a339966af519b700672b059870d61f635b141b8b6ba621cae7d37fb')

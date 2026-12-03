@@ -10,6 +10,9 @@ que, si igual hace falta, el técnico de NANDI entre sabiendo qué pasa.
 |---|---|---|
 | Espacio en disco (`/` y la carpeta personal) | > 80 % aviso, > 92 % grave | `cleanup`: caché de pacman (`paccache -rk1 -ruk0`), registros a 200 MB, runtimes de Flatpak sin usar, deja las 6 instantáneas de actualización más nuevas; y miniaturas del usuario |
 | Internet | sin conexión, portal cautivo, DNS que no resuelve | `network`: reinicia NetworkManager |
+
+> Internet: NetworkManager responde *unknown* si no tiene verificación de conectividad (Arch la trae apagada). NandiOS la activa (`nandios-defaults`: `/usr/lib/NetworkManager/conf.d/20-nandios-connectivity.conf`, contra `ping.archlinux.org`), y si igual no sabe, la revisión prueba conectarse de verdad. Antes marcaba "sin internet" en una PC conectada (pasó en la prueba).
+
 | Actualizaciones | error, reinicio pendiente, > 2 semanas sin actualizar | *Abrir NandiOS Update* |
 | Instalación de programas trabada | bloqueo de pacman sin pacman corriendo | `unlock` |
 | Servicios del sistema | unidades en `failed` | `restart-failed` |
