@@ -7,7 +7,7 @@
 # See docs/15-instalador.md.
 pkgname=nandios-calamares
 pkgver=1.0.1
-pkgrel=7
+pkgrel=8
 pkgdesc="NandiOS installer configuration and branding for Calamares"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
@@ -71,7 +71,7 @@ sha256sums=('002026c58fdb7348383315e4702bcf40ad505f93221b79f87153a0ab7820567f'
             'd68a8c28d7ba45b7eb7f641ba42d02f01bcc83fe385f2c51f455139a48982a38'
             'f16d488e4f18d46af314465af35351d6b5e4dc5ee13a9480fa3ac6a8904ff4eb'
             '295dc6dbdf7bcbdd0ad0fee4a9d1f92a39aa31a6856f1bb71655435a4ecf4ed1'
-            'fe2f4261beb34573e08d354e0927e2cf8d7cff02b6e80eeb264af2ad1cfbec72'
+            '0dd808f22769d8ff625230ba18b1572eae1d90de87ef98f9c534130a07dde7b9'
             '8e26b2e7e83a7fba64b6602bb027fb9e311563501533abfd7c7327a82eb69e76'
             '390162ecde41234b66748c26f12b3636932f0afab65af534a70471667e1c39a4'
             'bc840a9ebf4e6e1a5973903517d4a5fabeca4b987601ce30459221039455d2a8'
