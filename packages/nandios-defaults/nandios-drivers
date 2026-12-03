@@ -37,6 +37,21 @@ if [[ "${1:-}" == --check ]]; then
 fi
 
 (( old_nvidia )) && echo "Placa NVIDIA anterior a la serie GTX 16: queda con el driver libre (nouveau)."
+
+# Clean-up: nandios-gaming 1.0.0 listed Steam before the AMD/Intel Vulkan
+# drivers, so pacman satisfied Steam's "vulkan-driver" with the first
+# provider, nvidia-utils, on PCs without NVIDIA too. Harmless on AMD/Intel,
+# but nvidia-utils blacklists nouveau: on an old NVIDIA card, black screen.
+# If this PC does not need it and nobody asked for it, swap it for Mesa.
+if (( ! ${#need[@]} )) && ! pacman -Q nvidia-open nvidia nvidia-dkms nvidia-lts >/dev/null 2>&1    && LC_ALL=C pacman -Qi nvidia-utils 2>/dev/null | grep -q '^Install Reason *: Installed as a dependency'; then
+  echo "Quitando el driver de NVIDIA que se instaló sin hacer falta…"
+  mesa=(mesa vulkan-radeon vulkan-intel)
+  pacman -Q lib32-nvidia-utils >/dev/null 2>&1 && mesa+=(lib32-mesa lib32-vulkan-radeon lib32-vulkan-intel)
+  if pacman -S --needed --noconfirm --asdeps "${mesa[@]}"; then
+    pacman -Rdd --noconfirm nvidia-utils $(pacman -Qq lib32-nvidia-utils 2>/dev/null) || true
+  fi
+fi
+
 (( ${#need[@]} )) || { echo "No hace falta ningún driver extra."; exit 0; }
 echo "Instalando el driver de NVIDIA (${need[*]})…"
 pacman -S --needed --noconfirm "${need[@]}"

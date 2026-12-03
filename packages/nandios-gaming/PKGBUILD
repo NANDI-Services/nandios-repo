@@ -5,22 +5,25 @@
 # "Voy a jugar en esta PC" checkbox or by nandios-gaming-setup. The NVIDIA
 # driver depends on the PC, so nandios-drivers adds it. See docs/19-juegos.md.
 pkgname=nandios-gaming
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="NandiOS gaming mode: Steam, Heroic, Lutris, Wine/Proton tools, GameMode, MangoHud and tuned settings"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
 depends=(
+  # Vulkan, 64 and 32 bit (AMD and Intel; NVIDIA comes from nandios-drivers).
+  # FIRST on purpose: Steam and umu-launcher ask for any "vulkan-driver", and
+  # pacman picks the first provider it knows of. Listed after them, that was
+  # nvidia-utils, on every PC (1.0.0).
+  'vulkan-icd-loader' 'lib32-vulkan-icd-loader' 'mesa' 'lib32-mesa'
+  'vulkan-radeon' 'lib32-vulkan-radeon' 'vulkan-intel' 'lib32-vulkan-intel' 'vulkan-tools'
   # Stores and launchers
   'steam' 'heroic-games-launcher-bin' 'lutris'
   # Windows games outside Steam: Wine, Proton outside Steam (umu), helpers
   'wine-staging' 'winetricks' 'umu-launcher' 'vkd3d' 'lib32-vkd3d'
   # Performance and overlay: GameMode, FPS counter (+ its settings app), Gamescope
   'gamemode' 'lib32-gamemode' 'mangohud' 'lib32-mangohud' 'goverlay' 'gamescope'
-  # Vulkan, 64 and 32 bit (AMD and Intel; NVIDIA comes from nandios-drivers)
-  'vulkan-icd-loader' 'lib32-vulkan-icd-loader' 'vulkan-radeon' 'lib32-vulkan-radeon'
-  'vulkan-intel' 'lib32-vulkan-intel' 'lib32-mesa' 'vulkan-tools'
   # Sound for 32-bit games
   'lib32-pipewire' 'lib32-libpulse'
   # Controllers: Steam, PlayStation, Xbox and others (udev rules)

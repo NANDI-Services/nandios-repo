@@ -94,3 +94,24 @@ de tiempo por la descarga), y `nandios-gaming-setup`.
 El job `verify` resuelve todo el árbol de `nandios-gaming` sin descargarlo
 (`pacman -S --print`), para detectar conflictos o paquetes que dejaron de
 existir, y ejecuta `nandios-drivers --check`.
+
+## Error corregido: el driver de NVIDIA en PCs sin NVIDIA (1.0.1)
+
+Visto en la VM (placa virtio) y en la primera PC real: `nandios-gaming` 1.0.0
+instalaba `nvidia-utils` y `lib32-nvidia-utils` "como dependencia". Steam y
+`umu-launcher` piden cualquier `vulkan-driver` / `lib32-vulkan-driver`, y
+pacman elige el **primer proveedor** que conoce si ninguno está ya en la
+transacción. Como los drivers de AMD/Intel estaban **después** de Steam en
+`depends`, ganaba NVIDIA. En AMD/Intel sobra; en una NVIDIA vieja es grave:
+`nvidia-utils` trae `/usr/lib/modprobe.d/nvidia-utils.conf`, que bloquea
+nouveau (pantalla negra).
+
+- **1.0.1:** Mesa y los Vulkan de AMD/Intel van **primero** en `depends`.
+- **CI:** el paso *Gaming mode resolves without conflicts* falla si la
+  resolución de `nandios-gaming` incluye `nvidia-utils`.
+- **PCs ya afectadas:** `nandios-drivers` (`nandios-defaults` 1.4.4), si la
+  PC no necesita NVIDIA, no tiene un módulo NVIDIA y `nvidia-utils` figura
+  *instalado como dependencia*: instala Mesa y los Vulkan de AMD/Intel
+  `--asdeps` y quita `nvidia-utils`/`lib32-nvidia-utils` con `-Rdd`. Probado
+  en la VM: `pacman -Dk` sin errores y sin el bloqueo de nouveau. Corre en la
+  próxima vez que se use *Modo juegos* o en una instalación nueva.

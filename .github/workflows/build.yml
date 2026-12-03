@@ -300,6 +300,11 @@ jobs:
           # downloading it: catches conflicts and missing packages in the repos
           pacman -S --print --noconfirm nandios-gaming > /tmp/gaming-urls
           echo "OK: nandios-gaming resolves to $(wc -l < /tmp/gaming-urls) packages"
+          # AMD/Intel Vulkan must satisfy Steam's "vulkan-driver": the NVIDIA
+          # driver only comes from nandios-drivers, on PCs that have NVIDIA
+          if grep -E '/(lib32-)?nvidia-utils-' /tmp/gaming-urls; then
+            echo "ERROR: nandios-gaming pulls the NVIDIA driver on every PC"; exit 1
+          fi
           pacman -S --noconfirm nandios-defaults
           bash -n /usr/lib/nandios/nandios-drivers && bash -n /usr/bin/nandios-gaming-setup
           /usr/lib/nandios/nandios-drivers --check
