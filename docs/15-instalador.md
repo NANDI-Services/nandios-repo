@@ -161,8 +161,15 @@ dos errores:
    arranque y después **intenta** instalarlas (3 intentos de `pacman -Sy`,
    todas juntas y si falla una por una). Si la red falla, la instalación
    termina igual y las apps llegan en el primer arranque con internet.
-   Causa probable en esa red: no deja usar Quad9 (ver `24-seguridad.md`,
-   "Red que bloquea Quad9").
+   **Causa real (reproducida en la VM, 1.0.1-14):** desde que la ISO trae
+   *Navegación protegida*, `/etc/resolv.conf` de la sesión en vivo es un
+   enlace al stub de `systemd-resolved`. El módulo `networkcfg` copia ese
+   **enlace** a la instalación, pero ahí `/run` está vacío: dentro del
+   instalador no se resolvía ningún nombre ("Could not resolve host") y
+   fallaba toda descarga, en cualquier PC. `nandiosapps` ahora deja un
+   `resolv.conf` común (copia del de la sesión en vivo) durante la
+   instalación, y el último comando de `shellprocess-finalize` vuelve a poner
+   el enlace.
 2. **"No pudo crear una tabla de particiones".** No se reprodujo en la VM con
    un disco que ya tenía NandiOS (la partición pasó a la primera). Volver a
    tocar *Instalar* suele andar. Si se repite, guardar

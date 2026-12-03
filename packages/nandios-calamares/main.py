@@ -103,7 +103,31 @@ WantedBy=multi-user.target
 """
 
 
+def _working_dns():
+    """Give the target a resolv.conf that works inside the installer.
+
+    networkcfg copies the live system's /etc/resolv.conf *symlink*
+    (systemd-resolved's stub, ../run/systemd/resolve/stub-resolv.conf), but
+    the target's /run is an empty tmpfs: nothing resolved, every download
+    failed ("Could not resolve host", 2026-12-03). A plain copy of the live
+    file (nameserver 127.0.0.53: the live resolved, same network) works; the
+    last finalize command puts the symlink back.
+    """
+    root = libcalamares.globalstorage.value("rootMountPoint")
+    target = os.path.join(root, "etc/resolv.conf")
+    try:
+        with open("/etc/resolv.conf", encoding="utf-8") as fh:
+            text = fh.read()
+        if os.path.islink(target) or os.path.exists(target):
+            os.remove(target)
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    except OSError as e:
+        warning("could not prepare resolv.conf: %s" % e)
+
+
 def run():
+    _working_dns()
     gs = libcalamares.globalstorage
     ops = gs.value("packageOperations") or []
     selected = _selected(ops)
