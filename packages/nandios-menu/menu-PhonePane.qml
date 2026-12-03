@@ -31,13 +31,30 @@ ColumnLayout {
     property string deviceName: ""
     readonly property bool connected: deviceId !== ""
 
-    Repeater {   // the first paired and reachable phone
+    // The first phone that is really paired AND reachable. The model's
+    // "Paired | Reachable" filter means "either": in the live ISO it listed a
+    // phone that was only on the same network, never paired. So each device's
+    // own isPaired/isReachable decide.
+    Repeater {
         model: devices
         delegate: Item {
-            required property int index
+            id: candidate
             required property var model
-            Component.onCompleted: if (index === 0) { pane.deviceId = model.deviceId; pane.deviceName = model.name }
-            Component.onDestruction: if (index === 0) { pane.deviceId = ""; pane.deviceName = "" }
+            readonly property KDEConnect.DeviceDbusInterface dev:
+                KDEConnect.DeviceDbusInterfaceFactory.create(model.deviceId)
+            readonly property bool usable: dev !== null && dev.isPaired && dev.isReachable
+            function sync() {
+                if (usable && pane.deviceId === "") {
+                    pane.deviceId = model.deviceId;
+                    pane.deviceName = model.name;
+                } else if (!usable && pane.deviceId === model.deviceId) {
+                    pane.deviceId = "";
+                    pane.deviceName = "";
+                }
+            }
+            onUsableChanged: sync()
+            Component.onCompleted: sync()
+            Component.onDestruction: if (pane.deviceId === model.deviceId) { pane.deviceId = ""; pane.deviceName = "" }
         }
     }
 
@@ -218,12 +235,15 @@ ColumnLayout {
                 spacing: 0
                 Layout.fillWidth: true
                 PC3.Label {
+                    // KDE Connect sends HTML entities (&quot;): StyledText decodes them
+                    textFormat: Text.StyledText
                     text: note.model.appName + (note.model.title ? " · " + note.model.title : "")
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 PC3.Label {
+                    textFormat: Text.StyledText
                     text: note.model.notitext
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2

@@ -45,6 +45,14 @@ Reemplaza al menú de KDE (Kickoff). Es un widget de Plasma escrito solo en QML:
   instalado, el layout cae al panel por defecto de Plasma: nunca queda una
   barra sin botón de inicio.
 
+- **Qué teléfono muestra:** el primero que esté **vinculado y accesible**
+  según su propia interfaz (`isPaired && isReachable`). El filtro
+  `Paired | Reachable` de `DevicesModel` significa "cualquiera de los dos": en la
+  ISO live mostraba como conectado un teléfono que solo estaba en la misma red,
+  sin vincular (en una oficina habría aparecido el celular de otra persona).
+- Los textos de las notificaciones llegan con entidades HTML (`&quot;`): se
+  muestran con `Text.StyledText`.
+
 ## Por qué un menú propio
 
 Kickoff viene **compilado dentro de Plasma** (sus QML están dentro de

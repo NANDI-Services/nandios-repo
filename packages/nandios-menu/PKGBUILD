@@ -6,7 +6,7 @@
 # Plasma's own launchers use; the CI checks they still exist after every
 # Plasma update. See docs/18-menu-inicio.md.
 pkgname=nandios-menu
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="NandiOS start menu: Windows 11 style, with your phone on the right"
 arch=('any')
@@ -25,7 +25,7 @@ source=("menu-metadata.json"
 sha256sums=('8893910e3ab701a79aa683c8ee31a77a2464c6101c66121d13c5be3adfb0be89'
             'aa18d2e41e12d299209c5e41f330f3dc719c3ed4518148bd6b501d1ebd92ed63'
             'e5a892b501e3e0e52a47f91a75a23eadede522e79f7e60e75ea92ec3b5318532'
-            '2d2fabe0a8bb3c597597567b9b4760c4136a117bb994695af6f6802d29c88f06')
+            '0a819cd66c753109242155b7d14119c775d2b55055c17e5dda54af01a0fd96cf')
 
 package() {
   local w="$pkgdir/usr/share/plasma/plasmoids/org.nandios.startmenu"
