@@ -101,7 +101,11 @@ update() {  # the actual update; stdout = progress for the app
   if [ "$count" -eq 0 ] && [ "$before" = "$after" ]; then
     write_state uptodate 0 "Tu PC está al día."
   else
-    write_state ok "$count" "Se instalaron $count actualizaciones."
+    if [ "$count" -eq 1 ]; then
+      write_state ok 1 "Se instaló 1 actualización."
+    else
+      write_state ok "$count" "Se instalaron $count actualizaciones."
+    fi
   fi
   say "== Listo."
 }
