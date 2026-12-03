@@ -3,7 +3,7 @@
 #
 #  - The NandiOS start menu (with the phone, like Windows 11) instead of
 #    KDE's, once, for users created before it existed.
-#  - Desktop icons: Chrome, Mi celular, the ArtCraft office apps, the app
+#  - Desktop icons: Bienvenida, Chrome, Mi celular, the ArtCraft office apps, the app
 #    store, the home folder and the trash. Each one is placed ONCE: if the user
 #    deletes it, it does not come back (state file below).
 #  - Chrome is installed by Flatpak on first boot and often arrives after the
@@ -124,7 +124,7 @@ for (var i = 0; i < ps.length; i++) {
 # plasmashell may still be starting when autostart runs: retry for a minute
 for _ in $(seq 1 12); do use_start_menu && break; sleep 5; done
 
-for id in nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
+for id in nandi-welcome nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
           ai.storyteller.pdfcraft io.github.billsecond.mailcraft unigetui; do
   place_app "$id"
 done

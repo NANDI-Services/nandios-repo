@@ -232,55 +232,227 @@ def gaming_installed() -> bool:
         return False
 
 
+# ---------------------------------------------------------- quick guide
+# Chapters from the simplest to the most technical, grouped in three parts.
+# Each one: (icon, title, one-line lead, steps in HTML, button text, command).
+# Voice: short sentences, "vos", what to do and what happens; no jargon.
+GUIDE = [
+    ("Lo básico", "Lo mismo que hacías en Windows, en NandiOS.", [
+        ("start-here-kde", "El menú de inicio",
+         "Todo empieza en el botón de abajo a la izquierda, o con la tecla <b>Windows</b>.",
+         "<ul>"
+         "<li>Arriba tenés <b>Fijadas</b>: tus programas de siempre, a un clic.</li>"
+         "<li>Escribí para buscar: programas, archivos y ajustes.</li>"
+         "<li>A la derecha está <b>tu celular</b>: batería, notificaciones y fotos.</li>"
+         "<li>Abajo, <b>Apagar</b> y <b>Reiniciar</b>.</li></ul>",
+         "", None),
+        ("folder", "Tus archivos",
+         "Documentos, Descargas, Imágenes: las mismas carpetas de siempre.",
+         "<ul>"
+         "<li>Abrí <b>Archivos</b> desde la barra de tareas o con <b>Windows + E</b>.</li>"
+         "<li>Un pendrive o un disco aparece solo al enchufarlo, a la izquierda.</li>"
+         "<li>Lo que borrás va a la <b>Papelera</b>, en el escritorio: se puede recuperar.</li></ul>",
+         "Abrir mis archivos", ["dolphin"]),
+        ("input-keyboard", "Atajos de teclado",
+         "Los atajos de Windows funcionan igual.",
+         "<table cellspacing='6'>"
+         + "".join(f"<tr><td><span style='font-family:\"{TITLE_FONT}\"; color:{GOLD}'>{k}</span></td>"
+                   f"<td>&nbsp;&nbsp;{w}</td></tr>" for k, w in [
+                       ("Windows", "Menú de inicio"),
+                       ("Windows + E", "Archivos"),
+                       ("Windows + Shift + S", "Recortar una parte de la pantalla"),
+                       ("Impr Pant", "Captura de pantalla"),
+                       ("Alt + Tab", "Cambiar de ventana"),
+                       ("Ctrl + Shift + Esc", "Administrador de tareas"),
+                       ("Windows + L", "Bloquear la computadora"),
+                   ])
+         + "</table>",
+         "", None),
+        ("system-software-install", "Instalar programas",
+         "Como el celular: se instalan desde una tienda, sin bajar instaladores de páginas web.",
+         "<ul>"
+         "<li>Abrí la <b>Tienda de apps</b>, buscá el programa por su nombre y tocá <b>Instalar</b>.</li>"
+         "<li>Desde ahí también se actualizan y se desinstalan.</li>"
+         "<li>¿Te llegó un archivo <b>.exe</b>? Hacele doble clic: NandiOS te dice si ya tenés algo "
+         "parecido, si existe para NandiOS o si se puede abrir igual.</li></ul>",
+         "Abrir la Tienda", ["unigetui"]),
+    ]),
+    ("Tu día a día", "Trabajo, celular, impresora y juegos.", [
+        ("x-office-document", "Word, Excel y PowerPoint",
+         "Tus documentos de Office se abren con doble clic, como siempre.",
+         "<ul>"
+         "<li><b>WordCraft</b> abre y guarda archivos de Word (.docx).</li>"
+         "<li><b>GridCraft</b>, los de Excel (.xlsx). <b>DeckCraft</b>, las presentaciones (.pptx).</li>"
+         "<li><b>PdfCraft</b> lee, completa y firma PDF. <b>MailCraft</b> es tu correo.</li></ul>",
+         "Abrir WordCraft", ["wordcraft"]),
+        ("smartphone", "Mi celular",
+         "Mirá y manejá tu Android desde la computadora, como en una Mac con un iPhone.",
+         "<ol>"
+         "<li>Abrí <b>Mi celular</b> y seguí los pasos: se activa una sola vez.</li>"
+         "<li>En el celular, elegí <b>Vincular con código</b> y escribí los 6 números en la PC.</li>"
+         "<li>Listo: ves la pantalla del celular, pasás fotos con un clic y te llegan sus "
+         "notificaciones.</li></ol>"
+         "El celular y la computadora tienen que estar en el <b>mismo Wi-Fi</b>. Si la red no lo "
+         "permite (algunas oficinas), funciona también con el cable USB.",
+         "Abrir Mi celular", ["nandi-celular"]),
+        ("printer", "Imprimir y escanear",
+         "La mayoría de las impresoras se reconocen solas, por USB o por Wi-Fi.",
+         "<ul>"
+         "<li>Enchufala o conectala a la misma red y probá imprimir.</li>"
+         "<li>Si no aparece, tocá <b>Agregar impresora</b>: NandiOS busca el driver por vos.</li>"
+         "<li>Para escanear, abrí <b>Escáner</b>.</li></ul>",
+         "Impresoras", ["systemsettings", "kcm_printer_manager"]),
+        ("input-gaming", "Juegos",
+         "Steam, Epic, GOG y juegos de Windows, preparados con un botón.",
+         "<ul>"
+         "<li>En la Bienvenida, tarjeta <b>Juegos</b> → <b>Preparar la PC para juegos</b>.</li>"
+         "<li>Se instala todo y se elige el driver de video justo para tu PC.</li>"
+         "<li>Si no lo usás, se desinstala desde el mismo lugar.</li></ul>",
+         "Modo juegos", ["nandios-juegos"]),
+    ]),
+    ("Para cuidar la PC", "Tu computadora se cuida sola. Acá ves cómo, y qué hacer si algo falla.", [
+        ("system-software-update", "Actualizaciones",
+         "Se instalan solas, como en Windows Update, sin interrumpirte.",
+         "<ul>"
+         "<li>Dos veces por día, si la computadora está enchufada.</li>"
+         "<li>Llegan de dos lados: las <b>de NandiOS</b> (nuestras mejoras) y las <b>del sistema</b> "
+         "(Arch Linux, la base de NandiOS: seguridad, drivers, escritorio).</li>"
+         "<li>Antes de cada una se guarda una <b>instantánea</b>. Si después algo no anda, en "
+         "<b>NandiOS Update</b> tocás <b>Deshacer</b> y vuelve todo como estaba.</li></ul>",
+         "Abrir NandiOS Update", ["nandios-update"]),
+        ("document-save", "Copias de seguridad",
+         "Tus fotos y documentos, copiados solos a un disco externo.",
+         "<ol>"
+         "<li>Enchufá un pendrive o disco externo.</li>"
+         "<li>Cuando pregunte, tocá <b>Usar para copias</b>.</li>"
+         "<li>Desde ahí se copia todos los días lo que cambió. Cada copia queda en una carpeta con "
+         "su fecha, fácil de abrir.</li></ol>",
+         "Configurar copias", ["nandios-backup"]),
+        ("help-browser", "¿Algo no anda?",
+         "Sin internet, sin sonido, disco lleno, la impresora no imprime: empezá por acá.",
+         "<ul>"
+         "<li><b>Mi PC anda mal</b> revisa la computadora en segundos y te muestra qué está bien y "
+         "qué no.</li>"
+         "<li><b>Arreglar todo</b> soluciona lo más común con un clic.</li>"
+         "<li>Si sigue sin andar, genera un <b>informe para el soporte técnico NANDI</b> y te "
+         "conecta con un técnico.</li></ul>",
+         "Mi PC anda mal", ["nandios-ayuda"]),
+        ("edit-undo", "Si la computadora no arranca bien",
+         "El último recurso, para cuando ni siquiera llega al escritorio.",
+         "<ol>"
+         "<li>Reiniciá la computadora.</li>"
+         "<li>En el menú negro del principio elegí <b>NandiOS snapshots</b>.</li>"
+         "<li>Elegí la fecha anterior al problema: arranca como estaba ese día.</li></ol>"
+         "Tus archivos personales no se tocan. Para dejarlo así de forma permanente, pedí "
+         "asistencia técnica.",
+         "", None),
+    ]),
+]
+
+CHAPTER_STYLE = f"""
+QFrame#chapter {{ background: {NAVY_LIFTED}; border: 1px solid {NAVY_BORDER}; border-radius: 12px; }}
+QFrame#chapter:hover {{ border-color: rgba(193, 142, 58, 0.35); }}
+QFrame#chapter[open="true"] {{ border-color: rgba(193, 142, 58, 0.55); }}
+QLabel#chapterNumber {{ background: {GOLD}; color: {DEEP_NAVY}; border-radius: 15px;
+                       font-family: "{TITLE_FONT}"; font-weight: 700; font-size: 14px; }}
+QWidget#chapterBody {{ background: transparent; }}
+QLabel#partTitle {{ font-family: "{TITLE_FONT}"; font-size: 20px; font-weight: 600; color: {WHITE}; }}
+QLabel#guideHero {{ background: {NAVY_MEDIUM}; border: 1px solid rgba(193, 142, 58, 0.30);
+                    border-radius: 12px; padding: 18px 22px; }}
+"""
+
+
+class Chapter(QFrame):
+    """A guide chapter: the header is always visible, a click opens the rest."""
+
+    def __init__(self, number: int, icon: str, title: str, lead: str, body: str,
+                 action: str, command: list[str] | None, parent_page: QWidget) -> None:
+        super().__init__()
+        self.setObjectName("chapter")
+        self.setCursor(Qt.PointingHandCursor)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setSpacing(8)
+
+        head = QHBoxLayout()
+        head.setSpacing(14)
+        num = QLabel(str(number))
+        num.setObjectName("chapterNumber")
+        num.setAlignment(Qt.AlignCenter)
+        num.setFixedSize(30, 30)
+        head.addWidget(num, alignment=Qt.AlignTop)
+        ico = QLabel()
+        ico.setPixmap(QIcon.fromTheme(icon, QIcon.fromTheme("help-about")).pixmap(32, 32))
+        head.addWidget(ico, alignment=Qt.AlignTop)
+        texts = QVBoxLayout()
+        texts.setSpacing(2)
+        texts.addWidget(label(title, "cardTitle"))
+        texts.addWidget(label(lead, css_class="muted"))
+        head.addLayout(texts, 1)
+        self.arrow = QLabel()
+        head.addWidget(self.arrow, alignment=Qt.AlignTop)
+        lay.addLayout(head)
+
+        self.body = QWidget()
+        self.body.setObjectName("chapterBody")   # transparent via CHAPTER_STYLE, not its children
+        b = QVBoxLayout(self.body)
+        b.setContentsMargins(44 + 32, 2, 0, 2)
+        b.setSpacing(10)
+        b.addWidget(label(body))
+        if command:
+            row = QHBoxLayout()
+            row.addWidget(button(action, lambda: launch(parent_page, command), primary=True))
+            row.addStretch(1)
+            b.addLayout(row)
+        lay.addWidget(self.body)
+        self.set_open(False)
+
+    def set_open(self, opened: bool) -> None:
+        self.body.setVisible(opened)
+        self.arrow.setText(f"<span style='color:{GOLD}; font-size:18px'>{'▾' if opened else '▸'}</span>")
+        self.setProperty("open", "true" if opened else "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton:
+            self.set_open(not self.body.isVisible())
+        super().mousePressEvent(event)
+
+
 class QuickGuide(QWidget):
     def __init__(self) -> None:
         super().__init__()
+        self.setStyleSheet(CHAPTER_STYLE)
         inner = QWidget()
         lay = QVBoxLayout(inner)
         lay.setContentsMargins(4, 20, 16, 16)
-        lay.setSpacing(14)
+        lay.setSpacing(10)
 
-        lay.addWidget(label("Instalar programas sin archivos .exe", "sectionTitle"))
+        hero = label(
+            f"<span style='font-family:\"{TITLE_FONT}\"; font-size:18px; font-weight:600'>"
+            "Diez minutos para sentirte en casa</span><br>"
+            f"<span style='color:{STEEL}'>Empezamos por lo que ya conocés de Windows y terminamos "
+            "en cómo se cuida sola la computadora. Tocá cada tema para abrirlo; no hace falta leer "
+            "todo de una.</span>", "guideHero")
+        lay.addWidget(hero)
+
+        number = 0
+        self.chapters: list[Chapter] = []
+        for part, subtitle, chapters in GUIDE:
+            lay.addSpacing(12)
+            lay.addWidget(label(part, "partTitle"))
+            lay.addWidget(label(subtitle, css_class="muted"))
+            for icon, title, lead, body, action, command in chapters:
+                number += 1
+                ch = Chapter(number, icon, title, lead, body, action, command, self)
+                self.chapters.append(ch)
+                lay.addWidget(ch)
+        self.chapters[0].set_open(True)   # the first one, open: shows how it works
+        lay.addSpacing(8)
         lay.addWidget(label(
-            "En NandiOS no se descargan instaladores de páginas web. Abrí la <b>Tienda de apps</b> "
-            "(UniGetUI), buscá el programa por su nombre y presioná <b>Instalar</b>. Desde el mismo "
-            "lugar se actualiza y se desinstala. Los programas vienen de los repositorios de NandiOS, "
-            "de Arch Linux y de Flathub, verificados con firma digital.", css_class="muted"))
-
-        lay.addWidget(label("Volver atrás si una actualización sale mal", "sectionTitle"))
-        lay.addWidget(label(
-            "Antes de cada actualización el sistema guarda una instantánea (Snapper + Btrfs). "
-            "Si después de actualizar algo deja de funcionar:<br>"
-            "1. Reiniciá la computadora.<br>"
-            "2. En el menú de arranque elegí <b>NandiOS snapshots</b>.<br>"
-            "3. Elegí la instantánea con la fecha anterior a la actualización.<br>"
-            "El sistema arranca tal como estaba en ese momento, en modo de solo lectura: tus "
-            "archivos personales no se tocan. Para dejarlo así de forma permanente, solicitá "
-            "asistencia técnica.", css_class="muted"))
-
-        lay.addWidget(label("Atajos útiles", "sectionTitle"))
-        table = QFrame()
-        table.setObjectName("card")
-        t = QGridLayout(table)
-        t.setContentsMargins(20, 14, 20, 14)
-        t.setHorizontalSpacing(28)
-        t.setVerticalSpacing(10)
-        shortcuts = [
-            ("Win + Shift + S", "Recortar una parte de la pantalla"),
-            ("Impr Pant", "Captura de pantalla"),
-            ("Ctrl + Shift + Esc", "Administrador de tareas (Mission Center)"),
-            ("Win", "Menú de inicio"),
-            ("Win + E", "Explorador de archivos"),
-            ("Win + L", "Bloquear la sesión"),
-            ("Alt + Tab", "Cambiar de ventana"),
-            ("Ctrl + Alt + T", "Terminal"),
-        ]
-        for row, (keys, what) in enumerate(shortcuts):
-            k = label(f"<span style='font-family:\"{TITLE_FONT}\"; color:{GOLD}'>{keys}</span>", wrap=False)
-            t.addWidget(k, row, 0)
-            t.addWidget(label(what), row, 1)
-        t.setColumnStretch(1, 1)
-        lay.addWidget(table)
+            "¿Te quedó alguna duda? En la pestaña <b>Soporte técnico</b> te atiende una persona de "
+            "NANDI.", css_class="muted"))
         lay.addStretch(1)
 
         outer = QVBoxLayout(self)
