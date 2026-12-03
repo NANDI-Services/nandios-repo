@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Copias de seguridad
+GenericName=Historial de archivos
+Comment=Copiá tus documentos y fotos a un disco externo todos los días
+Exec=nandios-backup
+Icon=drive-harddisk
+Terminal=false
+Categories=System;Utility;
+Keywords=copia;copias;backup;respaldo;historial de archivos;recuperar;restaurar;

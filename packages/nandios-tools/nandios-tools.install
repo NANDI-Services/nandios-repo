@@ -2,6 +2,7 @@ post_install() {
   # Automatic updates (system) and their notifications (every user)
   systemctl enable --now nandios-update.timer >/dev/null 2>&1 || true
   systemctl --global enable nandios-update-notify.timer >/dev/null 2>&1 || true
+  systemctl --global enable nandios-backup.timer >/dev/null 2>&1 || true
   # "Volver atrás" lists the update snapshots as the user: let admins read them
   if [ -f /etc/snapper/configs/root ] && grep -q '^ALLOW_GROUPS=""' /etc/snapper/configs/root; then
     sed -i 's/^ALLOW_GROUPS=""/ALLOW_GROUPS="wheel"/' /etc/snapper/configs/root
@@ -13,4 +14,5 @@ post_upgrade() {
 pre_remove() {
   systemctl disable --now nandios-update.timer >/dev/null 2>&1 || true
   systemctl --global disable nandios-update-notify.timer >/dev/null 2>&1 || true
+  systemctl --global disable nandios-backup.timer >/dev/null 2>&1 || true
 }

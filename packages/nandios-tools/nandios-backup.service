@@ -1,0 +1,8 @@
+[Unit]
+Description=NandiOS backups (copy to the external disk, or offer a new one)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-backup-run auto
+Nice=15
+IOSchedulingClass=idle

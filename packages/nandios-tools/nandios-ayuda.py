@@ -174,6 +174,26 @@ def check_memory() -> Check:
     return Check("Memoria", "ok", f"{avail * 100:.0f} % disponible.")
 
 
+def check_backup() -> Check:
+    conf = {}
+    try:
+        with open(os.path.expanduser("~/.config/nandios-backup.conf"), encoding="utf-8") as f:
+            conf = dict(line.rstrip("\n").split("=", 1) for line in f if "=" in line)
+    except OSError:
+        pass
+    open_backup = dict(open_cmd=["nandios-backup"], open_text="Copias de seguridad")
+    if not conf.get("uuid"):
+        return Check("Copias de seguridad", "info", "No hay copias de tus archivos. Conviene configurarlas con "
+                     "un disco externo.", **open_backup)
+    last = int(conf.get("last", "0") or 0)
+    days = (time.time() - last) / 86400 if last else None
+    if days is None or days > 14:
+        return Check("Copias de seguridad", "warn", "Hace más de dos semanas que no se hace una copia: "
+                     "conectá el disco de copias.", **open_backup)
+    return Check("Copias de seguridad", "ok", f"Última copia hace {int(days)} día{'s' if int(days) != 1 else ''}."
+                 if days >= 1 else "Última copia hoy.")
+
+
 def check_battery() -> Check | None:
     for bat in sorted(p for p in os.listdir("/sys/class/power_supply") if p.startswith("BAT")):
         base = f"/sys/class/power_supply/{bat}"
@@ -193,7 +213,7 @@ def check_battery() -> Check | None:
 
 
 CHECKS = [check_disk, check_internet, check_updates, check_pacman_lock, check_services, check_sound,
-          check_printers, check_time, check_memory, check_battery]
+          check_printers, check_time, check_backup, check_memory, check_battery]
 
 
 def run_checks() -> list[Check]:
@@ -330,6 +350,8 @@ class Ayuda(QWidget):
             row = QHBoxLayout()
             row.addWidget(label(f"{dot(self.COLORS[c.state])} <b>{c.title}</b><br>"
                                 f"<span style='color:{STEEL}'>{c.detail}</span>"), 1)
+            if c.state == "info" and c.open_cmd:
+                row.addWidget(button(c.open_text, lambda _=False, cmd=c.open_cmd: launch(self, cmd)))
             if c.state in ("warn", "bad"):
                 if c.open_cmd:
                     row.addWidget(button(c.open_text, lambda _=False, cmd=c.open_cmd: launch(self, cmd)))

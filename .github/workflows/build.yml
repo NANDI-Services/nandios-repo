@@ -262,8 +262,9 @@ jobs:
       - name: NandiOS tools install and load
         run: |
           pacman -S --noconfirm nandios-tools
-          for f in /usr/bin/nandios-update /usr/bin/nandios-exe /usr/bin/nandios-ayuda; do python -m py_compile $f; done
-          for f in /usr/lib/nandios/nandios-update-helper /usr/lib/nandios/nandios-update-notify /usr/lib/nandios/nandios-fix; do bash -n $f; done
+          for f in /usr/bin/nandios-update /usr/bin/nandios-exe /usr/bin/nandios-ayuda /usr/bin/nandios-backup; do python -m py_compile $f; done
+          for f in /usr/lib/nandios/nandios-update-helper /usr/lib/nandios/nandios-update-notify /usr/lib/nandios/nandios-fix /usr/lib/nandios/nandios-backup-run; do bash -n $f; done
+          systemd-analyze verify --user /usr/lib/systemd/user/nandios-backup.service /usr/lib/systemd/user/nandios-backup.timer || true
           python -c "import xml.dom.minidom; xml.dom.minidom.parse('/usr/share/polkit-1/actions/org.nandios.tools.policy')"
           systemd-analyze verify /usr/lib/systemd/system/nandios-update.service /usr/lib/systemd/system/nandios-update.timer
           # the helpers refuse anything outside their fixed list

@@ -1,0 +1,135 @@
+#!/bin/bash
+# NandiOS backups (user part, like Windows "File History"). No root needed.
+#
+#   nandios-backup-run now       back up to the chosen disk, now
+#   nandios-backup-run auto      timer: back up if the disk is connected and the
+#                                last copy is older than 20 h; if no disk is
+#                                chosen yet, offer a newly connected one
+#   nandios-backup-run disks     list external disks (uuid|label|fstype|size|mounted)
+#
+# Each copy is a plain dated folder on the disk:
+#   NandiOS-Copias/<host>-<user>/2026-12-03_1015/{Documentos,Imágenes,...}
+# On ext4/btrfs/xfs/NTFS unchanged files are hard links to the previous copy
+# (rsync --link-dest): they take no extra space. See docs/23-copias.md.
+set -u
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/nandios-backup.conf"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nandios"
+LOG="$STATE_DIR/backup.log"
+mkdir -p "$STATE_DIR"
+
+conf() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | head -1; }
+set_conf() {  # key value
+  touch "$CONF"
+  if grep -q "^$1=" "$CONF"; then sed -i "s|^$1=.*|$1=$2|" "$CONF"; else echo "$1=$2" >> "$CONF"; fi
+}
+notify() { command -v notify-send >/dev/null && notify-send -a "Copias de seguridad" -i drive-harddisk "$@"; }
+
+external_disks() {  # uuid|label|fstype|size|mountpoint, removable or USB, with a filesystem
+  # JSON + Python, never eval: a disk label is untrusted text ("$(...)" in a
+  # pendrive label must not run anything)
+  lsblk -J -o UUID,LABEL,FSTYPE,SIZE,MOUNTPOINT,HOTPLUG,TRAN 2>/dev/null | python3 -c '
+import json, sys
+def walk(devs, tran=None):
+    for d in devs:
+        t = d.get("tran") or tran
+        yield d, t
+        yield from walk(d.get("children", []), t)
+def clean(v):
+    return str(v or "").replace("|", "/").replace(chr(10), " ")
+for d, tran in walk(json.load(sys.stdin).get("blockdevices", [])):
+    if not d.get("uuid") or not (d.get("hotplug") or tran == "usb"):
+        continue
+    if d.get("fstype") not in ("ext4", "btrfs", "xfs", "ntfs", "ntfs3", "exfat", "vfat"):
+        continue
+    print("|".join([d["uuid"], clean(d.get("label")) or "Disco " + clean(d.get("size")),
+                    d["fstype"], clean(d.get("size")), clean(d.get("mountpoint"))]))
+'
+}
+
+mount_point() {  # mount the disk if needed (udisks: no password for removable media)
+  local uuid=$1 mp
+  mp=$(findmnt -rn -S "UUID=$uuid" -o TARGET | head -1)
+  if [ -z "$mp" ] && [ -e "/dev/disk/by-uuid/$uuid" ]; then
+    udisksctl mount -b "/dev/disk/by-uuid/$uuid" --no-user-interaction >/dev/null 2>&1
+    mp=$(findmnt -rn -S "UUID=$uuid" -o TARGET | head -1)
+  fi
+  echo "$mp"
+}
+
+sources() {  # the user's folders, by their real (localised) names
+  local d
+  for key in DOCUMENTS PICTURES DESKTOP MUSIC VIDEOS DOWNLOAD; do
+    d=$(xdg-user-dir "$key" 2>/dev/null)
+    [ -n "$d" ] && [ "$d" != "$HOME" ] && [ -d "$d" ] && echo "$d"
+  done
+}
+
+backup() {
+  local uuid mp fstype dest stamp prev keep src n
+  uuid=$(conf uuid)
+  [ -n "$uuid" ] || { echo "No hay un disco elegido."; return 2; }
+  mp=$(mount_point "$uuid")
+  [ -n "$mp" ] || { echo "El disco de copias no está conectado."; return 3; }
+  fstype=$(findmnt -rn -S "UUID=$uuid" -o FSTYPE | head -1)
+  dest="$mp/NandiOS-Copias/$(hostname)-$(id -un)"
+  mkdir -p "$dest" || { echo "No se puede escribir en el disco."; return 4; }
+  stamp=$(date +%Y-%m-%d_%H%M)
+  prev=$(ls -1d "$dest"/20??-??-??_???? 2>/dev/null | tail -1)
+  echo "Copiando a $dest/$stamp…"
+  local args=(-a --exclude='.cache/' --exclude='*.tmp' --exclude='*.part')
+  local links=1 name extra
+  case "$fstype" in
+    vfat|exfat) args=(-rt --modify-window=2 --exclude='*.tmp' --exclude='*.part'); keep=3; links=0 ;;   # no hard links
+    *) keep=30 ;;
+  esac
+  rm -rf "$dest"/*.partial   # a copy interrupted before (disk unplugged)
+  mkdir -p "$dest/$stamp.partial"
+  n=0
+  while read -r src; do
+    name=$(basename "$src")
+    extra=()
+    # unchanged files become hard links to the same folder of the previous copy
+    [ "$links" = 1 ] && [ -n "$prev" ] && [ -d "$prev/$name" ] && extra=(--link-dest="$prev/$name")
+    rsync "${args[@]}" "${extra[@]}" "$src/" "$dest/$stamp.partial/$name/" >> "$LOG" 2>&1 || n=$((n + 1))
+  done < <(sources)
+  # a copy only counts once complete
+  mv "$dest/$stamp.partial" "$dest/$stamp"
+  ls -1d "$dest"/20??-??-??_???? | head -n -"$keep" | while read -r old; do rm -rf "$old"; done
+  set_conf last "$(date +%s)"
+  [ "$n" -eq 0 ] && echo "Copia terminada." || echo "Copia terminada, con $n carpetas que no se pudieron copiar enteras."
+}
+
+case "${1:-}" in
+  now)
+    backup
+    ;;
+  auto)
+    uuid=$(conf uuid)
+    if [ -z "$uuid" ]; then
+      # nothing chosen: offer a newly connected external disk, once per disk
+      [ "$(conf ask)" = no ] && exit 0
+      while IFS='|' read -r u label fs size mp; do
+        grep -qx "$u" "$STATE_DIR/backup-asked" 2>/dev/null && continue
+        echo "$u" >> "$STATE_DIR/backup-asked"
+        action=$(notify -A use="Usar este disco" -A no="No" \
+          "¿Usar «$label» para copias de seguridad?" \
+          "NandiOS puede copiar tus documentos, fotos y archivos a este disco todos los días, cuando esté conectado.")
+        [ "$action" = use ] && exec nandios-backup --use "$u"
+        break
+      done < <(external_disks)
+      exit 0
+    fi
+    [ "$(conf enabled)" = 0 ] && exit 0
+    last=$(conf last); last=${last:-0}
+    [ $(( $(date +%s) - last )) -lt 72000 ] && exit 0      # once a day (20 h)
+    [ -e "/dev/disk/by-uuid/$uuid" ] || exit 0              # disk not connected
+    notify "Copia de seguridad en curso" "Podés seguir usando la computadora."
+    msg=$(backup | tail -1)
+    notify "Copia de seguridad" "$msg"
+    ;;
+  disks)
+    external_disks
+    ;;
+  *)
+    echo "uso: nandios-backup-run now|auto|disks"; exit 2 ;;
+esac

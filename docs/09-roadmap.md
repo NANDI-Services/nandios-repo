@@ -58,6 +58,7 @@
 - [x] NandiOS Update (como Windows Update), con pausa de flota desde NANDI.
 - [x] Doble clic en un `.exe`: versión para NandiOS, alternativa o Wine.
 - [x] "Mi PC anda mal": diagnóstico, reparación e informe para soporte.
+- [x] Copias de seguridad diarias a un disco externo (como el Historial de archivos).
 - [ ] Probar Mi celular con teléfonos reales (Samsung, Motorola, Xiaomi; iPhone).
 - [x] `nandios-branding`: fondo, tema global, isotipo en el botón de inicio,
       acento dorado, SDDM, tema de GRUB ([detalle](14-branding.md)).

@@ -1,0 +1,51 @@
+# 23 · Copias de seguridad (`nandios-backup`)
+
+Como el **"Historial de archivos" de Windows**: se elige un disco externo una
+vez y, cada día que está conectado, NandiOS copia los archivos del usuario.
+Las copias son **carpetas comunes con fecha**: para recuperar algo alcanza con
+abrir la copia y copiar el archivo de vuelta, sin programas especiales.
+
+## Cómo se usa
+
+- **Al enchufar un disco externo** (USB o extraíble con ext4, btrfs, xfs, NTFS,
+  exFAT o FAT), si todavía no hay disco de copias: notificación
+  *"¿Usar «Disco» para copias de seguridad?"* → **Usar este disco** abre la app y
+  hace la primera copia. Se pregunta una sola vez por disco.
+- **Todos los días**: el timer de usuario `nandios-backup.timer` (cada 15 min)
+  copia si el disco está conectado y la última copia tiene más de 20 h. Monta
+  el disco solo (`udisksctl`, sin contraseña para medios extraíbles) y avisa al
+  empezar y al terminar.
+- **App "Copias de seguridad"**: estado (última copia, disco conectado o no),
+  *Hacer una copia ahora*, lista de copias con *Abrir* (Dolphin), *Cambiar de
+  disco* y la casilla de copias automáticas.
+- **Mi PC anda mal** avisa si nunca se configuraron o si pasaron más de dos
+  semanas sin copia.
+
+## Qué se copia y cómo
+
+Las carpetas del usuario, con su nombre real (`xdg-user-dir`): Documentos,
+Imágenes, Escritorio, Música, Vídeos y Descargas. No el sistema ni los
+programas: se reinstalan y además tienen sus instantáneas
+([NandiOS Update](20-nandios-update.md)).
+
+```
+DISCO/NandiOS-Copias/<equipo>-<usuario>/2026-12-03_1015/Documentos/…
+                                        2026-12-04_0930/…
+```
+
+- `rsync -a` a `FECHA.partial` y, al terminar, se renombra a `FECHA`: una copia
+  cortada (disco desenchufado) nunca cuenta como copia, y la próxima la borra.
+- **ext4 / btrfs / xfs / NTFS:** cada carpeta usa `--link-dest` a la misma
+  carpeta de la copia anterior: los archivos que no cambiaron son enlaces duros
+  y no ocupan lugar otra vez (como Time Machine). Se guardan las últimas 30.
+- **exFAT / FAT** (sin enlaces duros): cada copia es completa; se guardan 3.
+- Lo que ya había en el disco no se toca.
+
+Configuración: `~/.config/nandios-backup.conf` (`uuid`, `label`, `enabled`,
+`last`). Registro: `~/.local/state/nandios/backup.log`.
+
+## Seguridad
+
+La lista de discos sale de `lsblk -J` y se lee con Python, **sin `eval`**: la
+etiqueta de un pendrive es texto ajeno (una etiqueta `$(…)` no debe ejecutar
+nada). Todo corre como el usuario, sin permisos de administrador.

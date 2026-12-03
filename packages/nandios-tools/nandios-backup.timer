@@ -1,0 +1,9 @@
+[Unit]
+Description=NandiOS backups: look for the backup disk every 15 minutes
+
+[Timer]
+OnStartupSec=3min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target
