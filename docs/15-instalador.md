@@ -170,10 +170,17 @@ dos errores:
    `resolv.conf` común (copia del de la sesión en vivo) durante la
    instalación, y el último comando de `shellprocess-finalize` vuelve a poner
    el enlace.
-2. **"No pudo crear una tabla de particiones".** No se reprodujo en la VM con
-   un disco que ya tenía NandiOS (la partición pasó a la primera). Volver a
-   tocar *Instalar* suele andar. Si se repite, guardar
-   `~/.cache/calamares/session.log` de la sesión en vivo antes de reiniciar.
+2. **"No pudo crear una tabla de particiones".** Es consecuencia del error 1
+   (reproducido en la VM, 1.0.1-16): pacman deja un `gpg-agent` corriendo
+   *dentro* de la instalación fallida; Calamares desmonta "en diferido" y ese
+   proceso mantiene vivo el btrfs del disco. Al reintentar sin reiniciar,
+   `sfdisk` dice "Este disco está actualmente en uso". Ahora:
+   - el primer paso de la instalación es `shellprocess@freedisks`
+     (`/usr/lib/nandios/installer/free-disks`): detiene gpg-agent, dirmngr,
+     keyboxd, pacman... que corran desde otra raíz que no sea la sesión en
+     vivo;
+   - `nandiosapps` y el final de `shellprocess-finalize` cierran el agente
+     de la instalación (`gpgconf --kill all`).
 
 ## Casillas en las preguntas de "varias" (`calamares` 3.4.2-5)
 

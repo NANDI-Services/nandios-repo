@@ -142,6 +142,8 @@ def run():
         _write_target("/var/lib/nandios/firstboot-packages", " ".join(wanted) + "\n")
         target_env_call(["systemctl", "enable", "nandios-firstboot-packages.service"])
         _install_now(wanted)
+        # pacman's gpg-agent would keep running inside the target (disk busy)
+        target_env_call(["gpgconf", "--homedir", "/etc/pacman.d/gnupg", "--kill", "all"])
 
     # 2. Flatpak apps (Chrome, Brave, Zoom...): out of the pacman operations,
     #    installed on the first boot with internet.

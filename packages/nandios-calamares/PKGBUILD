@@ -7,7 +7,7 @@
 # See docs/15-instalador.md.
 pkgname=nandios-calamares
 pkgver=1.0.1
-pkgrel=15
+pkgrel=16
 pkgdesc="NandiOS installer configuration and branding for Calamares"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
@@ -36,6 +36,8 @@ source=("branding.desc"
         "removeuser.conf"
         "services-systemd.conf"
         "shellprocess-cleanup.conf"
+        "shellprocess-freedisks.conf"
+        "free-disks"
         "shellprocess-prepare.conf"
         "unpackfs.conf"
         "users.conf"
@@ -68,14 +70,16 @@ sha256sums=('002026c58fdb7348383315e4702bcf40ad505f93221b79f87153a0ab7820567f'
             '295dc6dbdf7bcbdd0ad0fee4a9d1f92a39aa31a6856f1bb71655435a4ecf4ed1'
             '0dd808f22769d8ff625230ba18b1572eae1d90de87ef98f9c534130a07dde7b9'
             '8e26b2e7e83a7fba64b6602bb027fb9e311563501533abfd7c7327a82eb69e76'
+            '5293d6400e3e49a8efb2054190e9660393c97fec78133c85983d419350a8a088'
+            '72327bfdf91d834405208c1b48ef2f43c649df1ca60e5d6341dd9acdca630a49'
             '390162ecde41234b66748c26f12b3636932f0afab65af534a70471667e1c39a4'
             'bc840a9ebf4e6e1a5973903517d4a5fabeca4b987601ce30459221039455d2a8'
             '56d711eba1fc190204065912701aec7208c9a450e7bda09302f8818e0aa3b35b'
             '9f90d0aeab2ed6f5701c77c79ca41ddbb77b12318b9a94ad4cd0ff60071c0e69'
-            '13cef096f3b686bedbbf9b593bf5f18787c9e622b5e995ed969b66f76dd20af4'
+            'eba0962c2415ad61025a73f25cb7fa236ed3c278abd27ea20e239ec06055feaa'
             'ef6e3e69878aec10a4e42c5541f25f6333d425d4934c1b2b56b80cdf0c55f952'
-            '183e3cbfdf51a653904bd1d400e2bba0fdde13bff1e92cfa6e014cb624a642ca'
-            'e3d641b3b12b1370bde847107e5752feb5038dd8bd6f1160036853ff970e0143'
+            'c978de0efc68a2f2352bd43e8898277128917429335b140a86cb86328c76f497'
+            '71c453c42e7e2e2e4c3c4d5ddde2ebccdb6d252e4b1472f9d119849ad3f301c1'
             '3cdf3bf922f661aa08ef7cfb3d58f13598ab4a42b4a3df88c1c84b03287380e0')
 
 package() {
@@ -105,6 +109,7 @@ package() {
     install -Dm644 "$f2" "$etc/branding/nandios/$(basename "$f2")"
   done
   install -Dm755 cleanup "$pkgdir/usr/lib/nandios/installer/cleanup"
+  install -Dm755 free-disks "$pkgdir/usr/lib/nandios/installer/free-disks"
 
   # "Instalar NandiOS" in the menu (and on the live desktop, see nandios-iso)
   install -Dm644 install-nandios.desktop "$pkgdir/usr/share/applications/install-nandios.desktop"
