@@ -89,3 +89,53 @@ día"** y no se instalaba nada.
 
 Para revisar una PC: `systemctl list-timers nandios-update.timer` (tiene que
 mostrar una fecha en `NEXT`) y `cat /var/lib/nandios-update/state`.
+
+## Ventana sin consola (1.3.0)
+
+Pedido: "que el usuario no se asuste". La ventana ya no muestra la salida de
+pacman; muestra lo mismo que Windows Update:
+
+- **Barra de progreso** y un estado en palabras: *Buscando actualizaciones…*,
+  *Descargando N actualizaciones…*, *Instalando… 45 %*, *Terminando…*,
+  *Actualizando apps de Flathub…*.
+- **Una fila por actualización**, con ícono, nombre y estado (*Pendiente*,
+  *Instalando… 3 de 23*, *✔ Instalado*, *No se instaló*). Los nombres se
+  arman así (`build_items`, primera regla que coincide):
+  1. reglas fijas para lo que la gente no conoce por nombre: *Núcleo del
+     sistema (Linux)*, *Controladores de hardware*, *Driver de video NVIDIA*,
+     *Controladores de video*, *Sonido*, *Redes, Wi-Fi y Bluetooth*,
+     *Impresoras y escáneres*, *Base del sistema*, *Arranque y protección del
+     sistema*, *Mejoras de NandiOS*, *Tipografías*;
+  2. grupos de pacman en una sola fila: *Escritorio KDE Plasma*
+     (`plasma`), *Bibliotecas del escritorio (KDE)* (`kf6`), *Bibliotecas de
+     ventanas (Qt)* (`qt6`), *Sistema gráfico* (`xorg`);
+  3. apps con su nombre de verdad, leído de su `.desktop`
+     (`Name[es_AR]` → `Name[es]` → `Name`) y su ícono: *Kate*, *Gwenview*;
+  4. el resto: *Componentes del sistema* (si es uno solo, dice cuál).
+- **Ver detalles** muestra la salida técnica, para soporte.
+- *Volver atrás* describe cada instantánea en palabras (*Actualización del
+  sistema*, *Instalación de programas*, *Desinstalación de programas*) en vez
+  del comando de pacman.
+- Cerrar la ventana durante una actualización **no la corta**: se oculta y la
+  app termina cuando pacman termina (Qt mata el proceso hijo si la app se
+  cierra, y eso dejaría pacman a medias).
+
+### Protocolo con `nandios-update-helper`
+
+El ayudante imprime líneas `@@` que la ventana interpreta (el resto va a
+*Ver detalles*):
+
+| Línea | Significado |
+|---|---|
+| `@@phase sync\|download\|install\|hooks\|apps\|clean\|undo` | Paso actual |
+| `@@list <paquete> <versión vieja> <versión nueva>` | Cada actualización de pacman, antes de instalar |
+| `@@pkg <n> <total> <paquete>` | pacman instala el paquete n de total |
+| `@@done uptodate\|ok\|error\|busy` | Resultado |
+
+pacman corre con `LC_ALL=C` para que `awk` reconozca siempre
+`( 3/12) upgrading mesa` (pacman rellena el número con espacios).
+
+Probado en la VM 900 bajando de versión Kate, Gwenview, cuatro paquetes de
+NandiOS y `python-certifi`, y actualizando desde la ventana: filas
+*Gwenview*, *Kate*, *Mejoras de NandiOS (5 componentes)*,
+*Componentes del sistema*, todas en *✔ Instalado*, y "Tu PC está al día".

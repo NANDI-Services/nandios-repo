@@ -8,6 +8,14 @@
 #   undo PRE POST        revert the update between two snapper snapshots
 #   autoupdates on|off   turn the timer on or off
 #
+# The app never shows this output as a console: lines starting with "@@" drive
+# its window (steps, progress bar, one row per update), the rest stays behind
+# "Ver detalles":
+#   @@phase sync|download|install|hooks|apps|clean|undo
+#   @@list <pkg> <old> <new>      every pending pacman update, before installing
+#   @@pkg <n> <total> <pkg>       pacman is installing package n of total
+#   @@done <uptodate|ok|error|busy>
+#
 # State for the app and the notifier: /var/lib/nandios-update/state
 # Log: /var/log/nandios-update.log. See docs/20-nandios-update.md.
 set -u
@@ -69,43 +77,62 @@ update() {  # the actual update; stdout = progress for the app
   if [ -e /var/lib/pacman/db.lck ]; then
     if pgrep -x pacman >/dev/null; then
       write_state busy 0 "Otra instalación está en curso. Se reintenta más tarde."
-      say "pacman is busy"; return 0   # not a failure: the timer tries again later
+      say "pacman is busy"; echo "@@done busy"; return 0   # the timer tries again later
     fi
     rm -f /var/lib/pacman/db.lck   # stale lock (power cut in the middle of an update)
   fi
   local before after count
   before=$(pacman -Q | md5sum)
   say "== Buscando actualizaciones…"
+  echo "@@phase sync"
   # keyrings first (Arch's documented order), then the whole system: never a
   # partial upgrade. snap-pac saves a snapshot before and after.
   if ! pacman -Sy --noconfirm --needed archlinux-keyring nandios-keyring >> "$LOG" 2>&1; then
     write_state error 0 "No se pudo conectar con los servidores de actualización."
-    say "sync failed"; return 1
+    say "sync failed"; echo "@@done error"; return 1
   fi
   count=$(pacman -Qu 2>/dev/null | wc -l)
   if [ "$count" -gt 0 ]; then
+    # "name old -> new" -> "@@list name old new"
+    LC_ALL=C pacman -Qu 2>/dev/null | awk '$3 == "->" { print "@@list", $1, $2, $4 }'
     say "== Instalando $count actualizaciones…"
-    pacman -Su --noconfirm 2>&1 | tee -a "$LOG" | grep --line-buffered -E '^\(|^::|error'
-    local rc=${PIPESTATUS[0]}   # pacman's exit code, not grep's
+    echo "@@phase download"
+    # C locale: fixed words for the markers (the log stays readable either way)
+    LC_ALL=C pacman -Su --noconfirm 2>&1 | tee -a "$LOG" | awk '
+      /^:: Processing package changes/      { print "@@phase install"; fflush(); next }
+      /^:: Running post-transaction hooks/  { print "@@phase hooks"; fflush(); next }
+      # "( 3/12) upgrading mesa   [###]": pacman pads the number with spaces
+      match($0, /^\( *[0-9]+\/[0-9]+\) (upgrading|installing|reinstalling) [^ ]+/) {
+        s = substr($0, 2, RLENGTH - 1)            # " 3/12) upgrading mesa"
+        n = s; sub(/\/.*/, "", n); gsub(/ /, "", n)
+        t = s; sub(/^[^\/]*\//, "", t); sub(/\).*/, "", t)
+        name = s; sub(/.* /, "", name)
+        print "@@pkg", n, t, name; fflush(); next }
+      /error|warning|^::/                   { print; fflush() }'
+    local rc=${PIPESTATUS[0]}   # pacman's exit code, not tee's or awk's
     if [ "$rc" -ne 0 ]; then
       write_state error "$count" "La actualización no se pudo completar. El sistema quedó como estaba."
-      say "pacman failed"; return 1
+      say "pacman failed"; echo "@@done error"; return 1
     fi
   fi
   if command -v flatpak >/dev/null; then
     say "== Actualizando apps de Flathub…"
+    echo "@@phase apps"
     flatpak update -y --noninteractive >> "$LOG" 2>&1 || true
   fi
+  echo "@@phase clean"
   command -v paccache >/dev/null && paccache -rk2 >> "$LOG" 2>&1
   after=$(pacman -Q | md5sum)
   if [ "$count" -eq 0 ] && [ "$before" = "$after" ]; then
     write_state uptodate 0 "Tu PC está al día."
+    echo "@@done uptodate"
   else
     if [ "$count" -eq 1 ]; then
       write_state ok 1 "Se instaló 1 actualización."
     else
       write_state ok "$count" "Se instalaron $count actualizaciones."
     fi
+    echo "@@done ok"
   fi
   say "== Listo."
 }
@@ -129,12 +156,14 @@ case "${1:-}" in
     snapper -c root --csvout list --columns number,type,pre-number \
       | grep -qx "$3,post,$2" || { echo "No es un par de instantáneas válido."; exit 2; }
     say "== Volviendo atrás la actualización ($2..$3)…"
+    echo "@@phase undo"
     if snapper -c root undochange "$2..$3" >> "$LOG" 2>&1; then
       write_state reverted 0 "Se volvió atrás la actualización. Reiniciá la computadora."
       sed -i 's/^reboot_needed=0/reboot_needed=1/' "$STATE"
       say "== Listo. Reiniciá la computadora."
+      echo "@@done ok"
     else
-      say "No se pudo volver atrás. Pedí asistencia técnica."; exit 1
+      say "No se pudo volver atrás. Pedí asistencia técnica."; echo "@@done error"; exit 1
     fi
     ;;
   autoupdates)
