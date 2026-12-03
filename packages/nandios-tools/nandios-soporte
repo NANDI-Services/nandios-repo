@@ -7,6 +7,11 @@
 # again, once the RustDesk windows (main one and the connection manager that
 # shows an ongoing session) are all closed. See docs/16-bienvenida.md.
 helper=/usr/lib/nandios/nandios-support-helper
+# Wayland: RustDesk remembers which screen was shared ("Permitir … sin
+# solicitarlo la próxima vez"). Forget it at the start of each support session
+# so the person chooses again: a wrong pick once (the "pantalla virtual", which
+# shows only the wallpaper) must not stick for every later session.
+sed -i '/^wayland-restore-token/d' "$HOME/.config/rustdesk/RustDesk_local.toml" 2>/dev/null
 pkexec "$helper" start || exit 1
 sleep 2   # the service starts RustDesk's server in this session
 /usr/bin/rustdesk "$@"

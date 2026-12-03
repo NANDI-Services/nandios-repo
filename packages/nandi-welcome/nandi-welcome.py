@@ -481,7 +481,8 @@ class Support(QWidget):
             "2. A la hora acordada, tocá <b>Abrir RustDesk</b> y pasale al técnico el <b>ID</b> y la "
             "<b>contraseña de un solo uso</b> que aparecen.<br>"
             "3. Cuando se conecte, aparece una ventana: <b>Se ha solicitado compartir la pantalla</b>. "
-            "Tildá tu pantalla y tocá <b>Compartir</b>.<br>"
+            "Tildá la <b>primera opción</b>, la que muestra tu escritorio en miniatura, y tocá "
+            "<b>Compartir</b>. No elijas <i>pantalla virtual</i>: el técnico vería solo el fondo.<br>"
             "4. Al terminar, cerrá RustDesk: desde ese momento nadie puede volver a conectarse.<br><br>"
             "Si RustDesk muestra un aviso sobre <i>Wayland</i>, ignoralo: es técnico y no cambia nada "
             "para vos.",

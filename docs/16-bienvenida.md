@@ -109,3 +109,18 @@ el técnico **no podía conectarse**.
 - La pestaña de soporte explica los pasos: ID + contraseña de un solo uso,
   tildar la pantalla y *Compartir*, cerrar RustDesk al terminar, e ignorar el
   aviso de Wayland.
+
+**Elegir bien la pantalla (`nandios-tools` 1.3.4, `nandi-welcome` 1.3.6).** En
+la ventana de KDE hay tres opciones; si se elige *Compartir pantalla virtual*
+el técnico ve solo el fondo (es una pantalla nueva y vacía). RustDesk guarda
+la elección en `~/.config/rustdesk/RustDesk_local.toml`
+(`wayland-restore-token`); `nandios-soporte` borra esa línea al empezar cada
+sesión de soporte, así siempre se vuelve a preguntar. La pestaña de soporte
+dice que hay que tildar la primera opción (la miniatura del escritorio).
+
+**Servidores públicos de RustDesk:** desde fines de 2026 exigen que **quien se
+conecta** (el técnico) inicie sesión, gratis, con Google o GitHub ("The
+connection is not allowed… requires users to log in"). La PC asistida no
+necesita nada. Advierten que más adelante podrían pedirlo también a las PCs
+asistidas y que el servidor público es para pruebas; la alternativa es un
+servidor RustDesk propio de NANDI (pendiente de decisión).
