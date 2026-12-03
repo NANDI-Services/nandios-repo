@@ -10,7 +10,8 @@ y en la bienvenida (tarjeta *Mi celular*).
 | Teléfono | Qué ofrece | Con qué |
 |---|---|---|
 | Android 11+ | Ver la pantalla y manejarla con mouse y teclado, con sonido, copiar/pegar y arrastrar archivos | `scrcpy` + `adb` (`android-tools`) |
-| Android (cualquiera) | Notificaciones, SMS y archivos por Wi-Fi | KDE Connect (ya preinstalado) |
+| Android 11+ | Pasar las fotos nuevas a la PC y enviar archivos al celular | `adb pull` / `adb push` |
+| Android | Notificaciones en la PC, responder SMS, portapapeles, batería en la barra | KDE Connect, configurado desde Mi celular |
 | iPhone / iPad | Ver la pantalla en la PC (AirPlay) | `uxplay` (compilado en `[nandios]`) |
 | iPhone / iPad | Fotos y archivos por cable | Dolphin con `afc:/` (`kio-extras` + `libimobiledevice` + `usbmuxd`) |
 
@@ -84,6 +85,51 @@ Las claves de vinculación son las de siempre de adb (`~/.android/adbkey`).
 | Android 10 o anterior | No existe la depuración inalámbrica | Usar cable |
 
 Si `scrcpy` termina con error, la app muestra las líneas `ERROR` de su salida.
+
+## Android: botones del teléfono conectado
+
+| Botón | Qué hace |
+|---|---|
+| **Ver y manejar mi celular** | `scrcpy -s <serie>` |
+| **Pasar fotos a la computadora** | Copia `/sdcard/DCIM/Camera` a `Imágenes/Celular` (la carpeta de imágenes del usuario según `QStandardPaths`), **solo los archivos que no están**, con `adb pull -a` (conserva la fecha). Muestra "Copiando N de M…" y al terminar abre la carpeta |
+| **Enviar archivos al celular** | Selector de archivos → `adb push` a `/sdcard/Download/` |
+| **Activar notificaciones en la computadora** | Configura KDE Connect de punta a punta (ver abajo). Desaparece cuando ya está activo y en su lugar queda **Mensajes** (`kdeconnect-sms`) |
+
+Las tareas largas corren en su propio hilo (`AdbWorker.run_job`): la lista de
+dispositivos sigue actualizándose y los botones se desactivan hasta que
+terminan.
+
+El nombre que se muestra es el que el dueño ve en los ajustes del teléfono
+(`settings get global device_name`, por ejemplo "Z Fold5 de Ana"). Samsung no
+publica `ro.product.marketname`.
+
+### KDE Connect sin buscar nada en el teléfono
+
+KDE Connect es un sistema aparte de adb: necesita su app en el teléfono y su
+propia vinculación. Por eso no aparecía aunque scrcpy funcionara. Como la PC ya
+controla el teléfono por adb, *Activar notificaciones* hace todo:
+
+1. Si falta la app (`org.kde.kdeconnect_tp`), abre su página de Play Store en el
+   teléfono (`am start … market://details?id=…`) y espera hasta 10 minutos a
+   que el usuario toque *Instalar*.
+2. Otorga los permisos que pide KDE Connect: SMS, contactos, estado del
+   teléfono, registro de llamadas y notificaciones (`pm grant`).
+3. Le permite **leer notificaciones**: busca su `NotificationListenerService`
+   con `cmd package query-services` y lo habilita con
+   `cmd notification allow_listener`. El componente real es
+   `org.kde.kdeconnect.plugins.notifications.NotificationReceiver` (en
+   minúsculas: por eso se busca y no se escribe a mano).
+4. Abre la app en el teléfono, pide la vinculación desde la PC
+   (`kdeconnect-cli --pair`) y el usuario toca *Aceptar*.
+
+La app lo explica antes, en *Para tener en cuenta*. "Notificaciones activas"
+aparece solo si el teléfono está vinculado en KDE Connect **y** el permiso de
+notificaciones está habilitado (`settings get secure
+enabled_notification_listeners`). En la prueba, el teléfono estaba vinculado
+pero sin ese permiso: KDE Connect "andaba" y no mostraba ninguna notificación.
+
+El teléfono se reconoce en KDE Connect por el modelo (`SM-F946B`) o por el
+nombre; si hay un solo dispositivo sin vincular, se usa ese.
 
 ## iPhone
 

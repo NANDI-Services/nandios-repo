@@ -12,6 +12,7 @@ shown with AirPlay (UxPlay) and photos/files open in Dolphin (afc:/) by cable.
 
 NANDI brand, same look as nandi-welcome. See docs/17-mi-celular.md.
 """
+import os
 import re
 import secrets
 import shutil
@@ -23,10 +24,11 @@ import threading
 import time
 from dataclasses import dataclass
 
-from PySide6.QtCore import QObject, QProcess, QRegularExpression, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPixmap, QRegularExpressionValidator
+from PySide6.QtCore import QObject, QProcess, QRegularExpression, QStandardPaths, Qt, QUrl, Signal
+from PySide6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QPainter, QPixmap,
+                           QRegularExpressionValidator)
 from PySide6.QtWidgets import (
-    QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+    QApplication, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QPushButton, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -134,6 +136,8 @@ class Device:
     state: str          # device | unauthorized | offline
     name: str = ""
     battery: str = ""
+    model: str = ""
+    notifications: bool = False     # paired and reachable in KDE Connect
 
     @property
     def wireless(self) -> bool:
@@ -169,6 +173,45 @@ def list_services() -> list[tuple[str, str, str]]:
     return found
 
 
+# ----------------------------------------------------------- KDE Connect
+KDECONNECT_PKG = "org.kde.kdeconnect_tp"
+# Runtime permissions KDE Connect asks for on the phone: SMS (read and answer
+# messages from the PC), contacts (names instead of numbers), phone state and
+# call log (call notifications). Granted through adb so the user does not hunt
+# for them in the settings; the app explains it before the button is pressed.
+KDECONNECT_PERMISSIONS = ["READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CONTACTS",
+                          "READ_PHONE_STATE", "READ_CALL_LOG", "POST_NOTIFICATIONS"]
+
+
+def kdeconnect(*args: str, timeout: int = 10) -> str:
+    try:
+        return subprocess.run(["kdeconnect-cli", *args], capture_output=True, text=True,
+                              timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def kde_devices(available: bool) -> list[tuple[str, str]]:
+    """(id, name). available=True: paired and reachable; False: every known one."""
+    out = kdeconnect("-a" if available else "-l", "--id-name-only")
+    return [tuple(line.split(" ", 1)) for line in out.splitlines() if " " in line]
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def kde_match(devices: list[tuple[str, str]], model: str, name: str) -> str:
+    """KDE Connect names the phone after its model ("SM-F946B") unless the
+    user renamed it: match by model or by the name adb gave us."""
+    keys = [k for k in (_norm(model), _norm(name)) if k]
+    for dev_id, dev_name in devices:
+        n = _norm(dev_name)
+        if n and any(k in n or n in k for k in keys):
+            return dev_id
+    return ""
+
+
 def new_pairing_code() -> tuple[str, str]:
     alphabet = string.ascii_lowercase + string.digits
     name = "studio-" + "".join(secrets.choice(alphabet) for _ in range(10))  # as Android Studio
@@ -180,9 +223,15 @@ class AdbWorker(QObject):
     """Polls adb every 2 s in a thread: pairs when our QR is scanned, keeps
     paired phones connected, and reports devices to the window."""
     changed = Signal(object)
+    job_progress = Signal(str)
+    job_done = Signal(str, str)     # kind, message
 
     def __init__(self) -> None:
         super().__init__()
+        self._models: dict[str, str] = {}
+        self._kde: tuple[float, list[tuple[str, str]]] = (0.0, [])
+        self._listener: dict[str, tuple[float, bool]] = {}
+        self.job_running = False
         self.pair_name, self.pair_password = new_pairing_code()
         self.status = ""
         self._stop = threading.Event()
@@ -266,7 +315,10 @@ class AdbWorker(QObject):
             for d in devices:
                 if d.state == "device":
                     d.name = self._device_name(d.serial)
+                    d.model = self._models.get(d.serial, "")
                     d.battery = self._device_battery(d.serial)
+                    d.notifications = (bool(kde_match(self._kde_available(), d.model, d.name))
+                                       and self._listener_allowed(d.serial))
                     self.status = ""
             self.changed.emit({"devices": devices, "status": self.status})
             self._poke.wait(2)
@@ -274,12 +326,127 @@ class AdbWorker(QObject):
 
     def _device_name(self, serial: str) -> str:
         if serial not in self._names:
+            # The name the owner sees in the phone's settings ("Galaxy Z Fold5 de
+            # Ana"); Samsung has no marketname property.
+            _, own = adb("-s", serial, "shell", "settings", "get", "global", "device_name")
             _, market = adb("-s", serial, "shell", "getprop", "ro.product.marketname")
+            market = own if own.strip() and own.strip() != "null" else market
             _, brand = adb("-s", serial, "shell", "getprop", "ro.product.manufacturer")
             _, model = adb("-s", serial, "shell", "getprop", "ro.product.model")
+            self._models[serial] = model.strip()
             name = market.strip() or f"{brand.strip().capitalize()} {model.strip()}".strip()
             self._names[serial] = name or "Tu celular"
         return self._names[serial]
+
+    def _listener_allowed(self, serial: str) -> bool:
+        """KDE Connect may be paired and still not allowed to read notifications."""
+        when, value = self._listener.get(serial, (0.0, False))
+        if time.monotonic() - when > 30:
+            _, out = adb("-s", serial, "shell", "settings", "get", "secure", "enabled_notification_listeners")
+            value = KDECONNECT_PKG in out
+            self._listener[serial] = (time.monotonic(), value)
+        return value
+
+    def _kde_available(self) -> list[tuple[str, str]]:
+        when, value = self._kde
+        if shutil.which("kdeconnect-cli") and time.monotonic() - when > 6:
+            value = kde_devices(available=True)
+            self._kde = (time.monotonic(), value)
+        return value
+
+    # --------------------------------------------------------- jobs
+    def run_job(self, kind: str, target, *args) -> None:
+        """Long tasks (copying photos, setting up KDE Connect) in their own
+        thread, so the device list keeps refreshing meanwhile."""
+        if self.job_running:
+            return
+        self.job_running = True
+
+        def body() -> None:
+            try:
+                message = target(*args)
+            except Exception as e:  # noqa: BLE001 - shown to the user, never a crash
+                message = f"No se pudo completar: {e}"
+            self.job_running = False
+            self._kde = (0.0, [])
+            self._listener.clear()
+            self.job_done.emit(kind, message)
+            self._poke.set()
+        threading.Thread(target=body, daemon=True).start()
+
+    def setup_notifications(self, device: Device) -> str:
+        """Install (via Play Store), configure and pair KDE Connect on the phone."""
+        if not shutil.which("kdeconnect-cli"):
+            return "Falta KDE Connect en la computadora."
+        s = device.serial
+
+        def installed() -> bool:
+            _, out = adb("-s", s, "shell", "pm", "list", "packages", "--user", "0", KDECONNECT_PKG)
+            return f"package:{KDECONNECT_PKG}" in out
+
+        if not installed():
+            adb("-s", s, "shell", "am", "start", "-a", "android.intent.action.VIEW",
+                "-d", f"market://details?id={KDECONNECT_PKG}")
+            self.job_progress.emit("Se abrió Play Store en el celular: tocá «Instalar». "
+                                   "Sigo solo cuando termine.")
+            deadline = time.monotonic() + 600
+            while not installed():
+                if time.monotonic() > deadline or self._stop.is_set():
+                    return "No se instaló KDE Connect en el celular. Probá de nuevo cuando quieras."
+                time.sleep(3)
+
+        self.job_progress.emit("Configurando KDE Connect en el celular…")
+        for perm in KDECONNECT_PERMISSIONS:
+            adb("-s", s, "shell", "pm", "grant", "--user", "0", KDECONNECT_PKG, f"android.permission.{perm}")
+        _, out = adb("-s", s, "shell", "cmd", "package", "query-services", "--user", "0", "--components",
+                     "-a", "android.service.notification.NotificationListenerService")
+        for component in out.split():
+            if component.startswith(f"{KDECONNECT_PKG}/"):
+                adb("-s", s, "shell", "cmd", "notification", "allow_listener", component, "0")
+        adb("-s", s, "shell", "monkey", "-p", KDECONNECT_PKG, "-c", "android.intent.category.LAUNCHER", "1")
+
+        self.job_progress.emit("Buscando el celular en KDE Connect…")
+        asked = ""
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline and not self._stop.is_set():
+            kdeconnect("--refresh")
+            time.sleep(3)
+            if kde_match(kde_devices(available=True), device.model, device.name):
+                return "Listo: las notificaciones del celular aparecen en la computadora."
+            known = kde_devices(available=False)
+            dev_id = kde_match(known, device.model, device.name) or (known[0][0] if len(known) == 1 else "")
+            if dev_id and dev_id != asked:
+                kdeconnect("--pair", "-d", dev_id)
+                asked = dev_id
+                self.job_progress.emit("Tocá «Aceptar» en el celular para terminar.")
+        return ("No se pudo vincular KDE Connect. Abrí KDE Connect en el celular, revisá que esté en "
+                "la misma red Wi-Fi y probá de nuevo.")
+
+    def copy_photos(self, device: Device, dest: str) -> str:
+        """New photos and videos of the phone's camera into Imágenes/Celular."""
+        folder = "/sdcard/DCIM/Camera"
+        _, out = adb("-s", device.serial, "shell", "ls", "-1", folder, timeout=30)
+        names = [n.strip() for n in out.splitlines()
+                 if n.strip() and not n.startswith((".", "ls:")) and "No such file" not in n]
+        os.makedirs(dest, exist_ok=True)
+        new = [n for n in names if not os.path.exists(os.path.join(dest, n))]
+        if not new:
+            return "No hay fotos nuevas: ya están todas en Imágenes/Celular."
+        for i, name in enumerate(new, 1):
+            self.job_progress.emit(f"Copiando {i} de {len(new)}…")
+            code, msg = adb("-s", device.serial, "pull", "-a", f"{folder}/{name}", dest, timeout=600)
+            if code != 0:
+                return f"Se copiaron {i - 1} de {len(new)}. Se cortó en «{name}»: {msg[-200:]}"
+        return f"Listo: {len(new)} fotos y videos nuevos en Imágenes/Celular."
+
+    def send_files(self, device: Device, paths: list[str]) -> str:
+        for i, path in enumerate(paths, 1):
+            self.job_progress.emit(f"Enviando {i} de {len(paths)}…")
+            code, msg = adb("-s", device.serial, "push", path, "/sdcard/Download/", timeout=1800)
+            if code != 0:
+                return f"No se pudo enviar «{os.path.basename(path)}»: {msg[-200:]}"
+        return (f"Listo: {len(paths)} archivo{'s' if len(paths) != 1 else ''} en la carpeta "
+                "Descargas del celular.")
 
     def _device_battery(self, serial: str) -> str:
         when, value = self._battery.get(serial, (0.0, ""))
@@ -414,12 +581,26 @@ class AndroidPage(QWidget):
         c.addLayout(top)
         c.addSpacing(12)
         actions = QHBoxLayout()
-        actions.setSpacing(10)
         actions.addWidget(button("Ver y manejar mi celular", self.open_screen, "big"))
-        actions.addWidget(button("Notificaciones, mensajes y archivos", self.open_kdeconnect))
         actions.addStretch(1)
         c.addLayout(actions)
+        c.addSpacing(6)
+        more = QHBoxLayout()
+        more.setSpacing(10)
+        self.photos_button = button("Pasar fotos a la computadora", self.copy_photos)
+        self.send_button = button("Enviar archivos al celular", self.send_files)
+        self.notify_button = button("Activar notificaciones en la computadora", self.setup_notifications)
+        self.messages_button = button("Mensajes", self.open_messages)
+        for b in (self.photos_button, self.send_button, self.notify_button, self.messages_button):
+            more.addWidget(b)
+        more.addStretch(1)
+        c.addLayout(more)
+        self.job_status = label("", "status")
+        self.job_status.hide()
+        c.addWidget(self.job_status)
         lay.addWidget(frame)
+        self.worker.job_progress.connect(self.job_progress)
+        self.worker.job_done.connect(self.job_done)
 
         tips, t = card()
         t.addWidget(label("Para tener en cuenta", "cardTitle"))
@@ -429,7 +610,9 @@ class AndroidPage(QWidget):
             "• <b>Ctrl+C</b> y <b>Ctrl+V</b> copian y pegan texto entre la computadora y el celular.<br>"
             "• Arrastrá un archivo a la ventana del celular para copiarlo a <i>Descargas</i>.<br>"
             "• Si ves la pantalla pero no responde a los clics (pasa en Xiaomi), activá "
-            "<i>Depuración USB (ajustes de seguridad)</i> en Opciones de desarrollador.",
+            "<i>Depuración USB (ajustes de seguridad)</i> en Opciones de desarrollador.<br>"
+            "• <b>Activar notificaciones</b> instala KDE Connect en el celular (desde Play Store) y le "
+            "da permiso para leer notificaciones y SMS, solo para mostrarlos en esta computadora.",
             css_class="muted"))
         lay.addWidget(tips)
 
@@ -457,8 +640,17 @@ class AndroidPage(QWidget):
         if online and not self.forced_pairing:
             d = online[0]
             self.device_name.setText(d.name)
-            via = "Conectado por Wi-Fi" if d.wireless else "Conectado por cable"
-            self.device_info.setText(via + (f" · Batería {d.battery}" if d.battery else ""))
+            info = ["Conectado por Wi-Fi" if d.wireless else "Conectado por cable"]
+            if d.battery:
+                info.append(f"Batería {d.battery}")
+            if d.notifications:
+                info.append("Notificaciones activas")
+            self.device_info.setText(" · ".join(info))
+            self.notify_button.setVisible(not d.notifications)
+            self.messages_button.setVisible(d.notifications)
+            busy = self.worker.job_running
+            for b in (self.photos_button, self.send_button, self.notify_button):
+                b.setEnabled(not busy)
             self.stack.setCurrentIndex(1)
             return
         self.stack.setCurrentIndex(0)
@@ -528,11 +720,48 @@ class AndroidPage(QWidget):
                 "Revisá que el celular esté desbloqueado y con la depuración activada, y probá de nuevo."
                 + (f"\n\nDetalle:\n{last}" if last else ""))
 
-    def open_kdeconnect(self) -> None:
-        if shutil.which("kdeconnect-app"):
-            QProcess.startDetached("kdeconnect-app", [])
-        else:
-            QMessageBox.information(self, "No disponible", "Falta KDE Connect.")
+    def open_messages(self) -> None:
+        for program in ("kdeconnect-sms", "kdeconnect-app"):
+            if shutil.which(program):
+                QProcess.startDetached(program, [])
+                return
+        QMessageBox.information(self, "No disponible", "Falta KDE Connect.")
+
+    # long tasks, run by the worker in their own thread
+    def start_job(self, kind: str, target, *args) -> None:
+        online = self.online()
+        if not online or self.worker.job_running:
+            return
+        for b in (self.photos_button, self.send_button, self.notify_button):
+            b.setEnabled(False)
+        self.job_status.setText("Empezando…")
+        self.job_status.show()
+        self.worker.run_job(kind, target, online[0], *args)
+
+    def copy_photos(self) -> None:
+        pictures = QStandardPaths.writableLocation(QStandardPaths.PicturesLocation)
+        self.photos_dest = os.path.join(pictures, "Celular")
+        self.start_job("photos", self.worker.copy_photos, self.photos_dest)
+
+    def send_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(self, "Elegí los archivos para enviar al celular",
+                                                os.path.expanduser("~"))
+        if paths:
+            self.start_job("send", self.worker.send_files, paths)
+
+    def setup_notifications(self) -> None:
+        self.start_job("notifications", self.worker.setup_notifications)
+
+    def job_progress(self, text: str) -> None:
+        self.job_status.setText(text)
+        self.job_status.show()
+
+    def job_done(self, kind: str, message: str) -> None:
+        self.job_status.setText(message)
+        for b in (self.photos_button, self.send_button, self.notify_button):
+            b.setEnabled(True)
+        if kind == "photos" and message.startswith("Listo"):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(self.photos_dest))
 
     def shutdown(self) -> None:
         for p in self.processes:
