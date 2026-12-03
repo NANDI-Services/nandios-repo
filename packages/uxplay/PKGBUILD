@@ -1,0 +1,37 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# AirPlay mirroring receiver: shows an iPhone/iPad/Mac screen on the PC. Used
+# by "Mi celular" (nandi-celular). Not in the official Arch repos (AUR only).
+# Differences with the AUR PKGBUILD:
+#  - NO_MARCH_NATIVE=ON: upstream builds with -march=native by default, which
+#    would tie the binary to the CI runner's CPU and crash on older PCs.
+#  - arch=x86_64 (it is a compiled binary, not 'any'); no desktop entry (it is
+#    started by Mi celular) and no Bluetooth beacon scripts.
+pkgname=uxplay
+_gitname=UxPlay
+pkgver=1.73.7
+pkgrel=1
+epoch=1
+pkgdesc="AirPlay mirroring receiver (show an iPhone or iPad screen on the PC)"
+arch=('x86_64')
+url="https://github.com/FDH2/UxPlay"
+license=('GPL-3.0-or-later')
+depends=('openssl' 'libplist' 'avahi' 'gstreamer' 'gst-plugins-base' 'gst-plugins-base-libs'
+         'gst-plugins-good' 'gst-plugins-bad' 'gst-libav' 'libx11')
+makedepends=('cmake')
+source=("$_gitname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('65feb8732de666a7161a9e562aa603a7f5fe0ebb890c2a30c5e1a9c85c76309f')
+
+build() {
+  cmake -S "$_gitname-$pkgver" -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DNO_MARCH_NATIVE=ON
+  cmake --build build
+}
+
+package() {
+  install -Dm755 build/uxplay "$pkgdir/usr/bin/uxplay"
+  install -Dm644 "$_gitname-$pkgver/uxplay.1" "$pkgdir/usr/share/man/man1/uxplay.1"
+  install -Dm644 "$_gitname-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

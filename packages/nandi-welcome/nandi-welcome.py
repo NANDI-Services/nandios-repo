@@ -164,9 +164,9 @@ class FirstSteps(QWidget):
                  "Agregá una impresora o escaneá documentos. La mayoría se detectan solas por USB o red.",
                  [button("Impresoras", lambda: launch(self, ["systemsettings", "kcm_printer_manager"])),
                   button("Escáner", lambda: launch(self, ["skanpage"]))]),
-            card("Celular (KDE Connect)",
-                 "Vinculá tu celular por Wi-Fi: archivos, notificaciones y portapapeles compartidos.",
-                 [button("Abrir KDE Connect", lambda: launch(self, ["kdeconnect-app"]))]),
+            card("Mi celular",
+                 "Mirá y manejá tu Android desde la computadora, o mostrá la pantalla de tu iPhone.",
+                 [button("Abrir Mi celular", lambda: launch(self, ["nandi-celular"], ["kdeconnect-app"]))]),
             card("Actualizar el sistema",
                  "Aplica todas las actualizaciones. Antes se guarda una instantánea para poder volver atrás.",
                  [button("Actualizar", lambda: launch(

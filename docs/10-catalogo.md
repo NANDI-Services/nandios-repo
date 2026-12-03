@@ -29,6 +29,7 @@ El CI controla que todo lo marcado como `origen: nandios` exista en
 | Heroic Games Launcher | `heroic-games-launcher-bin` | `.pacman` oficial | GPL-3.0 | PKGBUILD mantenido por el equipo de Heroic |
 | LocalSend | `localsend-bin` | `.deb` oficial | Apache-2.0 | |
 | RustDesk | `rustdesk-bin` | `.pkg.tar.zst` oficial | AGPL-3.0 | Trae servicio `rustdesk.service` (ver abajo) |
+| UxPlay | `uxplay` | Código fuente (FDH2/UxPlay), **compilado en CI** | GPL-3.0 | Receptor AirPlay para Mi celular. Solo está en AUR; se compila con `NO_MARCH_NATIVE=ON` (ver [Mi celular](17-mi-celular.md)) |
 | UniGetUI | `unigetui-bin` | `.deb` oficial NativeAOT (GitHub Devolutions/UniGetUI) | MIT | Ver [UniGetUI](#unigetui) |
 | WebApps | `nandios-webapp-*` | propio | MIT | Ver [WebApps](#webapps) |
 

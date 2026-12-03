@@ -1,0 +1,31 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# "Mi celular": see and control an Android phone from the PC (QR pairing +
+# scrcpy), and show an iPhone screen (AirPlay, UxPlay) and its photos (Dolphin
+# afc:/). Python 3 + PySide6, NANDI look. See docs/17-mi-celular.md.
+pkgname=nandi-celular
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS Mi celular: see and control your Android phone, show your iPhone screen"
+arch=('any')
+url="https://github.com/NANDI-Services/nandios-repo"
+license=('MIT')
+depends=('python' 'pyside6' 'python-qrcode' 'ttf-jetbrains-mono' 'ttf-ibm-plex'
+         # Android: adb (wireless pairing), USB permissions, screen + control
+         'android-tools' 'android-udev' 'scrcpy'
+         # iPhone: AirPlay receiver, photos and files by cable
+         'uxplay' 'avahi' 'libimobiledevice' 'usbmuxd' 'kio-extras')
+optdepends=('kdeconnect: notifications, SMS and files over Wi-Fi'
+            'dolphin: open the iPhone files')
+source=("nandi-celular.py"
+        "nandi-celular.desktop"
+        "LICENSE")
+sha256sums=('4c65fbcea01801e46bda573abe528ab349ce5630f40e31c671f96fb3b5436fd7'
+            '6f071b2f3ae57b1936ca551c3e32ea253c057d9959b36d42e40680d788a58245'
+            'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480')
+
+package() {
+  install -Dm755 nandi-celular.py "$pkgdir/usr/bin/nandi-celular"
+  install -Dm644 nandi-celular.desktop "$pkgdir/usr/share/applications/nandi-celular.desktop"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

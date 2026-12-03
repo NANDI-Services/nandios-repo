@@ -9,7 +9,7 @@ Se abre sola en el primer inicio de sesión y está en el menú como
 | Sección | Qué ofrece |
 |---|---|
 | Encabezado | Isotipo, saludo y botón **Modo claro / Modo oscuro** |
-| **Primeros pasos** | Tienda de apps (UniGetUI) · Impresoras (`kcm_printer_manager`) y Escáner (Skanpage) · KDE Connect · Actualizar el sistema (Konsole con `sudo pacman -Syu`; antes, snap-pac guarda una instantánea) |
+| **Primeros pasos** | Tienda de apps (UniGetUI) · Impresoras (`kcm_printer_manager`) y Escáner (Skanpage) · Mi celular (`nandi-celular`; si no está, KDE Connect) · Actualizar el sistema (Konsole con `sudo pacman -Syu`; antes, snap-pac guarda una instantánea) |
 | **Guía rápida** | Instalar programas sin `.exe` (UniGetUI) · volver atrás con una instantánea desde el menú de arranque ("NandiOS snapshots") · tabla de atajos (Win+Shift+S, Ctrl+Shift+Esc, etc.) |
 | **Soporte técnico NANDI** | Aclara que **el sistema es gratuito y la asistencia remota es un servicio arancelado**, no incluido. Botón principal "Solicitar asistencia en nandi.com.ar" y secundario "Abrir RustDesk" (para cuando la sesión ya está coordinada) |
 | Sesión live | Aviso "Estás usando NandiOS sin instalar" con el botón **Instalar NandiOS** |

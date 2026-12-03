@@ -218,3 +218,21 @@ jobs:
           app = QApplication(sys.argv); app.setStyleSheet(mod['STYLE'])
           w = mod['Welcome'](); w.show(); app.processEvents(); print('window', w.width(), 'x', w.height())"
           echo "OK: nandi-welcome builds its window"
+
+      - name: Mi celular installs and loads
+        run: |
+          pacman -S --noconfirm nandi-celular
+          test -x /usr/bin/nandi-celular
+          python -m py_compile /usr/bin/nandi-celular
+          # uxplay is compiled in CI: every library must resolve
+          ! ldd /usr/bin/uxplay | grep 'not found'
+          # window + QR code, without a display and without starting adb
+          QT_QPA_PLATFORM=offscreen timeout 60 python -c "
+          import runpy, sys; sys.argv=['nandi-celular']
+          mod = runpy.run_path('/usr/bin/nandi-celular', run_name='nandi_celular')
+          from PySide6.QtWidgets import QApplication
+          app = QApplication(sys.argv); app.setStyleSheet(mod['STYLE'])
+          w = mod['MiCelular'](start_worker=False); w.show(); app.processEvents()
+          assert not w.android.qr.pixmap().isNull(), 'no QR code'
+          print('window', w.width(), 'x', w.height())"
+          echo "OK: nandi-celular builds its window and QR code"

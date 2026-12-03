@@ -84,3 +84,9 @@ source = "github"
 github = "storytold/deckcraft"
 use_latest_release = true
 prefix = "v"
+
+[uxplay]
+source = "github"
+github = "FDH2/UxPlay"
+use_latest_release = true
+prefix = "v"

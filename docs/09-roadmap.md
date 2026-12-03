@@ -51,7 +51,8 @@
 - [x] Suite ArtCraft: PdfCraft y MailCraft preinstalados.
 - [x] Oficina básica: WordCraft, GridCraft y DeckCraft tildados por defecto; Office y PDF se abren con la suite.
 - [x] Impresoras: "Agregar impresora" funciona al primer clic, con drivers comunes.
-- [ ] "Mi celular": ver y manejar el teléfono desde la PC.
+- [x] "Mi celular": ver y manejar el Android (QR + scrcpy); pantalla (AirPlay) y fotos del iPhone.
+- [ ] Probar Mi celular con teléfonos reales (Samsung, Motorola, Xiaomi; iPhone).
 - [x] `nandios-branding`: fondo, tema global, isotipo en el botón de inicio,
       acento dorado, SDDM, tema de GRUB ([detalle](14-branding.md)).
 - [x] Pantalla de arranque `nandi-os` en la ISO.

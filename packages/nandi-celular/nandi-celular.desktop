@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mi celular
+GenericName=Ver y manejar el celular
+Comment=Mirá y manejá tu Android desde la computadora; pantalla y fotos del iPhone
+Exec=nandi-celular
+Icon=smartphone
+Terminal=false
+Categories=Utility;
+Keywords=celular;teléfono;android;iphone;pantalla;scrcpy;airplay;phone;mobile;
+StartupWMClass=nandi-celular
