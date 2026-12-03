@@ -166,7 +166,7 @@ pasos:
           - { paquete: libreoffice-fresh, origen: extra }
           - { paquete: libreoffice-fresh-es, origen: extra }
       - id: craft
-        nombre: Apps Craft (del proyecto ArtCraft)
+        nombre: Apps Craft
         resumen: "WordCraft, GridCraft, DeckCraft, PdfCraft y MailCraft, del proyecto independiente ArtCraft (getartcraft.com), no asociado a NANDI."
         pros: ["Aspecto moderno, parecido a Microsoft 365", "Incluye PDF y correo", "Licencia libre MIT o Apache-2.0"]
         contras: ["Proyecto nuevo: menos funciones avanzadas", "Al elegirlas aceptás sus términos de uso"]

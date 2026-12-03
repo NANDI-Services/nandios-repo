@@ -58,8 +58,8 @@ def page(step: dict) -> str:
     if multiple:
         # the "nothing selected" item: what shows when the page opens
         lines += ["    - id: \"\"",
-                  f"      name: {q(step['pregunta'])}",
-                  f"      description: {q('Tocá las que quieras (o ninguna) y seguí con Siguiente. Todo se descarga durante la instalación; lo que no elijas lo podés instalar después desde la Tienda de apps.')}",
+                  f"      name: {q('Ninguna por ahora')}",
+                  f"      description: {q(step['pregunta'] + chr(10) + chr(10) + 'Tocá las que quieras (o ninguna) y seguí con Siguiente. Todo se descarga durante la instalación; lo que no elijas lo podés instalar después desde la Tienda de apps.')}",
                   f"      screenshot: \"paso-{step['id']}.png\""]
     for opt in step["opciones"]:
         pkgs = ", ".join(q(entry(p)) for p in opt.get("paquetes", []))
