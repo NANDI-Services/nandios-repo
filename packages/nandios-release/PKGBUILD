@@ -15,7 +15,7 @@ install=nandios-release.install
 source=("os-release"
         "nandios-os-release.hook"
         "nandios-apply-os-release")
-sha256sums=('2ddf0f70a484100231c17ce853c29f8fdb44c37e8f86ef6de8faddc40f4e2cec'
+sha256sums=('8d7a95d07312731eb0b1a15921d1e774b0f8be5634f0c49c32cc0032c36bae88'
             '0afef9af6b390b02dc0e2a38a0bfc019bbc64e8123013b50ef82d80f8669cb24'
             '0dfa24f1b4997295e067557e53214de47e31c9c3a6ee72a2b5e570f41e399fd8')
 

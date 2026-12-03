@@ -4,6 +4,19 @@ Casos reales que aparecieron al montar el pipeline, más los previsibles.
 
 ## CI
 
+### `stale checksums` / `... FAILED` + `did not pass the validity check`
+
+Se editó un archivo que está al lado de un PKGBUILD (por ejemplo
+`os-release` o `branding.desc`) sin actualizar su suma en `sha256sums`.
+Desde la raíz del repo:
+
+```bash
+python scripts/check-local-sums.py --fix   # recalcula las sumas desactualizadas
+```
+
+Y subir también `pkgrel` (o `pkgver`) del paquete, para que se republique. El
+CI lo revisa antes de compilar y nombra el archivo culpable.
+
 ### `gpg: no valid OpenPGP data found` → `Could not import GPG key`
 
 El Secret `GPG_PRIVATE_KEY` está vacío o se corrompió al cargarlo. Pasó al

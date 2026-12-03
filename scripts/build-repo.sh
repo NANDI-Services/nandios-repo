@@ -159,6 +159,11 @@ if [[ -f "$CATALOG" ]]; then
   fi
 fi
 
+# Edited a file next to a PKGBUILD but not its checksum? Say so now, by name,
+# instead of after minutes of dependency installs.
+python3 "$WORKSPACE/scripts/check-local-sums.py" \
+  || die "stale checksums (listed above): run 'python scripts/check-local-sums.py --fix' and commit"
+
 edges() {
   for dir in "${PKGDIRS[@]}"; do
     local base; base=$(basename "$dir")
