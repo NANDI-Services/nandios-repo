@@ -1,0 +1,11 @@
+[Unit]
+Description=NandiOS weekly security check (antivirus scan, system integrity, score)
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/24-seguridad.md
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-security-audit
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle

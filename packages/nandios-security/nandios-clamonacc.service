@@ -1,0 +1,16 @@
+[Unit]
+Description=NandiOS antivirus: scan files as they arrive (Downloads, Desktop, USB)
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/24-seguridad.md
+Requires=nandios-clamd.service
+After=nandios-clamd.service
+
+[Service]
+# watched folders: every user's Downloads/Desktop/Documents, USB drives, /tmp
+ExecStartPre=/usr/lib/nandios/nandios-security-helper watch-list
+# clamd needs a few seconds to load the signatures before it answers
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do [ -S /run/nandios-security/clamd.sock ] && exit 0; sleep 2; done; exit 1'
+ExecStart=/usr/bin/clamonacc --foreground --fdpass --config-file=/usr/share/nandios-security/clamd.conf \
+  --watch-list=/run/nandios-security/watch-list --move=/var/lib/nandios-security/cuarentena \
+  --log=/var/log/nandios-security/onaccess.log
+Restart=on-failure
+RestartSec=30

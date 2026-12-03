@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Seguridad de NandiOS, the person's side (systemd user service).
+
+1. Notifications in plain words for what the protection did: a threat moved
+   to the quarantine, a system file changed, a network classified.
+2. USB drives: scanned when they are plugged in.
+3. Light antivirus, on PCs without RAM for the real-time engine
+   (/run/nandios-security-mode = light): new files in Downloads and Desktop
+   are scanned as soon as they finish arriving.
+See docs/24-seguridad.md.
+"""
+import os
+import shutil
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+EVENTS = Path("/var/lib/nandios-security/events.log")
+MODE = Path("/run/nandios-security-mode")
+SOCK = "/run/nandios-security/clamd.sock"
+CLAMD_CONF = "/usr/share/nandios-security/clamd.conf"
+HOME = Path.home()
+STATE = HOME / ".local/state/nandios-security"
+USER_EVENTS = STATE / "events.log"
+USER_QUAR = HOME / ".local/share/nandios-security/cuarentena"
+MEDIA = Path("/run/media") / os.environ.get("USER", "")
+WATCHED = ["Descargas", "Downloads", "Escritorio", "Desktop"]
+
+
+def notify(title: str, body: str, urgent: bool = False, icon: str = "security-high") -> None:
+    if not shutil.which("notify-send"):
+        return
+    def body_() -> None:
+        r = subprocess.run(["notify-send", "-a", "Seguridad de NandiOS", "-i", icon,
+                            "-u", "critical" if urgent else "normal",
+                            "-A", "open=Abrir Seguridad", title, body],
+                           capture_output=True, text=True)
+        if r.stdout.strip() == "open":
+            subprocess.Popen(["nandios-seguridad"], start_new_session=True)
+    threading.Thread(target=body_, daemon=True).start()
+
+
+def user_event(kind: str, *fields: str) -> None:
+    STATE.mkdir(parents=True, exist_ok=True)
+    with open(USER_EVENTS, "a", encoding="utf-8") as f:
+        f.write("\t".join([str(int(time.time())), kind, *fields]) + "\n")
+
+
+def has_signatures() -> bool:
+    return any(Path("/var/lib/clamav", n).exists() for n in ("main.cvd", "main.cld"))
+
+
+def scan(paths: list[str], label: str) -> int:
+    """Scan with the engine if it runs (fast), else clamscan (loads the
+    signatures each time). Threats go to the quarantine. Returns how many."""
+    if not paths or not has_signatures():
+        return 0
+    if os.path.exists(SOCK):
+        cmd = ["clamdscan", f"--config-file={CLAMD_CONF}", "--fdpass", "--multiscan",
+               "--infected", "--no-summary", f"--move={USER_QUAR}"]
+    else:
+        cmd = ["nice", "-n", "15", "ionice", "-c", "3", "clamscan", "-r", "--infected",
+               "--no-summary", "--max-filesize=100M", "--max-scansize=200M", f"--move={USER_QUAR}"]
+    USER_QUAR.mkdir(parents=True, exist_ok=True)
+    os.chmod(USER_QUAR, 0o700)
+    r = subprocess.run(cmd + paths, capture_output=True, text=True)
+    found = 0
+    for line in r.stdout.splitlines():
+        if line.endswith(" FOUND") and ": " in line:
+            file, name = line[:-6].rsplit(": ", 1)
+            found += 1
+            user_event("virus", name, file)
+            notify("Amenaza bloqueada",
+                   f"«{os.path.basename(file)}» ({label}) tenía {name}. Lo pasamos a la cuarentena: "
+                   "ya no puede hacer daño.", urgent=True, icon="security-low")
+    return found
+
+
+# ------------------------------------------------------------ 1. history
+def follow_events() -> None:
+    """Notify what root-side protection recorded (real-time engine, weekly check)."""
+    pos = EVENTS.stat().st_size if EVENTS.exists() else 0
+    while True:
+        time.sleep(5)
+        try:
+            size = EVENTS.stat().st_size
+        except OSError:
+            continue
+        if size < pos:
+            pos = 0
+        if size == pos:
+            continue
+        with open(EVENTS, encoding="utf-8", errors="replace") as f:
+            f.seek(pos)
+            lines = f.readlines()
+            pos = f.tell()
+        for line in lines:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 3:
+                continue
+            kind = parts[1]
+            if kind == "virus" and len(parts) >= 4:
+                name, file = parts[2], parts[3]
+                if file.startswith(str(HOME)) or file.startswith("/run/media") or file.startswith("/tmp"):
+                    notify("Amenaza bloqueada",
+                           f"«{os.path.basename(file)}» tenía {name}. Lo pasamos a la cuarentena: ya no "
+                           "puede hacer daño.", urgent=True, icon="security-low")
+            elif kind == "integrity":
+                notify("Revisá la seguridad de tu PC", parts[2] + ". Abrí Seguridad para ver qué hacer.",
+                       urgent=True, icon="security-medium")
+            elif kind == "network":
+                notify("Red conectada", parts[2] + ". Podés cambiarlo en Seguridad de NandiOS.",
+                       icon="network-wireless")
+
+
+# --------------------------------------------------------------- 2. USB
+def watch_usb() -> None:
+    seen = set(p.name for p in MEDIA.iterdir()) if MEDIA.is_dir() else set()
+    while True:
+        time.sleep(5)
+        current = set(p.name for p in MEDIA.iterdir()) if MEDIA.is_dir() else set()
+        for name in sorted(current - seen):
+            path = MEDIA / name
+            if not has_signatures():
+                continue
+            notify("Analizando el pendrive", f"Revisamos «{name}» antes de que lo uses. Podés abrirlo "
+                   "mientras tanto.", icon="drive-removable-media")
+            found = scan([str(path)], f"en el pendrive {name}")
+            user_event("usb", name, str(found))
+            if not found:
+                notify("Pendrive sin amenazas", f"«{name}» está limpio.", icon="drive-removable-media")
+        seen = current
+
+
+# ---------------------------------------------- 3. light real-time
+def watch_light() -> None:
+    if not shutil.which("inotifywait"):
+        return
+    while True:
+        if MODE.exists() and MODE.read_text().strip() == "light":
+            break
+        time.sleep(60)   # the engine does it on PCs with enough RAM
+    dirs = [str(HOME / d) for d in WATCHED if (HOME / d).is_dir()]
+    if not dirs:
+        return
+    proc = subprocess.Popen(["inotifywait", "-m", "-r", "-q", "-e", "close_write", "-e", "moved_to",
+                             "--format", "%w%f", "--exclude", r"(\.part|\.crdownload|\.tmp)$", *dirs],
+                            stdout=subprocess.PIPE, text=True)
+    pending: set[str] = set()
+    lock = threading.Lock()
+
+    def flush() -> None:
+        while True:
+            time.sleep(5)   # wait for downloads to settle, then one scan for all
+            with lock:
+                batch = [p for p in pending if os.path.isfile(p)]
+                pending.clear()
+            if batch:
+                scan(batch, "descargado")
+    threading.Thread(target=flush, daemon=True).start()
+    for line in proc.stdout:
+        with lock:
+            pending.add(line.rstrip("\n"))
+
+
+def main() -> None:
+    for target in (follow_events, watch_usb, watch_light):
+        threading.Thread(target=target, daemon=True).start()
+    while True:
+        time.sleep(3600)
+
+
+if __name__ == "__main__":
+    main()

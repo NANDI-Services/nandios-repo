@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>NandiOS</vendor>
+  <vendor_url>https://nandi.com.ar</vendor_url>
+
+  <!-- Seguridad de NandiOS: changing a protection asks for the password once
+       (kept a few minutes), like Windows Security asks for confirmation.
+       The helper only runs its fixed operations. -->
+  <action id="org.nandios.security">
+    <description>Change NandiOS security settings</description>
+    <description xml:lang="es">Cambiar la seguridad de NandiOS</description>
+    <message>Authentication is required to change the security settings</message>
+    <message xml:lang="es">Se necesita tu contraseña para cambiar la protección de la PC</message>
+    <icon_name>security-high</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-security-helper</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,12 @@
+[Unit]
+Description=NandiOS weekly security check
+
+# Calendar time + Persistent: if the PC was off, it runs at the next start
+# (after a delay, so it does not slow down the start).
+[Timer]
+OnCalendar=Wed 13:00
+RandomizedDelaySec=2h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

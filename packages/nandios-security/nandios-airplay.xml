@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UxPlay (Mi celular: show an iPhone screen). Its default ports. -->
+<service>
+  <short>AirPlay (UxPlay)</short>
+  <description>Recibir la pantalla de un iPhone o iPad.</description>
+  <port protocol="tcp" port="7000-7001"/>
+  <port protocol="tcp" port="7100"/>
+  <port protocol="udp" port="6000-6001"/>
+  <port protocol="udp" port="7011"/>
+</service>

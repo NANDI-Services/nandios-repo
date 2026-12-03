@@ -1,0 +1,67 @@
+#!/bin/bash
+# Seguridad de NandiOS: the weekly check (nandios-security-audit.timer, or
+# "Revisar ahora"). Low priority; results for the app in
+# /var/lib/nandios-security/state. See docs/24-seguridad.md.
+#   1. antivirus: every home folder (games and caches skipped)
+#   2. integrity: no program of the system changed since it was installed
+#   3. Lynis: security score (hardening index)
+set -u
+export LC_ALL=C
+STATE_DIR=/var/lib/nandios-security
+STATE=$STATE_DIR/state
+QUAR=$STATE_DIR/cuarentena
+EVENTS=$STATE_DIR/events.log
+install -d -m 755 "$STATE_DIR"; install -d -m 700 "$QUAR"
+running() { printf 'running=%s\n' "$1" > "$STATE_DIR/running"; }
+put() {  # key value
+  touch "$STATE"; sed -i "/^$1=/d" "$STATE"; printf '%s=%s\n' "$1" "$2" >> "$STATE"
+}
+event() { printf '%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" >> "$EVENTS"; }
+trap 'rm -f "$STATE_DIR/running"' EXIT
+
+# 1. antivirus
+running antivirus
+if [ -e /var/lib/clamav/main.cvd ] || [ -e /var/lib/clamav/main.cld ]; then
+  log=$(mktemp)
+  excl=(--exclude-dir='/\.cache/' --exclude-dir='/\.local/share/Steam/' --exclude-dir='/\.steam/'
+        --exclude-dir='/\.local/share/Trash/' --exclude-dir='/\.var/app/[^/]+/cache/'
+        --exclude-dir='/Games/' --exclude-dir='/\.wine/drive_c/windows/')
+  if [ -S /run/nandios-security/clamd.sock ]; then
+    clamdscan --config-file=/usr/share/nandios-security/clamd.conf --multiscan --fdpass \
+      --infected --no-summary --move="$QUAR" /home > "$log" 2>&1   # clamd's VirusEvent logs each one
+  else
+    clamscan -r --infected --no-summary --move="$QUAR" "${excl[@]}" \
+      --max-filesize=100M --max-scansize=200M /home > "$log" 2>&1
+    # clamscan has no VirusEvent: record what it found
+    sed -n 's/^\(.*\): \(.*\) FOUND$/\2\t\1/p' "$log" | while IFS=$'\t' read -r name file; do
+      printf '%s\tvirus\t%s\t%s\n' "$(date +%s)" "$name" "$file" >> "$EVENTS"
+    done
+  fi
+  put scan_last "$(date +%s)"
+  put scan_found "$(grep -c ' FOUND$' "$log")"
+  rm -f "$log"
+else
+  put scan_last ""
+fi
+
+# 2. integrity: pacman checks every file of every package against its
+#    checksum. Config files people edit (pacman "backup" files) are skipped
+#    by pacman itself; only programs and libraries count here.
+running integrity
+changed=$(pacman -Qkk 2>/dev/null | sed -n 's/^warning: [^:]*: \(\/\(usr\|boot\)\/[^ ]*\) (\(SHA256 checksum\|Size\|Symlink path\) mismatch.*/\1/p' | sort -u)
+count=$(printf '%s' "$changed" | grep -c .)
+put integrity_last "$(date +%s)"
+put integrity_changed "$count"
+put integrity_files "$(printf '%s' "$changed" | head -20 | paste -sd ';')"
+[ "$count" -gt 0 ] && event integrity "$count archivos del sistema cambiaron sin una actualización"
+
+# 3. Lynis score
+running score
+if command -v lynis >/dev/null; then
+  lynis audit system --quick --no-colors --quiet --report-file /var/log/lynis-report.dat >/dev/null 2>&1
+  put lynis_score "$(sed -n 's/^hardening_index=//p' /var/log/lynis-report.dat | tail -1)"
+  put lynis_warnings "$(grep -c '^warning\[\]=' /var/log/lynis-report.dat)"
+  put lynis_last "$(date +%s)"
+fi
+chmod 644 "$STATE"
+event audit "Revisión de seguridad completa"

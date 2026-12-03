@@ -1,0 +1,129 @@
+#!/bin/bash
+# Seguridad de NandiOS, root part. Fixed operations only, no free arguments
+# (polkit org.nandios.security). See docs/24-seguridad.md.
+#
+#   zone-auto UUID IFACE      first connection: open Wi-Fi -> pública, else privada
+#   zone UUID privada|publica the person's choice for a network
+#   dns on|off                Navegación protegida (Quad9 over TLS)
+#   realtime auto|on|off      antivirus real-time mode (auto = by RAM)
+#   apply-mode                start/stop the real-time engine as decided (boot)
+#   watch-list                folders for the real-time scanner
+#   audit-now                 run the weekly check now
+#   quarantine-delete NAME    delete a file from the quarantine
+#   quarantine-restore NAME   give a file back (false positive) to its owner's Downloads
+set -u
+CONF=/etc/nandios/security.conf
+STATE_DIR=/var/lib/nandios-security
+QUAR=$STATE_DIR/cuarentena
+EVENTS=$STATE_DIR/events.log
+SHARE=/usr/share/nandios-security
+DNS_CONF=/etc/systemd/resolved.conf.d/50-nandios-quad9.conf
+# real-time needs clamd's ~1-1.5 GB: only from 8 GB (MemTotal shows ~7.6 GiB)
+REALTIME_MIN_KB=$((7 * 1024 * 1024))
+
+event() {  # kind text -> protection history (the app and the notifier read it)
+  install -d -m 755 "$STATE_DIR"
+  printf '%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" >> "$EVENTS"
+}
+conf_get() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | tail -1; }
+conf_set() {
+  install -d -m 755 "$(dirname "$CONF")"
+  touch "$CONF"
+  sed -i "/^$1=/d" "$CONF"
+  echo "$1=$2" >> "$CONF"
+}
+valid_uuid() { [[ "$1" =~ ^[0-9a-fA-F-]{36}$ ]]; }
+
+case "${1:-}" in
+  zone-auto)
+    uuid=${2:-} iface=${3:-}
+    valid_uuid "$uuid" || exit 2
+    [ -n "$(nmcli -g connection.zone connection show "$uuid" 2>/dev/null)" ] && exit 0
+    type=$(nmcli -g connection.type connection show "$uuid")
+    zone=nandios-privada
+    if [ "$type" = 802-11-wireless ]; then
+      case "$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$uuid")" in
+        ""|none|owe) zone=nandios-publica ;;
+      esac
+    fi
+    nmcli connection modify "$uuid" connection.zone "$zone"
+    [ -n "$iface" ] && nmcli device reapply "$iface" >/dev/null 2>&1
+    name=$(nmcli -g connection.id connection show "$uuid")
+    event network "Red «$name»: $( [ $zone = nandios-publica ] && echo pública || echo privada )"
+    ;;
+  zone)
+    uuid=${2:-} want=${3:-}
+    valid_uuid "$uuid" || exit 2
+    case "$want" in privada|publica) ;; *) exit 2 ;; esac
+    nmcli connection modify "$uuid" connection.zone "nandios-$want" || exit 1
+    dev=$(nmcli -g GENERAL.DEVICES connection show "$uuid" 2>/dev/null)
+    [ -n "$dev" ] && nmcli device reapply "$dev" >/dev/null 2>&1
+    name=$(nmcli -g connection.id connection show "$uuid")
+    event network "Cambiaste «$name» a red $( [ $want = publica ] && echo pública || echo privada )"
+    ;;
+  dns)
+    case "${2:-}" in
+      on)  install -Dm644 "$SHARE/50-nandios-quad9.conf" "$DNS_CONF"; conf_set dns on ;;
+      off) rm -f "$DNS_CONF"; conf_set dns off ;;
+      *) exit 2 ;;
+    esac
+    systemctl restart systemd-resolved
+    resolvectl flush-caches 2>/dev/null
+    event dns "Navegación protegida $( [ "$2" = on ] && echo activada || echo desactivada )"
+    ;;
+  realtime)
+    case "${2:-}" in auto|on|off) conf_set realtime "$2" ;; *) exit 2 ;; esac
+    "$0" apply-mode
+    ;;
+  apply-mode)
+    [ -d /run/archiso ] && exit 0     # live session: no antivirus engine
+    mode=$(conf_get realtime); mode=${mode:-auto}
+    mem=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+    if [ "$mode" = on ] || { [ "$mode" = auto ] && [ "$mem" -ge "$REALTIME_MIN_KB" ]; }; then
+      echo realtime > /run/nandios-security-mode 2>/dev/null || true
+      systemctl start --no-block nandios-clamd.service nandios-clamonacc.service
+    else
+      echo light > /run/nandios-security-mode 2>/dev/null || true
+      systemctl stop nandios-clamonacc.service nandios-clamd.service 2>/dev/null
+    fi
+    ;;
+  watch-list)
+    install -d -m 755 /run/nandios-security
+    install -d -m 700 "$QUAR"
+    install -d -o clamav -g clamav -m 755 /var/log/nandios-security
+    {
+      for home in /home/*/; do
+        for d in Descargas Downloads Escritorio Desktop Documentos Documents; do
+          [ -d "$home$d" ] && echo "${home%/}/$d"
+        done
+      done
+      echo /run/media
+      echo /tmp
+    } > /run/nandios-security/watch-list
+    mkdir -p /run/media
+    ;;
+  audit-now)
+    systemctl start --no-block nandios-security-audit.service
+    ;;
+  quarantine-delete)
+    name=${2:-}
+    [[ "$name" =~ ^[^/]+$ && "$name" != . && "$name" != .. ]] || exit 2
+    [ -e "$QUAR/$name" ] || exit 1
+    rm -f -- "$QUAR/$name"
+    event quarantine "Eliminaste «$name» de la cuarentena"
+    ;;
+  quarantine-restore)
+    name=${2:-}
+    [[ "$name" =~ ^[^/]+$ && "$name" != . && "$name" != .. ]] || exit 2
+    [ -e "$QUAR/$name" ] || exit 1
+    user=${PKEXEC_UID:+$(id -nu "$PKEXEC_UID")}
+    [ -n "$user" ] || exit 2
+    home=$(getent passwd "$user" | cut -d: -f6)
+    dest="$home/Descargas"; [ -d "$dest" ] || dest="$home"
+    install -o "$user" -g "$(id -gn "$user")" -m 600 -- "$QUAR/$name" "$dest/$name" && rm -f -- "$QUAR/$name"
+    event quarantine "Restauraste «$name» en $(basename "$dest")"
+    ;;
+  *)
+    echo "uso: nandios-security-helper zone-auto|zone|dns|realtime|apply-mode|watch-list|audit-now|quarantine-delete|quarantine-restore"
+    exit 2 ;;
+esac

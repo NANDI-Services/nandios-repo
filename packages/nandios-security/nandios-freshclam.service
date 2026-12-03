@@ -1,0 +1,17 @@
+[Unit]
+Description=NandiOS antivirus: keep the virus signatures up to date
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/24-seguridad.md
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/run/archiso
+
+[Service]
+ExecStartPre=/usr/bin/install -d -o clamav -g clamav -m 755 /var/log/nandios-security
+ExecStart=/usr/bin/freshclam --daemon --config-file=/usr/share/nandios-security/freshclam.conf
+Restart=on-failure
+RestartSec=10min
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

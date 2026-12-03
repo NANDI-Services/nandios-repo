@@ -1,0 +1,14 @@
+[Unit]
+Description=Seguridad de NandiOS: notifications and the light antivirus watcher
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/24-seguridad.md
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/lib/nandios/nandios-security-watch
+Restart=on-failure
+RestartSec=30
+Nice=10
+
+[Install]
+WantedBy=graphical-session.target

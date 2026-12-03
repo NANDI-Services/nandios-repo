@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NandiOS: public network (café, airport, open Wi-Fi) and the default for
+     anything not classified yet. Nothing gets in: the PC is invisible to the
+     other people on the network. Outgoing traffic works as usual. -->
+<zone target="default">
+  <short>Red pública (NandiOS)</short>
+  <description>Wi-Fi de bares, aeropuertos o redes abiertas: tu PC no es visible para nadie en la red.</description>
+  <service name="dhcpv6-client"/>
+  <forward/>
+</zone>

@@ -1,0 +1,94 @@
+# Seguridad de NandiOS: turns the protection on, in new installs (ISO build,
+# chroot) and in PCs that get it through an update. Idempotent, and never
+# undoes a choice the person made in the app (/etc/nandios/security.conf).
+# See docs/24-seguridad.md.
+
+_chroot() { systemd-detect-virt --chroot >/dev/null 2>&1; }
+_conf() { sed -n "s/^$1=//p" /etc/nandios/security.conf 2>/dev/null | tail -1; }
+_lsm='lsm=landlock,lockdown,yama,integrity,apparmor,bpf'
+
+_setup() {
+  # state, quarantine, history (the engine writes detections as clamav)
+  install -d -m 755 /var/lib/nandios-security
+  install -d -m 700 /var/lib/nandios-security/cuarentena
+  touch /var/lib/nandios-security/events.log
+  chown root:clamav /var/lib/nandios-security/events.log
+  chmod 664 /var/lib/nandios-security/events.log
+  install -d -o clamav -g clamav -m 755 /var/log/nandios-security
+
+  # 1. Firewall: firewalld with the NandiOS zones; ufw (never really on) off
+  systemctl disable --now ufw.service >/dev/null 2>&1 || true
+  firewall-offline-cmd --set-default-zone=nandios-publica >/dev/null 2>&1 || true
+  firewall-offline-cmd --set-log-denied=unicast >/dev/null 2>&1 || true
+  if _chroot; then
+    systemctl enable firewalld.service >/dev/null 2>&1
+  else
+    systemctl enable --now firewalld.service >/dev/null 2>&1
+    firewall-cmd --reload >/dev/null 2>&1
+    # networks already connected get their zone now, not at the next reconnection
+    nmcli -t -f UUID,DEVICE connection show --active 2>/dev/null | while IFS=: read -r uuid dev; do
+      [ -n "$dev" ] && [ "$dev" != lo ] && /usr/lib/nandios/nandios-security-helper zone-auto "$uuid" "$dev"
+    done
+  fi
+
+  # 2. Navegación protegida: systemd-resolved + Quad9 over TLS
+  systemctl enable systemd-resolved.service >/dev/null 2>&1
+  if [ "$(_conf dns)" != off ]; then
+    install -Dm644 /usr/share/nandios-security/50-nandios-quad9.conf \
+      /etc/systemd/resolved.conf.d/50-nandios-quad9.conf
+  fi
+  if [ ! -L /etc/resolv.conf ]; then
+    ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+  fi
+  if ! _chroot; then
+    systemctl restart systemd-resolved.service >/dev/null 2>&1
+    nmcli general reload dns-full >/dev/null 2>&1 || true
+  fi
+
+  # 3. Hardening
+  _chroot || sysctl --system >/dev/null 2>&1
+
+  # 4. AppArmor: on from the next boot (kernel parameter)
+  systemctl enable apparmor.service >/dev/null 2>&1
+  if [ -f /etc/default/grub ] && ! grep -q 'apparmor' /etc/default/grub; then
+    if grep -q '^GRUB_CMDLINE_LINUX=' /etc/default/grub; then
+      sed -i -E "s/^GRUB_CMDLINE_LINUX=([\"'])(.*)([\"'])$/GRUB_CMDLINE_LINUX=\1\2 $_lsm\3/; s/^GRUB_CMDLINE_LINUX=([\"']) /GRUB_CMDLINE_LINUX=\1/" /etc/default/grub
+    else
+      echo "GRUB_CMDLINE_LINUX=\"$_lsm\"" >> /etc/default/grub
+    fi
+    if ! _chroot && [ -f /boot/grub/grub.cfg ]; then
+      grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+    fi
+  fi
+
+  # 5. Antivirus: signatures always; real-time engine where there is RAM
+  if _chroot; then
+    systemctl enable nandios-freshclam.service nandios-security-mode.service \
+      nandios-security-audit.timer >/dev/null 2>&1
+  else
+    systemctl enable --now nandios-freshclam.service nandios-security-mode.service \
+      nandios-security-audit.timer >/dev/null 2>&1
+    systemctl restart nandios-security-mode.service >/dev/null 2>&1
+  fi
+
+  # 6. Notifications and the light antivirus, for every user
+  systemctl --global enable nandios-security-watch.service >/dev/null 2>&1 || true
+}
+
+post_install() {
+  _setup
+}
+
+post_upgrade() {
+  _setup
+}
+
+pre_remove() {
+  systemctl disable --now nandios-security-watch.service nandios-clamonacc.service nandios-clamd.service \
+    nandios-freshclam.service nandios-security-mode.service nandios-security-audit.timer >/dev/null 2>&1
+  systemctl --global disable nandios-security-watch.service >/dev/null 2>&1
+  rm -f /etc/systemd/resolved.conf.d/50-nandios-quad9.conf
+  systemctl try-restart systemd-resolved.service >/dev/null 2>&1
+  # the firewall stays on, with firewalld's own default zone
+  firewall-cmd --set-default-zone=public >/dev/null 2>&1 || firewall-offline-cmd --set-default-zone=public >/dev/null 2>&1
+}

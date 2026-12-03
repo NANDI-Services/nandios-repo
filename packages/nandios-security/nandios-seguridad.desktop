@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Seguridad de NandiOS
+Name[en]=NandiOS Security
+Comment=Antivirus, firewall, navegación protegida y estado de la protección
+Exec=nandios-seguridad
+Icon=security-high
+Terminal=false
+Categories=System;Security;
+Keywords=seguridad;antivirus;firewall;virus;proteccion;cortafuegos;security;
+StartupWMClass=nandios-seguridad

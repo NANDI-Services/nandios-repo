@@ -1,0 +1,6 @@
+#!/bin/sh
+# clamd's VirusEvent (runs as the clamav user): every detection of the
+# real-time protection or the weekly scan goes to the protection history.
+# The notifier (nandios-security-watch) shows it to the person.
+printf '%s\tvirus\t%s\t%s\n' "$(date +%s)" "${CLAM_VIRUSEVENT_VIRUSNAME:-?}" \
+  "${CLAM_VIRUSEVENT_FILENAME:-?}" >> /var/lib/nandios-security/events.log

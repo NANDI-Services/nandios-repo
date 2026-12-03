@@ -1,0 +1,13 @@
+#!/bin/bash
+# NetworkManager dispatcher: give every new network a firewall zone the first
+# time it connects, like Windows' "public / private network":
+#   open Wi-Fi (no password, or OWE)  -> nandios-publica (invisible on the network)
+#   Wi-Fi with a password, cable      -> nandios-privada (printers, phone, AirPlay)
+# Only when the connection has no zone yet: what the person chose in
+# "Seguridad de NandiOS" (or nmcli) is never overwritten.
+# See docs/24-seguridad.md.
+iface=$1 action=$2
+[ "$action" = up ] || exit 0
+[ -n "${CONNECTION_UUID:-}" ] || exit 0
+/usr/lib/nandios/nandios-security-helper zone-auto "$CONNECTION_UUID" "$iface" >/dev/null 2>&1 &
+exit 0

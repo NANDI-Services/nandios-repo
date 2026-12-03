@@ -1,0 +1,13 @@
+[Unit]
+Description=NandiOS antivirus: real-time protection only where there is RAM for it
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/24-seguridad.md
+After=local-fs.target
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/nandios/nandios-security-helper apply-mode
+
+[Install]
+WantedBy=multi-user.target

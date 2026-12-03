@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NandiOS: trusted network (home, office: Wi-Fi with a password or a
+     cable). Incoming: only what NandiOS features need. Everything else is
+     rejected and logged. See docs/24-seguridad.md. -->
+<zone target="default">
+  <short>Red privada (NandiOS)</short>
+  <description>Casa o trabajo: la PC es visible para impresoras, tu celular y AirPlay. Todo lo demás está bloqueado.</description>
+  <service name="dhcpv6-client"/>
+  <service name="mdns"/>           <!-- printers, Mi celular pairing, AirPlay discovery -->
+  <service name="ipp-client"/>     <!-- network printers -->
+  <service name="samba-client"/>   <!-- browsing shared folders -->
+  <service name="kdeconnect"/>     <!-- Mi celular: notifications, files -->
+  <service name="nandios-airplay"/>
+  <service name="nandios-localsend"/>
+  <forward/>
+</zone>

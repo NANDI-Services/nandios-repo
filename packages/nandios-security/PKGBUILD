@@ -1,0 +1,95 @@
+# Maintainer: NandiOS <repo@rettercorp.com>
+#
+# Seguridad de NandiOS: the NANDI security center, like Windows Security.
+#  - Firewall (firewalld): private/public network zones, chosen by themselves
+#  - Antivirus (ClamAV): real-time where there is RAM, light watcher elsewhere,
+#    USB drives scanned on plug-in, quarantine, weekly full scan
+#  - Navegación protegida: Quad9 over TLS (phishing, malware, scams)
+#  - Hardening: kernel settings, AppArmor from the next boot
+#  - Weekly integrity check (pacman) and Lynis score
+#  - The "Seguridad de NandiOS" window and plain-language notifications
+# See docs/24-seguridad.md.
+pkgname=nandios-security
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="NandiOS security center: firewall, antivirus, protected browsing, hardening and integrity checks"
+arch=('any')
+url="https://github.com/NANDI-Services/nandios-repo"
+license=('MIT')
+depends=('firewalld' 'networkmanager' 'systemd' 'clamav' 'inotify-tools' 'lynis' 'apparmor'
+         'pacman' 'libnotify' 'python' 'pyside6' 'nandios-tools')
+install=nandios-security.install
+source=("nandios-seguridad.py"
+        "nandios-seguridad.desktop"
+        "nandios-security-helper"
+        "nandios-security-watch"
+        "nandios-security-event"
+        "nandios-security-audit"
+        "org.nandios.security.policy"
+        "nandios-privada.xml"
+        "nandios-publica.xml"
+        "nandios-airplay.xml"
+        "nandios-localsend.xml"
+        "90-nandios-zone"
+        "50-nandios-quad9.conf"
+        "90-nandios-security.conf"
+        "clamd.conf"
+        "freshclam.conf"
+        "nandios-freshclam.service"
+        "nandios-clamd.service"
+        "nandios-clamonacc.service"
+        "nandios-security-mode.service"
+        "nandios-security-audit.service"
+        "nandios-security-audit.timer"
+        "nandios-security-watch.service")
+sha256sums=('dced60ec92540382d7849d97e060aa1d91df77f71dfb4a6d82c7c460e03e96ad'
+            '802a5c196949ac6959869d925a2e67caba436ad5b32b178ed0b921b0586f733f'
+            '6bba54b091e6eefaf2b18b6f5c1d086fe23e7a557f9422b078f013498ae81f36'
+            '217a7dc71216e12e99ba625b517566f547e69fdd0ce8b0d7d736938e61fb8f99'
+            'cd812308e3081cf9535472e61c9e6953f05e76cab180576f70f65a1aed78fc2a'
+            '1c0d455ab48eb3cb918ac9a8c3bab81951a138c7425a9f9f27c6333d9028776c'
+            '2ccad2113ae1c7e9b51a63c650a3b5c4eb91ec54acdf2809b8adf530a8dbfda5'
+            '1d20d93da9c1ac4fdd3eee082d149caa0d4ad9f4d1b44308e4529d834840bea0'
+            '395a36a3eb5dcf9b031606b37d0bc65156ce454546a6f1bb8b8b2cf104278f4c'
+            'c89a32cfea481f6a0a7cb19b69d071e83fd594e97827dceceecde97ea2e962d0'
+            '7ee6e752b0b599e2faad13c647d7f6114715bac7dc8a97f9d4f594fd282b92a3'
+            '44d222461829f7d6d7bcc828660e8fa1357232ebf719918560e495a0b604597d'
+            'be2bd907d35b71e5547cea11f035e875d54cae6ae8558a0f90f6a4ed45a1dbff'
+            '647a373a8c3b5df0cf27556a8df9bdb4ec36a988f4be472f5fc42e1e5c3dd41b'
+            'd94fa4a84c40bc65e001ac7181fe5232e92f763ae4cfbc78f13279d447cafe45'
+            'f60cd2e69b5ed720554aa75a69eaddc136ced30fdf563d245abcf4129ef03ebf'
+            '03ccdcf7a15fca602251e0e5b92d2701735935a865a84aa5f21fb75981c1e518'
+            'e53cfdbaa9b423103e37be28ba3535f900684ba42168e45d88b310ef9e16ef47'
+            '4ec94021fc0c605647dfe012c9eea6e7d2ab0342b8266d845f905d87abd51c5f'
+            '1678b6155a807edd9c1999700b01aa112764f0f1ddb1cd65e8d91913f835f3e3'
+            '153b1e01f64c082c928cd96046869ab6c98cfdfbe6371f06bf3bf82d6fe540d1'
+            'f1179fa68fcbe83f708dc776f21de9b1c2e50cefb75265a3486c2037c26d0d7c'
+            '88c7d43fde3612a45cf9210cc8ec56eea0918913243842848c45360dc49b9187')
+
+package() {
+  local lib="$pkgdir/usr/lib/nandios" share="$pkgdir/usr/share/nandios-security"
+  # the window
+  install -Dm755 nandios-seguridad.py "$pkgdir/usr/bin/nandios-seguridad"
+  install -Dm644 nandios-seguridad.desktop "$pkgdir/usr/share/applications/nandios-seguridad.desktop"
+  # root helper (polkit), notifier, detection hook, weekly check
+  install -Dm755 nandios-security-helper "$lib/nandios-security-helper"
+  install -Dm755 nandios-security-watch "$lib/nandios-security-watch"
+  install -Dm755 nandios-security-event "$lib/nandios-security-event"
+  install -Dm755 nandios-security-audit "$lib/nandios-security-audit"
+  install -Dm644 org.nandios.security.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.security.policy"
+  # firewall
+  install -Dm644 -t "$pkgdir/usr/lib/firewalld/zones" nandios-privada.xml nandios-publica.xml
+  install -Dm644 -t "$pkgdir/usr/lib/firewalld/services" nandios-airplay.xml nandios-localsend.xml
+  install -Dm755 90-nandios-zone "$pkgdir/usr/lib/NetworkManager/dispatcher.d/90-nandios-zone"
+  # protected browsing (copied to /etc by the install script / the app's switch)
+  install -Dm644 50-nandios-quad9.conf "$share/50-nandios-quad9.conf"
+  # hardening
+  install -Dm644 90-nandios-security.conf "$pkgdir/usr/lib/sysctl.d/90-nandios-security.conf"
+  # antivirus (own config: Arch's /etc/clamav stays untouched)
+  install -Dm644 clamd.conf "$share/clamd.conf"
+  install -Dm644 freshclam.conf "$share/freshclam.conf"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system" nandios-freshclam.service nandios-clamd.service \
+    nandios-clamonacc.service nandios-security-mode.service nandios-security-audit.service \
+    nandios-security-audit.timer
+  install -Dm644 nandios-security-watch.service "$pkgdir/usr/lib/systemd/user/nandios-security-watch.service"
+}

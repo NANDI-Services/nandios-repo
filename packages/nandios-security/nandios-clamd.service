@@ -1,0 +1,14 @@
+[Unit]
+Description=NandiOS antivirus engine (real-time protection)
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/24-seguridad.md
+# Started by nandios-security-mode on PCs with enough RAM; needs signatures
+ConditionPathExists=/var/lib/clamav/main.cvd
+After=nandios-freshclam.service
+
+[Service]
+RuntimeDirectory=nandios-security
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/clamd --config-file=/usr/share/nandios-security/clamd.conf
+Restart=on-failure
+Nice=5
