@@ -109,6 +109,8 @@ def follow_events() -> None:
             elif kind == "integrity":
                 notify("Revisá la seguridad de tu PC", parts[2] + ". Abrí Seguridad para ver qué hacer.",
                        urgent=True, icon="security-medium")
+            elif kind == "vpn":
+                notify("VPN", parts[2] + ".", icon="network-vpn")
             elif kind == "network":
                 notify("Red conectada", parts[2] + ". Podés cambiarlo en Seguridad de NandiOS.",
                        icon="network-wireless")

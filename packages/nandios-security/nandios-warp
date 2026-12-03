@@ -1,0 +1,195 @@
+#!/bin/bash
+# VPN en Wi-Fi públicas: Cloudflare WARP, free, no account needed.
+# See docs/24-seguridad.md (VPN).
+#
+# NandiOS does NOT redistribute WARP: its licence is personal and grants no
+# redistribution. This PC downloads it straight from Cloudflare's official
+# package repository after the person accepts Cloudflare's terms in
+# "Seguridad de NandiOS", and only what NandiOS needs is installed: the
+# service (warp-svc) and its command (warp-cli), as a local pacman package
+# (cloudflare-warp) so it can be updated, listed and removed cleanly.
+#
+# The download is verified like apt does: the repository's InRelease must be
+# signed by Cloudflare's key (fingerprint pinned below), the Packages index
+# must match the hash InRelease lists, and the .deb the hash in Packages.
+#
+#   nandios-warp install   download, verify, install, register, start
+#   nandios-warp update    the same, only if Cloudflare has a newer version
+#   nandios-warp remove    stop and uninstall
+#   nandios-warp apply     connect on public networks, disconnect on private
+#   nandios-warp pause     disconnect now (before NetworkManager reapplies a network:
+#                          reapplying under a connected WARP left the PC offline)
+#   nandios-warp status    installed / connected (any user)
+set -u
+REPO=https://pkg.cloudflareclient.com
+SUITE=noble
+KEY_FPR=C068A2B5771775193CBE1F2F6E2DD2174FA1C3BA
+CONF=/etc/nandios/security.conf
+EVENTS=/var/lib/nandios-security/events.log
+export LC_ALL=C
+
+event() { printf '%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" >> "$EVENTS" 2>/dev/null; }
+installed() { pacman -Q cloudflare-warp >/dev/null 2>&1 && command -v warp-cli >/dev/null; }
+cli() { warp-cli --accept-tos "$@"; }
+vpn_wanted() { [ "$(sed -n 's/^vpn=//p' "$CONF" 2>/dev/null | tail -1)" = on ]; }
+connected() { cli status 2>/dev/null | grep -q 'Connected'; }
+net_ok() { curl -s -m 8 -o /dev/null https://www.cloudflare.com/cdn-cgi/trace; }
+
+# The rule: the VPN must never leave the person without internet.
+safe_disconnect() {
+  cli disconnect >/dev/null 2>&1
+  sleep 3
+  net_ok && return 0
+  ip route flush dev CloudflareWARP 2>/dev/null; ip -6 route flush dev CloudflareWARP 2>/dev/null
+  sleep 2
+  net_ok && return 0
+  # WARP's lockdown firewall (drop everything outside the tunnel) left behind
+  nft delete table inet cloudflare-warp 2>/dev/null
+  sleep 1
+  net_ok && return 0
+  systemctl restart warp-svc.service; sleep 5
+}
+
+clean_leftovers() {   # a previous session's interface makes the next connect fail
+  connected && return 0
+  ip link delete CloudflareWARP 2>/dev/null
+  true
+}
+
+safe_connect() {
+  local try
+  for try in 1 2; do
+    clean_leftovers
+    cli connect >/dev/null 2>&1
+    for _ in $(seq 1 15); do connected && break; sleep 1; done
+    sleep 2
+    if connected && net_ok; then
+      event vpn "Wi-Fi pública: tu conexión viaja cifrada por la VPN"
+      return 0
+    fi
+    cli disconnect >/dev/null 2>&1; sleep 2
+  done
+  safe_disconnect
+  event vpn "La VPN no funciona en esta red: seguís conectado a internet sin VPN"
+  return 1
+}
+
+fetch() {   # -> sets VERSION and DEB (verified .deb path) in $WORK
+  WORK=$(mktemp -d /tmp/nandios-warp.XXXXXX)
+  trap 'rm -rf "$WORK"' EXIT
+  cd "$WORK" || exit 1
+  curl -fsSL --max-time 60 "$REPO/pubkey.gpg" -o pubkey.gpg || { echo "No se pudo conectar con Cloudflare."; exit 1; }
+  gpg --batch --dearmor < pubkey.gpg > key.gpg 2>/dev/null
+  fpr=$(gpg --batch --with-colons --show-keys key.gpg 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
+  [ "$fpr" = "$KEY_FPR" ] || { echo "La clave de Cloudflare no es la esperada: no se instala nada."; exit 1; }
+  curl -fsSL --max-time 60 "$REPO/dists/$SUITE/InRelease" -o InRelease || exit 1
+  gpgv --keyring ./key.gpg InRelease >/dev/null 2>&1 || { echo "La firma del repositorio de Cloudflare no es válida."; exit 1; }
+  want=$(awk '/^SHA256:/ { f = 1; next } /^[^ ]/ { f = 0 } f && $3 == "main/binary-amd64/Packages" { print $1; exit }' InRelease)
+  curl -fsSL --max-time 60 "$REPO/dists/$SUITE/main/binary-amd64/Packages" -o Packages || exit 1
+  [ -n "$want" ] && [ "$(sha256sum Packages | cut -d' ' -f1)" = "$want" ] || { echo "El índice de Cloudflare no coincide con su firma."; exit 1; }
+  stanza=$(awk -v RS= '/(^|\n)Package: cloudflare-warp\n/' Packages | head -40)
+  VERSION=$(sed -n 's/^Version: //p' <<<"$stanza" | head -1)
+  file=$(sed -n 's/^Filename: //p' <<<"$stanza" | head -1)
+  sum=$(sed -n 's/^SHA256: //p' <<<"$stanza" | head -1)
+  [ -n "$VERSION" ] && [ -n "$file" ] && [ -n "$sum" ] || { echo "No se encontró WARP en el repositorio de Cloudflare."; exit 1; }
+  curl -fsSL --max-time 600 "$REPO/$file" -o warp.deb || exit 1
+  [ "$(sha256sum warp.deb | cut -d' ' -f1)" = "$sum" ] || { echo "El archivo bajado no coincide con su firma."; exit 1; }
+  DEB=$WORK/warp.deb
+}
+
+build_and_install() {   # local pacman package with only the service and the command
+  cd "$WORK" || exit 1
+  mkdir -p pkg/usr/bin pkg/usr/lib/systemd/system deb
+  bsdtar -xf warp.deb -C deb
+  bsdtar -xf deb/data.tar.* -C deb ./bin/warp-svc ./bin/warp-cli ./lib/systemd/system/warp-svc.service
+  install -m755 deb/bin/warp-svc deb/bin/warp-cli pkg/usr/bin/
+  sed 's|^ExecStart=/bin/warp-svc|ExecStart=/usr/bin/warp-svc|' deb/lib/systemd/system/warp-svc.service \
+    > pkg/usr/lib/systemd/system/warp-svc.service
+  size=$(du -sb pkg | cut -f1)
+  cat > pkg/.PKGINFO <<EOF
+pkgname = cloudflare-warp
+pkgbase = cloudflare-warp
+pkgver = $VERSION-1
+pkgdesc = Cloudflare WARP (servicio y comando), bajado de Cloudflare en esta PC por Seguridad de NandiOS
+url = https://one.one.one.one/
+builddate = $(date +%s)
+packager = NandiOS (descarga directa de pkg.cloudflareclient.com)
+size = $size
+arch = x86_64
+license = LicenseRef-Cloudflare
+depend = iproute2
+depend = nftables
+depend = ca-certificates
+depend = dbus
+EOF
+  ( cd pkg && bsdtar -czf .MTREE --format=mtree \
+      --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' .PKGINFO usr \
+    && bsdtar -czf "../cloudflare-warp-$VERSION-1-x86_64.pkg.tar.gz" .PKGINFO .MTREE usr )
+  pacman -U --noconfirm "cloudflare-warp-$VERSION-1-x86_64.pkg.tar.gz" >/dev/null || { echo "No se pudo instalar."; exit 1; }
+}
+
+case "${1:-}" in
+  install|update)
+    [ "$EUID" -eq 0 ] || exit 2
+    if [ "$1" = update ]; then
+      installed || exit 0
+    fi
+    fetch
+    current=$(pacman -Q cloudflare-warp 2>/dev/null | awk '{print $2}')
+    if [ "$current" != "$VERSION-1" ]; then
+      build_and_install
+    fi
+    systemctl daemon-reload
+    systemctl enable --now warp-svc.service >/dev/null 2>&1
+    for _ in $(seq 1 30); do cli status >/dev/null 2>&1 && break; sleep 1; done
+    if ! cli registration show >/dev/null 2>&1; then
+      cli registration new >/dev/null 2>&1 || { echo "No se pudo registrar la VPN en Cloudflare."; exit 1; }
+    fi
+    cli mode warp >/dev/null 2>&1
+    # keep the protected browsing while on the VPN: Cloudflare's malware filter
+    cli dns families malware >/dev/null 2>&1
+    if [ "$1" = install ]; then
+      install -d -m 755 "$(dirname "$CONF")"; touch "$CONF"
+      sed -i '/^vpn=/d' "$CONF"; echo "vpn=on" >> "$CONF"
+      event vpn "VPN para Wi-Fi públicas activada (Cloudflare WARP $VERSION)"
+    fi
+    "$0" apply
+    echo "ok"
+    ;;
+  remove)
+    [ "$EUID" -eq 0 ] || exit 2
+    installed && connected && safe_disconnect
+    systemctl disable --now warp-svc.service >/dev/null 2>&1
+    pacman -Rns --noconfirm cloudflare-warp >/dev/null 2>&1
+    sed -i '/^vpn=/d' "$CONF" 2>/dev/null; echo "vpn=off" >> "$CONF"
+    event vpn "VPN para Wi-Fi públicas quitada"
+    ;;
+  pause)
+    installed || exit 0
+    exec 9>/run/nandios-warp.lock; flock -w 60 9
+    connected && safe_disconnect
+    ;;
+  apply)
+    installed || exit 0
+    exec 9>/run/nandios-warp.lock; flock -w 60 9
+    public=0
+    while IFS=: read -r uuid dev; do
+      [ -n "$dev" ] && [ "$dev" != lo ] || continue
+      [ "$(nmcli -g connection.zone connection show "$uuid" 2>/dev/null)" = nandios-publica ] && public=1
+    done < <(nmcli -t -f UUID,DEVICE connection show --active 2>/dev/null)
+    if vpn_wanted && [ $public = 1 ]; then
+      connected || safe_connect
+    elif connected; then
+      safe_disconnect
+    fi
+    ;;
+  status)
+    if ! installed; then echo "installed=no"; exit 0; fi
+    echo "installed=yes"
+    echo "version=$(pacman -Q cloudflare-warp | awk '{print $2}')"
+    vpn_wanted && echo "wanted=yes" || echo "wanted=no"
+    cli status 2>/dev/null | grep -q 'Connected' && echo "connected=yes" || echo "connected=no"
+    ;;
+  *)
+    echo "uso: nandios-warp install|update|remove|apply|status"; exit 2 ;;
+esac

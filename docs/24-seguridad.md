@@ -190,3 +190,60 @@ cat /sys/kernel/security/lsm                               # apparmor (tras rein
 echo 'WDVPIVAlQEFQWzRcUFpYNTQoUF4pN0NDKTd9JEVJQ0FSLVNUQU5EQVJELUFOVElWSVJVUy1URVNULUZJTEUhJEgrSCo=' \
   | base64 -d > ~/Descargas/prueba.exe
 ```
+
+## VPN en Wi-Fi públicas: Cloudflare WARP (`nandios-security` 1.1.0)
+
+"Una VPN gratuita que te protege cuando el Wi-Fi es público": en bares,
+aeropuertos u hoteles todo lo que se hace en internet viaja cifrado; en casa o
+en el trabajo no hace falta y se apaga sola.
+
+**No se redistribuye.** La licencia de WARP es personal e intransferible y no
+autoriza a terceros a distribuirla. NandiOS **no la trae**: se activa en
+*Seguridad de NandiOS → VPN en Wi-Fi públicas → Activar la VPN*, la persona
+**acepta los términos de Cloudflare** (casilla obligatoria, con enlaces a
+términos y privacidad) y la PC la baja **directo de Cloudflare**.
+
+`/usr/lib/nandios/nandios-warp`:
+
+- **Descarga verificada, como `apt`:** la clave pública de Cloudflare debe
+  tener la huella fijada `C068A2B5771775193CBE1F2F6E2DD2174FA1C3BA`; el
+  `InRelease` del repositorio (`pkg.cloudflareclient.com`, suite `noble`)
+  tiene que estar firmado por ella (`gpgv`); el índice `Packages` debe coincidir
+  con el SHA256 que lista `InRelease`, y el `.deb` con el de `Packages`. Si algo
+  no coincide, no se instala nada.
+- Instala **solo el servicio y el comando** (`warp-svc`, `warp-cli`, sin la
+  interfaz gráfica de Cloudflare) como **paquete local de pacman**
+  `cloudflare-warp`, armado en la PC: se lista, se actualiza y se quita como
+  cualquier programa (y "Restablecer esta PC" lo quita).
+- Registro gratuito sin cuenta (`warp-cli registration new`), modo `warp`, y
+  **filtro de malware de Cloudflare** en su DNS (`dns families malware`). En
+  la práctica el DNS sigue pasando por Quad9 (systemd-resolved): la navegación
+  protegida se mantiene con la VPN prendida.
+- **Automática según la red:** el despachador de NetworkManager
+  (`90-nandios-zone`) y el cambio de tipo de red llaman a `nandios-warp apply`:
+  conectada si hay alguna red **pública** activa, desconectada si no.
+- **Regla: la VPN nunca deja a la persona sin internet.** Al conectar verifica
+  que haya internet; si no, reintenta una vez y si sigue sin andar desconecta
+  y avisa "La VPN no funciona en esta red: seguís conectado a internet sin
+  VPN". Al desconectar verifica que vuelva internet; si no, borra las rutas y
+  el cortafuegos de bloqueo que WARP pudiera haber dejado
+  (`table inet cloudflare-warp`) y, último recurso, reinicia el servicio.
+  Antes de reaplicar una red (cambio de zona) la VPN se pausa. Un `flock` evita
+  dos cambios a la vez.
+- **Se actualiza sola** en la revisión semanal (`nandios-warp update`, misma
+  verificación).
+
+Errores encontrados en la VM y corregidos:
+
+| Síntoma | Causa | Arreglo |
+|---|---|---|
+| Tras pasar la red a privada, sin internet | Reaplicar la red con WARP conectado dejaba rutas y el cortafuegos de bloqueo de WARP (`policy drop`) | Pausar la VPN antes de reaplicar; desconexión que verifica internet y limpia |
+| La segunda conexión fallaba ("set IPv6 address: File exists") y la PC quedaba bloqueada mientras WARP reintentaba | **NetworkManager administraba la interfaz `CloudflareWARP`** y le conservaba las direcciones | `/usr/lib/NetworkManager/conf.d/90-nandios-warp.conf`: `unmanaged-devices=interface-name:CloudflareWARP`; antes de conectar se borra cualquier resto |
+
+Probado en la VM 900: tres ciclos conectar/desconectar y dos ciclos
+pública/privada seguidos, siempre con internet (`warp=on` en pública,
+`warp=off` en privada); quitar e instalar de nuevo desde la ventana.
+
+**Empresas:** WARP gratis es para uso personal. Para clientes empresa
+corresponde Cloudflare Zero Trust (gratis hasta 50 usuarios, mismo cliente,
+con panel) o una VPN propia de NANDI.

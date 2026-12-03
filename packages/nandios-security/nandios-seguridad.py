@@ -205,6 +205,37 @@ def area_dns() -> Area:
     return a
 
 
+VPN_TEXT = ("Una VPN gratuita (Cloudflare WARP) que te protege cuando el Wi-Fi es público: en bares, "
+            "aeropuertos u hoteles, todo lo que hacés en internet viaja cifrado y nadie en esa red puede "
+            "espiarlo. En tu casa o en el trabajo no hace falta: se apaga sola.")
+
+
+def vpn_status() -> dict:
+    code, out = run(["/usr/lib/nandios/nandios-warp", "status"], timeout=15)
+    return dict(line.split("=", 1) for line in out.splitlines() if "=" in line) if code == 0 else {}
+
+
+def area_vpn() -> Area:
+    a = Area("vpn", "VPN en Wi-Fi públicas", "network-vpn")
+    st = vpn_status()
+    if st.get("installed") != "yes":
+        a.level, a.status = INFO, "Sin activar"
+        a.lines.append(VPN_TEXT)
+        a.lines.append("Es gratis y no hace falta crear una cuenta.")
+    elif st.get("wanted") != "yes":
+        a.level, a.status = INFO, "Apagada"
+        a.lines.append(VPN_TEXT)
+    elif st.get("connected") == "yes":
+        a.status = "Conectada: estás en un Wi-Fi público"
+        a.lines.append("Tu conexión viaja cifrada por Cloudflare WARP. La navegación protegida sigue activa.")
+    else:
+        a.status = "Lista"
+        a.lines.append("Se prende sola cuando te conectás a un Wi-Fi público y se apaga en tu casa o trabajo.")
+        a.lines.append(f"<span style='color:{STEEL}'>Cloudflare WARP {st.get('version', '').split('-')[0]}, "
+                       "bajada de Cloudflare en esta PC.</span>")
+    return a
+
+
 def area_system() -> Area:
     a = Area("sys", "Protección del sistema", "preferences-system")
     lsm = Path("/sys/kernel/security/lsm").read_text() if Path("/sys/kernel/security/lsm").exists() else ""
@@ -334,6 +365,8 @@ def describe(kind: str, text: str, extra: str) -> tuple[str, str]:
         return "security-high", "Revisión de seguridad completa."
     if kind == "network":
         return "network-wireless", text + "."
+    if kind == "vpn":
+        return "network-vpn", text + "."
     if kind == "dns":
         return "preferences-web-browser-shortcuts", text + "."
     if kind == "quarantine":
@@ -348,7 +381,7 @@ class Loader(QObject):
     def load(self) -> None:
         def body() -> None:
             areas = []
-            for f in (area_antivirus, area_firewall, area_dns, area_system, area_account, area_care):
+            for f in (area_antivirus, area_firewall, area_dns, area_vpn, area_system, area_account, area_care):
                 try:
                     areas.append(f())
                 except Exception as e:   # one broken check never hides the rest
@@ -537,6 +570,14 @@ class SecurityWindow(QWidget):
             on = a.level == OK
             return [button("Desactivar" if on else "Activar", lambda _=False: self.toggle_dns(on),
                            "" if on else "primary")]
+        if a.key == "vpn":
+            st = vpn_status()
+            if st.get("installed") != "yes":
+                return [button("Activar la VPN", self.vpn_install, "primary")]
+            if st.get("wanted") != "yes":
+                return [button("Activar", lambda: self.helper("vpn", "on"), "primary"),
+                        button("Quitar", lambda: self.helper("vpn", "remove"))]
+            return [button("Desactivar", lambda: self.helper("vpn", "off"))]
         if a.key == "sys" and a.level == WARN and "AppArmor" in a.status:
             return [button("Reiniciar ahora", self.reboot, "primary")]
         if a.key == "sys" and "arreglos de seguridad" in a.status:
@@ -570,6 +611,14 @@ class SecurityWindow(QWidget):
         proc = QProcess(self)
         proc.finished.connect(lambda *_: (proc.deleteLater(), self.refresh()))
         proc.start("pkexec", [HELPER, *args])
+
+    def vpn_install(self) -> None:
+        if VpnDialog(self).exec() != QDialog.Accepted:
+            return
+        self.detail.setText("Activando la VPN: bajando Cloudflare WARP directo de Cloudflare y verificando su "
+                            "firma. Tarda un minuto…")
+        self.bar.show()
+        self.helper("vpn", "install")
 
     def audit_now(self) -> None:
         self.helper("audit-now")
@@ -632,6 +681,42 @@ class SecurityWindow(QWidget):
     def open_quarantine(self) -> None:
         QuarantineDialog(self).exec()
         self.refresh()
+
+
+class VpnDialog(QDialog):
+    """Explains the VPN and asks to accept Cloudflare's terms before it is downloaded."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        from PySide6.QtWidgets import QCheckBox
+        self.setWindowTitle("VPN en Wi-Fi públicas")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 20)
+        lay.setSpacing(12)
+        lay.addWidget(label("VPN gratuita para Wi-Fi públicas", "big"))
+        lay.addWidget(label(VPN_TEXT))
+        lay.addWidget(label(
+            "• Es <b>Cloudflare WARP</b>: gratis, sin cuenta y sin límite de datos.<br>"
+            "• NandiOS la baja <b>directo de Cloudflare</b> y verifica su firma digital antes de instalarla.<br>"
+            "• Se prende y se apaga sola según la red. La podés desactivar cuando quieras desde acá.",
+            css_class="muted"))
+        self.accept_box = QCheckBox("Acepto los términos de uso de Cloudflare")
+        lay.addWidget(self.accept_box)
+        link = f"style='color:{GOLD}'"
+        lay.addWidget(label(f"<a {link} href='https://www.cloudflare.com/application/terms/'>Términos de uso</a>"
+                            f" · <a {link} href='https://www.cloudflare.com/application/privacypolicy/'>"
+                            "Privacidad</a> (en inglés)", css_class="muted"))
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(button("Cancelar", self.reject))
+        self.ok = button("Activar la VPN", self.accept, "primary")
+        self.ok.setEnabled(False)
+        self.accept_box.toggled.connect(self.ok.setEnabled)
+        row.addWidget(self.ok)
+        lay.addLayout(row)
+        # wrapped labels need a width before Qt can know their height
+        self.setMinimumWidth(640)
+        self.setMinimumHeight(self.sizeHint().height() + 40)
 
 
 class QuarantineDialog(QDialog):

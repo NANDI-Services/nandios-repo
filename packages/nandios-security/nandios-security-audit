@@ -67,6 +67,9 @@ if command -v arch-audit >/dev/null; then
   put vuln_last "$(date +%s)"
 fi
 
+# the VPN, if the person turned it on: Cloudflare's newest version (verified)
+[ -x /usr/lib/nandios/nandios-warp ] && /usr/lib/nandios/nandios-warp update >/dev/null 2>&1
+
 # 4. Lynis score
 running score
 if command -v lynis >/dev/null; then

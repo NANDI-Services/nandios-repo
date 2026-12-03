@@ -48,7 +48,9 @@ case "${1:-}" in
       esac
     fi
     nmcli connection modify "$uuid" connection.zone "$zone"
+    /usr/lib/nandios/nandios-warp pause 2>/dev/null
     [ -n "$iface" ] && nmcli device reapply "$iface" >/dev/null 2>&1
+    /usr/lib/nandios/nandios-warp apply 2>/dev/null
     name=$(nmcli -g connection.id connection show "$uuid")
     event network "Red «$name»: $( [ $zone = nandios-publica ] && echo pública || echo privada )"
     ;;
@@ -58,7 +60,9 @@ case "${1:-}" in
     case "$want" in privada|publica) ;; *) exit 2 ;; esac
     nmcli connection modify "$uuid" connection.zone "nandios-$want" || exit 1
     dev=$(nmcli -g GENERAL.DEVICES connection show "$uuid" 2>/dev/null)
+    /usr/lib/nandios/nandios-warp pause 2>/dev/null
     [ -n "$dev" ] && nmcli device reapply "$dev" >/dev/null 2>&1
+    /usr/lib/nandios/nandios-warp apply 2>/dev/null
     name=$(nmcli -g connection.id connection show "$uuid")
     event network "Cambiaste «$name» a red $( [ $want = publica ] && echo pública || echo privada )"
     ;;
@@ -102,6 +106,15 @@ case "${1:-}" in
       echo /tmp
     } > /run/nandios-security/watch-list
     mkdir -p /run/media
+    ;;
+  vpn)
+    case "${2:-}" in
+      install) /usr/lib/nandios/nandios-warp install ;;
+      remove)  /usr/lib/nandios/nandios-warp remove ;;
+      on)  conf_set vpn on;  /usr/lib/nandios/nandios-warp apply; event vpn "VPN para Wi-Fi públicas activada" ;;
+      off) conf_set vpn off; /usr/lib/nandios/nandios-warp apply; event vpn "VPN para Wi-Fi públicas desactivada" ;;
+      *) exit 2 ;;
+    esac
     ;;
   audit-now)
     systemctl start --no-block nandios-security-audit.service
