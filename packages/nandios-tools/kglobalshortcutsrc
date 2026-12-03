@@ -1,0 +1,4 @@
+# NandiOS: Ctrl+Alt+Del opens the Windows-like options screen
+# (nandios-ctrlaltdel), so Plasma's logout screen gives that key up.
+[ksmserver]
+Log Out=none,Ctrl+Alt+Del,Mostrar pantalla de cierre de sesión

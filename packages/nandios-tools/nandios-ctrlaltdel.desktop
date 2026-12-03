@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Opciones de seguridad (Ctrl+Alt+Supr)
+Comment=Bloquear, cambiar de usuario, cerrar sesión, administrador de tareas
+Exec=nandios-ctrlaltdel
+Icon=system-lock-screen
+Terminal=false
+NoDisplay=true
+X-KDE-Shortcuts=Ctrl+Alt+Del

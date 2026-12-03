@@ -124,6 +124,17 @@ for (var i = 0; i < ps.length; i++) {
 # plasmashell may still be starting when autostart runs: retry for a minute
 for _ in $(seq 1 12); do use_start_menu && break; sleep 5; done
 
+ctrl_alt_del() {  # Ctrl+Alt+Supr: the Windows-like screen, not Plasma's logout screen
+  done_before "keys:ctrlaltdel" && return 0
+  [ -e /usr/share/kglobalaccel/nandios-ctrlaltdel.desktop ] || return 0
+  local kga=(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel setForeignShortcut asai)
+  "${kga[@]}" 4 ksmserver "Log Out" ksmserver "Log Out" 0 >/dev/null 2>&1 || return 1
+  # 218103815 = Qt's Ctrl+Alt+Del
+  "${kga[@]}" 4 nandios-ctrlaltdel.desktop _launch nandios-ctrlaltdel.desktop _launch 1 218103815 >/dev/null 2>&1
+  mark "keys:ctrlaltdel"
+}
+for _ in $(seq 1 12); do ctrl_alt_del && break; sleep 5; done
+
 for id in nandi-welcome nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
           ai.storyteller.pdfcraft io.github.billsecond.mailcraft unigetui; do
   place_app "$id"

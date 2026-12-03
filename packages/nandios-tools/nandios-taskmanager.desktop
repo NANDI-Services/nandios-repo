@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Administrador de tareas
+Comment=Ver qué programas están abiertos y cuánto usan, y cerrar los que no responden
+Exec=missioncenter
+Icon=io.missioncenter.MissionCenter
+Terminal=false
+Categories=System;Monitor;
+Keywords=administrador;tareas;task;manager;procesos;memoria;cpu;
+# Ctrl+Shift+Esc, like Windows. The same file in /usr/share/kglobalaccel
+# (symlink) registers it: Plasma needs the application to exist too.
+X-KDE-Shortcuts=Ctrl+Shift+Esc

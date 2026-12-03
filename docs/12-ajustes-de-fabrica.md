@@ -157,3 +157,33 @@ limpio y comprueba:
    `post_upgrade` del `.install`, solo para el servicio nuevo. Si no, las PCs
    ya instaladas no lo habilitarían.
 4. Documentarlo en esta página.
+
+## Ctrl+Shift+Esc y Ctrl+Alt+Supr como en Windows (`nandios-tools` 1.4.0)
+
+Visto en la PC real: **Ctrl+Shift+Esc no abría nada** y **Ctrl+Alt+Supr**
+mostraba la pantalla de apagado de Plasma, sin Administrador de tareas.
+
+- **Por qué no andaba Ctrl+Shift+Esc:** el archivo con el atajo estaba solo en
+  `/usr/share/kglobalaccel/`. Plasma registra esos atajos **solo si existe la
+  misma aplicación en `/usr/share/applications/`** (como Konsole y
+  Spectacle). Ahora `nandios-taskmanager.desktop` ("Administrador de tareas",
+  abre Mission Center, también aparece al buscarlo en el menú) está en
+  `applications/` y un enlace en `kglobalaccel/`. Se pasó de
+  `nandios-defaults` a `nandios-tools`.
+- **Ctrl+Alt+Supr:** la pantalla de cierre de sesión de Plasma 6.8 viene
+  compilada (no se puede cambiar desde el tema). NandiOS trae su propia
+  pantalla, `nandios-ctrlaltdel`, como la de Windows: a pantalla completa,
+  **Bloquear · Cambiar de usuario · Cerrar sesión · Cambiar la contraseña ·
+  Administrador de tareas**, *Cancelar* (o Esc) y abajo a la derecha
+  *Suspender · Reiniciar · Apagar*. Flechas y Enter para elegir. Cerrar
+  sesión, reiniciar y apagar pasan por `org.kde.Shutdown` (Plasma pide a los
+  programas que guarden); cambiar de usuario, por la pantalla de SDDM.
+- **Sacarle Ctrl+Alt+Supr a Plasma:** usuarios nuevos, por
+  `/etc/xdg/kglobalshortcutsrc` (`[ksmserver] Log Out=none,…`); usuarios que
+  ya existían, `nandios-desktop-setup` (`nandios-branding` 1.4.3) una sola vez
+  por D-Bus: `setForeignShortcut` deja sin tecla el "Log Out" de ksmserver y
+  le da Ctrl+Alt+Supr (código Qt 218103815) a `nandios-ctrlaltdel.desktop`.
+  Los atajos nuevos se toman al iniciar sesión.
+- Probado en la VM 900: después de volver a entrar, Ctrl+Shift+Esc abre
+  Mission Center; Ctrl+Alt+Supr muestra la pantalla nueva y flecha
+  abajo ×4 + Enter abre el Administrador de tareas.

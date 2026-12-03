@@ -7,7 +7,7 @@
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.3.4
+pkgver=1.4.0
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -38,6 +38,10 @@ source=("nandiui.py"
         "nandios-ayuda.desktop"
         "nandios-juegos.py"
         "nandios-soporte"
+        "nandios-ctrlaltdel.py"
+        "nandios-ctrlaltdel.desktop"
+        "nandios-taskmanager.desktop"
+        "kglobalshortcutsrc"
         "nandios-support-helper"
         "org.nandios.tools.policy"
         "nandios-backup.py"
@@ -63,6 +67,10 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
             'a624d981fd5b1cfe71068bf680113a4013d86c16b4754b5ebbbd01a834b7cddc'
             '67a36b37e16d3afe651c603c2f6bed69a471d2070c84c07b47705defdff295c7'
+            '5440c4d41cde48554a9063f6d8098f494a37ffafebc00008b94a84069151b7ac'
+            'd3757a4259d11725691d686044369e5627b01ee4bdb334cdf7d73f5648e5ac8e'
+            '6a8842d046a10b1acc1eec253dbaa971551b2a3264e5035998e2a177ecd3164c'
+            '6cd2a8d63180338e250db29d870475b00fb0559b16bb4ba4d520e661ca6f2cc9'
             'f1d39c541075763d43843cee285df3a2532844a57d680358a313d3ba1d589a7e'
             'e1d675f86e09682e124fca805618328953fe39d274bb4e05675784582a372a57'
             '72c4e0d05c0f0052f921b34a06fd2ee59ab033eb6dbe0847ac3626354a0b6cf0'
@@ -95,6 +103,17 @@ package() {
   # Soporte remoto: RustDesk reachable only while it is open
   install -Dm755 nandios-soporte "$pkgdir/usr/bin/nandios-soporte"
   install -Dm755 nandios-support-helper "$lib/nandios-support-helper"
+  # Windows keys: Ctrl+Shift+Esc = Administrador de tareas, Ctrl+Alt+Supr = the
+  # Windows-like options screen. Plasma registers a global shortcut from a file
+  # in /usr/share/kglobalaccel only if the same application exists too.
+  install -Dm755 nandios-ctrlaltdel.py "$pkgdir/usr/bin/nandios-ctrlaltdel"
+  install -Dm644 -t "$pkgdir/usr/share/applications" nandios-ctrlaltdel.desktop nandios-taskmanager.desktop
+  install -d "$pkgdir/usr/share/kglobalaccel"
+  ln -s /usr/share/applications/nandios-ctrlaltdel.desktop "$pkgdir/usr/share/kglobalaccel/nandios-ctrlaltdel.desktop"
+  ln -s /usr/share/applications/nandios-taskmanager.desktop "$pkgdir/usr/share/kglobalaccel/nandios-taskmanager.desktop"
+  # new users: Plasma's logout screen without Ctrl+Alt+Del (existing users:
+  # nandios-desktop-setup, once)
+  install -Dm644 kglobalshortcutsrc "$pkgdir/etc/xdg/kglobalshortcutsrc"
   # Copias de seguridad (user timer: copies daily, offers new external disks)
   install -Dm755 nandios-backup.py "$pkgdir/usr/bin/nandios-backup"
   install -Dm755 nandios-backup-run "$lib/nandios-backup-run"
