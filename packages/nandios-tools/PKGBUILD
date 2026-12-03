@@ -7,7 +7,7 @@
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.3.2
+pkgver=1.3.3
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -37,6 +37,8 @@ source=("nandiui.py"
         "nandios-fix"
         "nandios-ayuda.desktop"
         "nandios-juegos.py"
+        "nandios-soporte"
+        "nandios-support-helper"
         "org.nandios.tools.policy"
         "nandios-backup.py"
         "nandios-backup-run"
@@ -88,6 +90,9 @@ package() {
   install -Dm644 nandios-ayuda.desktop "$pkgdir/usr/share/applications/nandios-ayuda.desktop"
   # Modo juegos: window for nandios-gaming-setup (nandios-defaults), no terminal
   install -Dm755 nandios-juegos.py "$pkgdir/usr/bin/nandios-juegos"
+  # Soporte remoto: RustDesk reachable only while it is open
+  install -Dm755 nandios-soporte "$pkgdir/usr/bin/nandios-soporte"
+  install -Dm755 nandios-support-helper "$lib/nandios-support-helper"
   # Copias de seguridad (user timer: copies daily, offers new external disks)
   install -Dm755 nandios-backup.py "$pkgdir/usr/bin/nandios-backup"
   install -Dm755 nandios-backup-run "$lib/nandios-backup-run"

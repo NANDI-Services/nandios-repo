@@ -1,0 +1,16 @@
+#!/bin/bash
+# Soporte remoto NANDI: RustDesk can be reached only while it is open.
+#
+# The RustDesk service is what lets a technician in. It stays off, so the PC
+# is never reachable from outside by itself; opening RustDesk (welcome →
+# Soporte técnico, or the menu) turns it on, and closing RustDesk turns it off
+# again, once the RustDesk windows (main one and the connection manager that
+# shows an ongoing session) are all closed. See docs/16-bienvenida.md.
+helper=/usr/lib/nandios/nandios-support-helper
+pkexec "$helper" start || exit 1
+sleep 2   # the service starts RustDesk's server in this session
+/usr/bin/rustdesk "$@"
+# rustdesk may hand over to a window that is already open and return at once:
+# wait for every RustDesk window of this user (main window or "--cm").
+while pgrep -u "$UID" -f 'rustdesk( --cm.*)?$' >/dev/null; do sleep 3; done
+pkexec "$helper" stop

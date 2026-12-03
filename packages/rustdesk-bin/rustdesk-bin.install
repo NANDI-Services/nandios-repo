@@ -8,13 +8,13 @@ note() {
 }
 
 post_install() {
-	note "The RustDesk daemon must be started for RustDesk to work."
-	note "To start it automatically on boot, run 'sudo systemctl enable --now rustdesk' in a terminal."
+	# NandiOS: the service stays off on purpose. Opening RustDesk (its menu
+	# entry runs nandios-soporte) starts it while RustDesk is open.
+	:
 }
 
 post_upgrade() {
 	# Display instructions to enable the RustDesk service if it's not enabled
-	systemctl -q is-enabled rustdesk.service || post_install
 
 	# Marks the service for restart (the actual restart will be handled by the pacman hook "30-systemd-restart-marked.hook")
 	! systemctl -q is-active rustdesk.service || systemctl set-property rustdesk.service Markers=needs-restart

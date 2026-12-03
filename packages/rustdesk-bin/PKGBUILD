@@ -8,7 +8,7 @@
 pkgbase=rustdesk-bin
 pkgname=(rustdesk-bin)
 pkgver=1.5.3
-pkgrel=1
+pkgrel=2
 pkgdesc="Yet another remote desktop software, written in Rust. Works out of the box, no configuration required."
 url="https://github.com/rustdesk/rustdesk"
 license=('AGPL-3.0-only')
@@ -26,6 +26,7 @@ depends=(
     'pam'
     'gst-plugins-base'
     'gst-plugin-pipewire'
+    'nandios-tools'   # nandios-soporte: the service runs only while RustDesk is open
 )
 optdepends=(
     'libappindicator-gtk3: tray icon'
@@ -49,6 +50,10 @@ package() {
     install -Dm 644 "${srcdir}/usr/share/rustdesk/files/rustdesk.service" "${pkgdir}/usr/lib/systemd/system/rustdesk.service"
     install -Dm 644 "${srcdir}/usr/share/rustdesk/files/rustdesk.desktop" "${pkgdir}/usr/share/applications/rustdesk.desktop"
     install -Dm 644 "${srcdir}/usr/share/rustdesk/files/rustdesk-link.desktop" "${pkgdir}/usr/share/applications/rustdesk-link.desktop"
+
+    # NandiOS: the service is off; opening RustDesk turns it on only while it is
+    # open (nandios-soporte, in nandios-tools). See docs/16-bienvenida.md.
+    sed -i 's|^Exec=rustdesk|Exec=nandios-soporte|' "${pkgdir}/usr/share/applications/rustdesk.desktop"         "${pkgdir}/usr/share/applications/rustdesk-link.desktop"
 
     # Remove useless files
     rm -r "${pkgdir}/usr/share/rustdesk/files/"

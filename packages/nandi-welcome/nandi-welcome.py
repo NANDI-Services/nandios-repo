@@ -478,14 +478,19 @@ class Support(QWidget):
         c.addWidget(label(
             "Cómo funciona:<br>"
             "1. Solicitá la asistencia en nandi.com.ar y coordiná día y horario.<br>"
-            "2. A la hora acordada, abrí RustDesk y pasale tu ID al técnico.<br>"
-            "3. El técnico se conecta solo mientras vos mantengas la sesión abierta.",
+            "2. A la hora acordada, tocá <b>Abrir RustDesk</b> y pasale al técnico el <b>ID</b> y la "
+            "<b>contraseña de un solo uso</b> que aparecen.<br>"
+            "3. Cuando se conecte, aparece una ventana: <b>Se ha solicitado compartir la pantalla</b>. "
+            "Tildá tu pantalla y tocá <b>Compartir</b>.<br>"
+            "4. Al terminar, cerrá RustDesk: desde ese momento nadie puede volver a conectarse.<br><br>"
+            "Si RustDesk muestra un aviso sobre <i>Wayland</i>, ignoralo: es técnico y no cambia nada "
+            "para vos.",
             css_class="muted"))
         row = QHBoxLayout()
         row.setSpacing(10)
         row.addWidget(button("Solicitar asistencia en nandi.com.ar",
                              lambda: QDesktopServices.openUrl(QUrl(SUPPORT_URL)), primary=True))
-        row.addWidget(button("Abrir RustDesk", lambda: launch(self, ["rustdesk"])))
+        row.addWidget(button("Abrir RustDesk", lambda: launch(self, ["nandios-soporte"], ["rustdesk"])))
         row.addStretch(1)
         c.addSpacing(6)
         c.addLayout(row)

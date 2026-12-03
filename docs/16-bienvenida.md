@@ -79,3 +79,33 @@ botón, comando)`.
 1.4.2) pone *Bienvenida a NandiOS* primero entre los íconos. A los usuarios
 que ya tenían NandiOS les aparece en el próximo inicio de sesión (cada ícono
 se pone una sola vez: si lo borran, no vuelve).
+
+## Soporte remoto con RustDesk (1.3.5, `nandios-tools` 1.3.3, `rustdesk-bin` pkgrel 2)
+
+Visto en la primera PC real: RustDesk avisaba que Wayland es experimental y
+el técnico **no podía conectarse**.
+
+- **Causa:** `rustdesk.service` estaba apagado. Sin ese servicio RustDesk no
+  acepta conexiones, ni en Wayland ni en X11.
+- **X11 no es opción:** Plasma 6.8 ya no trae sesión X11. Probado que en
+  Wayland funciona: VM 901 → VM 900, se ve la pantalla. Del lado de la PC
+  asistida aparece la ventana de KDE **"Se ha solicitado compartir la
+  pantalla"**: hay que tildar la pantalla y tocar *Compartir*. Viene tildado
+  *Permitir … sin solicitarlo la próxima vez*.
+- **Servicio a demanda, no siempre prendido:** con el servicio prendido todo
+  el tiempo la PC quedaría alcanzable desde afuera aunque nadie haya pedido
+  soporte. `nandios-soporte` (en `nandios-tools`):
+  1. `pkexec /usr/lib/nandios/nandios-support-helper start` (polkit
+     `org.nandios.support`: sin contraseña para quien está sentado en la PC;
+     el ayudante solo sabe `start` y `stop` de `rustdesk.service`),
+  2. abre RustDesk,
+  3. espera a que se cierren **todas** sus ventanas (la principal y la de la
+     sesión en curso, `--cm`) y hace `stop`.
+  El acceso del menú de RustDesk (`rustdesk-bin`) y el botón *Abrir RustDesk*
+  de la Bienvenida corren `nandios-soporte`. El `.install` de `rustdesk-bin`
+  ya no sugiere `systemctl enable`.
+- Probado en la VM 900: antes `inactive` → al abrir `active` (sin contraseña)
+  → al cerrar todo, `inactive` y sin procesos de RustDesk.
+- La pestaña de soporte explica los pasos: ID + contraseña de un solo uso,
+  tildar la pantalla y *Compartir*, cerrar RustDesk al terminar, e ignorar el
+  aviso de Wayland.

@@ -1,0 +1,9 @@
+#!/bin/bash
+# Soporte remoto NANDI, root part: start or stop the RustDesk service, and
+# nothing else. polkit (org.nandios.support): no password for the person at
+# the PC, who is the one asking for help. See docs/16-bienvenida.md.
+case "${1:-}" in
+  start) systemctl start rustdesk.service ;;
+  stop)  systemctl stop rustdesk.service ;;
+  *)     echo "uso: nandios-support-helper start|stop"; exit 2 ;;
+esac

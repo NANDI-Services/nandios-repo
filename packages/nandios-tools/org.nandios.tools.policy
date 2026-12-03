@@ -36,4 +36,19 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-fix</annotate>
   </action>
+  <!-- Soporte remoto: the person at the PC turns RustDesk's service on while
+       RustDesk is open (nandios-soporte) and off when it closes. -->
+  <action id="org.nandios.support">
+    <description>Allow NANDI remote support</description>
+    <description xml:lang="es">Permitir el soporte remoto de NANDI</description>
+    <message>Authentication is required to allow remote support</message>
+    <message xml:lang="es">Se necesita autorización para permitir el soporte remoto</message>
+    <icon_name>preferences-desktop-remote-desktop</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-support-helper</annotate>
+  </action>
 </policyconfig>
