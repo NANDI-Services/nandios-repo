@@ -276,6 +276,12 @@ if [[ "$PUBLISH" == 1 ]]; then
         warn "could not download the source of $pname ($purl)"
       fi
     fi
+    # Our own changes (*.patch next to the PKGBUILD) go with the source.
+    for patchfile in "$dir"*.patch; do
+      [[ -f "$patchfile" ]] || continue
+      pfile="${pname%-bin}-$pver-$(basename "$patchfile")"
+      grep -qxF "$pfile" <<<"$SOURCES" || { echo "  + $pfile"; rclone copyto "$patchfile" "r2:$R2_BUCKET/sources/$pfile"; }
+    done
   done
 fi
 

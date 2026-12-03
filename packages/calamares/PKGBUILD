@@ -5,7 +5,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=4
+pkgrel=5
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -34,8 +34,17 @@ _pkgext="tar.gz"
 # GPL: the exact source of this version is published next to the repo
 # (docs/28-distribucion.md)
 _sourcecode="$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext"
-source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext")
-sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc')
+source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext"
+        "nandios-packagechooser-checkboxes.patch")
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc'
+            '6d9b8947514e216dc73da3795ebe46358ecc20ae762ff48788c4b4445621766b')
+
+# NandiOS: the installer's "choose several" pages (packagechooser,
+# optionalmultiple) show a checkbox per app and a click toggles it; upstream
+# needs Ctrl+click. Published with the source (GPL). docs/15-instalador.md.
+prepare() {
+  patch -d "$srcdir/$_pkgname-$pkgver" -p1 < "$srcdir/nandios-packagechooser-checkboxes.patch"
+}
 
 build() {
   local _skip_modules=(

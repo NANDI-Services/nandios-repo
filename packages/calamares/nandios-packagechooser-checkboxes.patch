@@ -1,0 +1,121 @@
+diff -ru a/src/modules/packagechooser/PackageChooserPage.cpp b/src/modules/packagechooser/PackageChooserPage.cpp
+--- a/src/modules/packagechooser/PackageChooserPage.cpp	2026-12-03 20:20:24.456202700 -0300
++++ b/src/modules/packagechooser/PackageChooserPage.cpp	2026-12-03 20:20:38.277916500 -0300
+@@ -15,8 +15,36 @@
+ #include "utils/Logger.h"
+ #include "utils/Retranslator.h"
+ 
++#include <QIdentityProxyModel>
++#include <QItemSelectionModel>
+ #include <QLabel>
+ 
++/* NandiOS: shows the selection as checkboxes. Not user-checkable on purpose:
++ * the click itself toggles the selection (MultiSelection), the checkbox only
++ * shows it, so press and release never fight. */
++class CheckProxy : public QIdentityProxyModel
++{
++public:
++    using QIdentityProxyModel::QIdentityProxyModel;
++    QItemSelectionModel* selection = nullptr;
++
++    QVariant data( const QModelIndex& index, int role ) const override
++    {
++        if ( role == Qt::CheckStateRole && selection )
++        {
++            return selection->isSelected( index ) ? Qt::Checked : Qt::Unchecked;
++        }
++        return QIdentityProxyModel::data( index, role );
++    }
++    void refresh()
++    {
++        if ( rowCount() > 0 )
++        {
++            emit dataChanged( index( 0, 0 ), index( rowCount() - 1, 0 ), { Qt::CheckStateRole } );
++        }
++    }
++};
++
+ PackageChooserPage::PackageChooserPage( PackageChooserMode mode, QWidget* parent )
+     : QWidget( parent )
+     , ui( new Ui::PackageChooserPage )
+@@ -40,7 +68,8 @@
+     case PackageChooserMode::OptionalMultiple:
+         [[fallthrough]];
+     case PackageChooserMode::RequiredMultiple:
+-        ui->products->setSelectionMode( QAbstractItemView::ExtendedSelection );
++        ui->products->setSelectionMode( QAbstractItemView::MultiSelection );
++        m_multiple = true;
+     }
+ 
+     ui->products->setMinimumWidth( 10 * Calamares::defaultFontHeight() );
+@@ -49,7 +78,7 @@
+ void
+ PackageChooserPage::currentChanged( const QModelIndex& index )
+ {
+-    if ( !index.isValid() || !ui->products->selectionModel()->hasSelection() )
++    if ( !index.isValid() || ( !m_multiple && !ui->products->selectionModel()->hasSelection() ) )
+     {
+         ui->productName->setText( m_introduction.name.get() );
+         ui->productScreenshot->setPixmap( m_introduction.screenshot );
+@@ -91,7 +120,28 @@
+ void
+ PackageChooserPage::setModel( QAbstractItemModel* model )
+ {
+-    ui->products->setModel( model );
++    if ( m_multiple )
++    {
++        m_proxy = new CheckProxy( this );
++        m_proxy->setSourceModel( model );
++        ui->products->setModel( m_proxy );
++        m_proxy->selection = ui->products->selectionModel();
++        connect( ui->products->selectionModel(),
++                 &QItemSelectionModel::selectionChanged,
++                 this,
++                 [ this ]() { m_proxy->refresh(); } );
++        for ( int row = 0; row < m_proxy->rowCount(); ++row )
++        {
++            if ( m_proxy->data( m_proxy->index( row, 0 ), PackageListModel::IdRole ).toString().isEmpty() )
++            {
++                ui->products->setRowHidden( row, true );
++            }
++        }
++    }
++    else
++    {
++        ui->products->setModel( model );
++    }
+     currentChanged( QModelIndex() );
+     connect( ui->products->selectionModel(),
+              &QItemSelectionModel::selectionChanged,
+@@ -102,11 +152,14 @@
+ void
+ PackageChooserPage::setSelection( const QModelIndex& index )
+ {
+-    if ( index.isValid() )
++    QModelIndex viewIndex = ( m_proxy && index.isValid() && index.model() != m_proxy )
++        ? m_proxy->mapFromSource( index )
++        : index;
++    if ( viewIndex.isValid() )
+     {
+-        ui->products->selectionModel()->select( index, QItemSelectionModel::Select );
++        ui->products->selectionModel()->select( viewIndex, QItemSelectionModel::Select );
+     }
+-    currentChanged( index );
++    currentChanged( viewIndex );
+ }
+ 
+ bool
+diff -ru a/src/modules/packagechooser/PackageChooserPage.h b/src/modules/packagechooser/PackageChooserPage.h
+--- a/src/modules/packagechooser/PackageChooserPage.h	2026-12-03 20:20:24.472479900 -0300
++++ b/src/modules/packagechooser/PackageChooserPage.h	2026-12-03 20:20:38.276413900 -0300
+@@ -52,6 +52,10 @@
+ private:
+     Ui::PackageChooserPage* ui;
+     PackageItem m_introduction;
++    // NandiOS: in the multiple modes every row shows a checkbox and a click
++    // toggles it (no Ctrl needed); the "none" item is not listed there.
++    bool m_multiple = false;
++    class CheckProxy* m_proxy = nullptr;
+ };
+ 
+ #endif  // PACKAGECHOOSERPAGE_H

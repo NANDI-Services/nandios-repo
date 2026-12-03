@@ -174,3 +174,18 @@ dos errores:
    un disco que ya tenía NandiOS (la partición pasó a la primera). Volver a
    tocar *Instalar* suele andar. Si se repite, guardar
    `~/.cache/calamares/session.log` de la sesión en vivo antes de reiniciar.
+
+## Casillas en las preguntas de "varias" (`calamares` 3.4.2-5)
+
+En las páginas donde se pueden elegir varias apps (Comunicación, IA,
+Creación, Herramientas), Calamares original obliga a usar **Ctrl+clic**.
+Nuestro paquete `calamares` aplica `nandios-packagechooser-checkboxes.patch`:
+
+- cada app muestra una **casilla**; **un clic la marca o la desmarca**;
+- la fila "ninguna" no aparece (no marcar nada ya es "ninguna"); su texto
+  queda como introducción de la página ("Marcá las que quieras...");
+- las páginas de una sola respuesta no cambian.
+
+El parche se publica junto al código fuente en
+`https://repo.rettercorp.com/sources/` (GPL; `build-repo.sh` sube todo
+`*.patch` del paquete).

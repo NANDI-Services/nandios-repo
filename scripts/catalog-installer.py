@@ -57,9 +57,10 @@ def page(step: dict) -> str:
     lines.append("items:")
     if multiple:
         # the "nothing selected" item: what shows when the page opens
+        # (not listed: our Calamares patch shows checkboxes on these pages)
         lines += ["    - id: \"\"",
-                  f"      name: {q('Ninguna por ahora')}",
-                  f"      description: {q(step['pregunta'] + chr(10) + chr(10) + 'Tocá las que quieras (o ninguna) y seguí con Siguiente. Todo se descarga durante la instalación; lo que no elijas lo podés instalar después desde la Tienda de apps.')}",
+                  f"      name: {q(step['pregunta'])}",
+                  f"      description: {q('Marcá las que quieras, o ninguna, y seguí con Siguiente. Tocá una para ver qué tiene a favor y en contra. Lo que no elijas lo podés instalar cuando quieras desde la Tienda de apps.')}",
                   f"      screenshot: \"paso-{step['id']}.png\""]
     for opt in step["opciones"]:
         pkgs = ", ".join(q(entry(p)) for p in opt.get("paquetes", []))
