@@ -39,6 +39,12 @@ Reemplaza al menú de KDE (Kickoff). Es un widget de Plasma escrito solo en QML:
   orden nuevo del panel (`AppletOrder`) recién al reiniciar: sin eso, el botón
   quedaba a la derecha de la barra (pasó en la prueba).
 
+- **Es dependencia de `nandios-branding`, no opcional.** `pacman -Syu` actualiza
+  paquetes pero no instala paquetes nuevos: si el menú fuera opcional, las PCs
+  ya instaladas nunca lo recibirían (pasó en la primera prueba). Sin el menú
+  instalado, el layout cae al panel por defecto de Plasma: nunca queda una
+  barra sin botón de inicio.
+
 ## Por qué un menú propio
 
 Kickoff viene **compilado dentro de Plasma** (sus QML están dentro de
