@@ -294,7 +294,8 @@ jobs:
           d = j['ConfirmRemove'](w4); d.show()
           e = runpy.run_path('/usr/bin/nandios-exe', run_name='e')
           w2 = e['ExeWindow']('/tmp/ChromeSetup.exe'); w2.show()
-          assert e['match']('', 'EpicInstaller.msi')[1] == 'open:heroic'
+          assert e['match']('', 'EpicInstaller.msi')[1] == 'flatpak:com.heroicgameslauncher.hgl'
+          assert e['match']('', 'Excel.exe')[1] == 'office:calc'
           a = runpy.run_path('/usr/bin/nandios-ayuda', run_name='a'); a['Runner'].start = lambda self: self.done.emit(a['run_checks']())
           w3 = a['Ayuda'](); w3.show(); app.processEvents(); print('checks:', len(w3.checks))"
           echo "OK: NandiOS Update, Modo juegos, Windows-program helper and Mi PC anda mal load"
