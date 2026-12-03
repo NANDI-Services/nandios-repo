@@ -181,9 +181,12 @@ del botón NANDI**:
   `onDeviceChanged: pluginsChanged()`. Sin eso no había batería y *Enviar
   archivos* quedaba desactivado (pasó en la prueba).
 - **Ubicación:** lo agrega `nandios-desktop-setup` al iniciar sesión, una sola
-  vez: `addWidget` y luego el orden del panel (`AppletOrder` en `[General]`
-  del panel + `reloadConfig()`; sin `reloadConfig` Plasma lo deja al final).
-  Reintenta durante un minuto porque plasmashell puede estar arrancando.
+  vez, en **dos scripts separados**: primero `addWidget`; 3 s después, el orden
+  del panel (`AppletOrder` en `[General]` + `reloadConfig()`). En un solo script
+  Plasma ubica el widget nuevo al final *después* de que el script termina y
+  pisa el orden (pasó en la prueba). Un tercer script confirma que quedó al
+  lado del botón antes de marcarlo como hecho. Reintenta durante un minuto
+  porque plasmashell puede estar arrancando.
 - **Probar sin mouse:** `plasmawindowed` no sirve (muestra solo el ícono). Darle
   un atajo desde un script de Plasma (`widget.globalShortcut = "Meta+Alt+C"`)
   y pulsarlo.
