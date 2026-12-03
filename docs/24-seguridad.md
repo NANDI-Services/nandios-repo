@@ -244,6 +244,7 @@ Probado en la VM 900: tres ciclos conectar/desconectar y dos ciclos
 pública/privada seguidos, siempre con internet (`warp=on` en pública,
 `warp=off` en privada); quitar e instalar de nuevo desde la ventana.
 
-**Empresas:** WARP gratis es para uso personal. Para clientes empresa
-corresponde Cloudflare Zero Trust (gratis hasta 50 usuarios, mismo cliente,
-con panel) o una VPN propia de NANDI.
+**Uso:** NandiOS es una distribución gratuita para el público (uso
+personal), que es justamente el uso que permite WARP gratis. Si algún día se
+instala en empresas, ahí corresponde Cloudflare Zero Trust (gratis hasta 50
+usuarios, mismo cliente) o una VPN propia de NANDI.
