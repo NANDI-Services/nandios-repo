@@ -1,0 +1,12 @@
+// NandiOS backups: the daily copy runs as a systemd user service, outside the
+// graphical session, where udisks would refuse to mount the backup disk.
+// Let administrators of this PC (wheel) mount REMOVABLE media without a
+// password from there too. System disks (filesystem-mount-system) are not
+// affected. See docs/23-copias.md.
+polkit.addRule(function (action, subject) {
+    if ((action.id == "org.freedesktop.udisks2.filesystem-mount" ||
+         action.id == "org.freedesktop.udisks2.filesystem-mount-other-seat") &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});

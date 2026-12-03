@@ -21,6 +21,21 @@ abrir la copia y copiar el archivo de vuelta, sin programas especiales.
 - **Mi PC anda mal** avisa si nunca se configuraron o si pasaron más de dos
   semanas sin copia.
 
+## Montar el disco sin estar mirando
+
+La copia diaria corre como servicio de usuario (`systemd --user`), **fuera de
+la sesión gráfica**, y ahí udisks no deja montar discos sin contraseña. En la
+prueba el disco nunca se montaba. Dos piezas lo resuelven:
+
+- `/etc/xdg/kded_device_automounterrc`: KDE monta los discos USB **al
+  enchufarlos**, como Windows (KDE viene con esto apagado).
+- `/usr/share/polkit-1/rules.d/50-nandios-backup-mount.rules`: los
+  administradores de la PC (grupo `wheel`) pueden montar **medios extraíbles**
+  sin contraseña también desde segundo plano. Los discos del sistema
+  (`filesystem-mount-system`) no cambian.
+
+Además, Arch no trae el comando `hostname`: la carpeta usa `uname -n`.
+
 ## Qué se copia y cómo
 
 Las carpetas del usuario, con su nombre real (`xdg-user-dir`): Documentos,
@@ -38,6 +53,8 @@ DISCO/NandiOS-Copias/<equipo>-<usuario>/2026-12-03_1015/Documentos/…
 - **ext4 / btrfs / xfs / NTFS:** cada carpeta usa `--link-dest` a la misma
   carpeta de la copia anterior: los archivos que no cambiaron son enlaces duros
   y no ocupan lugar otra vez (como Time Machine). Se guardan las últimas 30.
+  Verificado en la VM: un archivo sin cambios tiene el mismo inodo (2 enlaces)
+  en dos copias seguidas; uno modificado, uno distinto en cada copia.
 - **exFAT / FAT** (sin enlaces duros): cada copia es completa; se guardan 3.
 - Lo que ya había en el disco no se toca.
 

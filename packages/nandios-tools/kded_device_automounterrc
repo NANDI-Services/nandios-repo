@@ -1,0 +1,6 @@
+# NandiOS: mount USB disks and pendrives when they are plugged in, like
+# Windows. Needed for daily backups to find their disk.
+[General]
+AutomountEnabled=true
+AutomountOnLogin=true
+AutomountOnPlugin=true

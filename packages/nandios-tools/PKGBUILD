@@ -7,7 +7,7 @@
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.1.2
+pkgver=1.1.3
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -20,6 +20,7 @@ depends=('python' 'pyside6' 'ttf-jetbrains-mono' 'ttf-ibm-plex' 'polkit'
          'curl' 'networkmanager' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
 optdepends=('wine-staging: open Windows programs'
             'cups: printer repairs')
+backup=('etc/xdg/kded_device_automounterrc')
 install=nandios-tools.install
 source=("nandiui.py"
         "nandios-update.py"
@@ -40,7 +41,9 @@ source=("nandiui.py"
         "nandios-backup-run"
         "nandios-backup.service"
         "nandios-backup.timer"
-        "nandios-backup.desktop")
+        "nandios-backup.desktop"
+        "50-nandios-backup-mount.rules"
+        "kded_device_automounterrc")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'a8845ab20db9bdaa7a8ca33dac776222054768053b341baf630ebb78598b9d61'
             '7ccd45813076b0db98dc71fe5a50fc4e50877c823086edb265c081f62a8cf3bf'
@@ -57,10 +60,12 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
             'ed8eecb02a339966af519b700672b059870d61f635b141b8b6ba621cae7d37fb'
             '72c4e0d05c0f0052f921b34a06fd2ee59ab033eb6dbe0847ac3626354a0b6cf0'
-            'ed12c847f6f378c35482bce680acadda873932f5b81c4046b98a3df418342cb4'
+            'ead78dc28b8b7280f6500c9cf628cf4bbbe9096461774d7bfbd522ad765fcf12'
             '8bddb301aef260b03760940743863b36fead80013c0ab3f18c845704304dc350'
             '061814afb2626b71e01f96277d882103a6c9715cac8e8f0361778759be02e825'
-            '783d3de0d62ee531efa076313f3c02b3434587298b6c191b308148d80ba6c548')
+            '783d3de0d62ee531efa076313f3c02b3434587298b6c191b308148d80ba6c548'
+            '9f41cd13273bcf1d5c82d777fef813ec3cea3f68a0cbee21d37453fe5fe6b6e7'
+            '8e6b59cdd0d47ee0c920d0697b673faca747bd88242cee8f0c6e0b23ae66e5d3')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios"
@@ -84,6 +89,10 @@ package() {
   install -Dm755 nandios-backup-run "$lib/nandios-backup-run"
   install -Dm644 -t "$pkgdir/usr/lib/systemd/user" nandios-backup.service nandios-backup.timer
   install -Dm644 nandios-backup.desktop "$pkgdir/usr/share/applications/nandios-backup.desktop"
+  # the daily copy runs outside the session: let admins mount removable disks
+  install -Dm644 50-nandios-backup-mount.rules "$pkgdir/usr/share/polkit-1/rules.d/50-nandios-backup-mount.rules"
+  # mount USB disks when plugged in, like Windows
+  install -Dm644 kded_device_automounterrc "$pkgdir/etc/xdg/kded_device_automounterrc"
   # polkit: updates without a password (like Windows Update), repairs with one
   install -Dm644 org.nandios.tools.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.tools.policy"
 }

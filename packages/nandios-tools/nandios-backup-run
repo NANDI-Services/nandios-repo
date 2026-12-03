@@ -71,7 +71,7 @@ backup() {
   mp=$(mount_point "$uuid")
   [ -n "$mp" ] || { echo "El disco de copias no está conectado."; return 3; }
   fstype=$(findmnt -rn -S "UUID=$uuid" -o FSTYPE | head -1)
-  dest="$mp/NandiOS-Copias/$(hostname)-$(id -un)"
+  dest="$mp/NandiOS-Copias/$(uname -n)-$(id -un)"   # no `hostname` binary on Arch
   if ! mkdir -p "$dest" 2>/dev/null; then
     # fresh ext4 disk: its top folder belongs to root. From the app ("now"),
     # ask once for the password to create NandiOS-Copias for this user.
