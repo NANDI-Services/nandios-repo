@@ -24,11 +24,12 @@ import threading
 import time
 from dataclasses import dataclass
 
-from PySide6.QtCore import QObject, QProcess, QRegularExpression, QStandardPaths, Qt, QUrl, Signal
+from PySide6.QtCore import QObject, QProcess, QRegularExpression, QSize, QStandardPaths, Qt, QUrl, Signal
 from PySide6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QPainter, QPixmap,
                            QRegularExpressionValidator)
 from PySide6.QtWidgets import (
-    QApplication, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+    QAbstractItemView, QApplication, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+    QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMessageBox,
     QPushButton, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -48,6 +49,15 @@ QLabel#deviceName {{ font-family: "{TITLE_FONT}"; font-size: 22px; font-weight: 
 QLabel#stepNumber {{ font-family: "{TITLE_FONT}"; font-size: 18px; font-weight: 600; color: {GOLD}; }}
 QLabel#status {{ color: {GOLD}; font-weight: 500; }}
 QWidget#codeBox {{ background: transparent; }}
+QListWidget {{ background: {NAVY_LIFTED}; border: 1px solid {NAVY_BORDER}; border-radius: 10px; padding: 8px;
+               outline: none; }}
+QListWidget::item {{ color: {STEEL}; border: 2px solid transparent; border-radius: 8px; padding: 4px; }}
+QListWidget::item:hover {{ border-color: rgba(193, 142, 58, 0.30); }}
+QListWidget::item:selected {{ background: rgba(193, 142, 58, 0.22); border-color: {GOLD}; color: {WHITE}; }}
+QComboBox {{ background: {NAVY_MEDIUM}; border: 1px solid {NAVY_BORDER}; border-radius: 6px; padding: 8px 12px;
+             min-width: 200px; }}
+QComboBox:hover {{ border-color: {GOLD}; }}
+QComboBox QAbstractItemView {{ background: {NAVY_LIFTED}; selection-background-color: {NAVY_MEDIUM}; }}
 QLineEdit#code {{ background: {DEEP_NAVY}; color: {WHITE}; border: 1px solid {NAVY_BORDER}; border-radius: 6px;
                   padding: 8px 12px; font-family: "{TITLE_FONT}"; font-size: 22px; letter-spacing: 6px; }}
 QLineEdit#code:focus {{ border-color: {GOLD}; }}
@@ -422,23 +432,6 @@ class AdbWorker(QObject):
         return ("No se pudo vincular KDE Connect. Abrí KDE Connect en el celular, revisá que esté en "
                 "la misma red Wi-Fi y probá de nuevo.")
 
-    def copy_photos(self, device: Device, dest: str) -> str:
-        """New photos and videos of the phone's camera into Imágenes/Celular."""
-        folder = "/sdcard/DCIM/Camera"
-        _, out = adb("-s", device.serial, "shell", "ls", "-1", folder, timeout=30)
-        names = [n.strip() for n in out.splitlines()
-                 if n.strip() and not n.startswith((".", "ls:")) and "No such file" not in n]
-        os.makedirs(dest, exist_ok=True)
-        new = [n for n in names if not os.path.exists(os.path.join(dest, n))]
-        if not new:
-            return "No hay fotos nuevas: ya están todas en Imágenes/Celular."
-        for i, name in enumerate(new, 1):
-            self.job_progress.emit(f"Copiando {i} de {len(new)}…")
-            code, msg = adb("-s", device.serial, "pull", "-a", f"{folder}/{name}", dest, timeout=600)
-            if code != 0:
-                return f"Se copiaron {i - 1} de {len(new)}. Se cortó en «{name}»: {msg[-200:]}"
-        return f"Listo: {len(new)} fotos y videos nuevos en Imágenes/Celular."
-
     def send_files(self, device: Device, paths: list[str]) -> str:
         for i, path in enumerate(paths, 1):
             self.job_progress.emit(f"Enviando {i} de {len(paths)}…")
@@ -587,7 +580,7 @@ class AndroidPage(QWidget):
         c.addSpacing(6)
         more = QHBoxLayout()
         more.setSpacing(10)
-        self.photos_button = button("Pasar fotos a la computadora", self.copy_photos)
+        self.photos_button = button("Ver y pasar fotos", self.open_photos)
         self.send_button = button("Enviar archivos al celular", self.send_files)
         self.notify_button = button("Activar notificaciones en la computadora", self.setup_notifications)
         self.messages_button = button("Mensajes", self.open_messages)
@@ -738,10 +731,10 @@ class AndroidPage(QWidget):
         self.job_status.show()
         self.worker.run_job(kind, target, online[0], *args)
 
-    def copy_photos(self) -> None:
-        pictures = QStandardPaths.writableLocation(QStandardPaths.PicturesLocation)
-        self.photos_dest = os.path.join(pictures, "Celular")
-        self.start_job("photos", self.worker.copy_photos, self.photos_dest)
+    def open_photos(self) -> None:
+        online = self.online()
+        if online:
+            PhotosDialog(self, online[0]).exec()
 
     def send_files(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(self, "Elegí los archivos para enviar al celular",
@@ -760,12 +753,319 @@ class AndroidPage(QWidget):
         self.job_status.setText(message)
         for b in (self.photos_button, self.send_button, self.notify_button):
             b.setEnabled(True)
-        if kind == "photos" and message.startswith("Listo"):
-            QDesktopServices.openUrl(QUrl.fromLocalFile(self.photos_dest))
+
 
     def shutdown(self) -> None:
         for p in self.processes:
             p.finished.disconnect()
+
+
+# ----------------------------------------------------------------- Photos
+PHOTO_FOLDERS = [  # (label, MediaStore filter on relative_path)
+    ("Cámara", "relative_path='DCIM/Camera/'"),
+    ("Capturas de pantalla", "relative_path LIKE 'DCIM/Screenshots/%' OR relative_path LIKE 'Pictures/Screenshots/%'"),
+    ("WhatsApp", "relative_path LIKE 'Android/media/com.whatsapp/WhatsApp/Media/%' "
+                 "OR relative_path LIKE 'DCIM/WhatsApp/%' OR relative_path LIKE 'Pictures/WhatsApp/%'"),
+    ("Todas las fotos y videos", ""),
+]
+MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+ROW = re.compile(r"_id=(\d+), _display_name=(.*), datetaken=(\S*), date_modified=(\S*), "
+                 r"_size=(\S*), relative_path=(.*)$")
+
+
+@dataclass
+class Media:
+    media_id: str
+    name: str
+    taken: float        # seconds since epoch
+    size: int
+    folder: str         # relative to /sdcard, ends with "/"
+    video: bool
+
+    @property
+    def phone_path(self) -> str:
+        return f"/sdcard/{self.folder}{self.name}"
+
+    @property
+    def thumb_uri(self) -> str:
+        kind = "video" if self.video else "images"
+        return f"content://media/external/{kind}/media/{self.media_id}/thumbnail"
+
+    def date_text(self) -> str:
+        t = time.localtime(self.taken) if self.taken else None
+        return f"{t.tm_mday} {MONTHS[t.tm_mon - 1]} {t.tm_year}" if t else ""
+
+
+def list_media(serial: str, where: str) -> list[Media]:
+    """Photos and videos the phone's gallery knows about (MediaStore), newest first."""
+    found: list[Media] = []
+    for kind in ("images", "video"):
+        args = ["-s", serial, "shell", "content", "query", "--uri", f"content://media/external/{kind}/media",
+                "--projection", "_id:_display_name:datetaken:date_modified:_size:relative_path"]
+        if where:
+            args += ["--where", f'"{where}"']
+        _, out = adb(*args, timeout=60)
+        for line in out.splitlines():
+            m = ROW.search(line)
+            if not m or m.group(6) == "NULL":
+                continue
+            taken = m.group(3)
+            seconds = int(taken) / 1000 if taken.isdigit() else (
+                int(m.group(4)) if m.group(4).isdigit() else 0)
+            found.append(Media(m.group(1), m.group(2), seconds,
+                               int(m.group(5)) if m.group(5).isdigit() else 0, m.group(6), kind == "video"))
+    found.sort(key=lambda x: x.taken, reverse=True)
+    return found
+
+
+class PhotoWorker(QObject):
+    listed = Signal(int, object)        # generation, list[Media]
+    thumb = Signal(int, int, str)       # generation, row, thumbnail file
+    progress = Signal(str)
+    copied = Signal(object, str)        # names copied, message
+    open_file = Signal(str)             # opened by the GUI thread
+
+    def __init__(self, serial: str) -> None:
+        super().__init__()
+        self.serial = serial
+        self.generation = 0
+        self.cache = os.path.join(QStandardPaths.writableLocation(QStandardPaths.CacheLocation),
+                                  "thumbs", re.sub(r"[^A-Za-z0-9]", "_", serial))
+        os.makedirs(self.cache, exist_ok=True)
+        self._stop = threading.Event()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self.generation += 1
+
+    def load(self, where: str) -> None:
+        """List a folder, then fetch thumbnails newest first (cached on disk)."""
+        self.generation += 1
+        gen = self.generation
+
+        def body() -> None:
+            items = list_media(self.serial, where)
+            if gen != self.generation:
+                return
+            self.listed.emit(gen, items)
+            for row, item in enumerate(items):
+                if gen != self.generation or self._stop.is_set():
+                    return
+                path = os.path.join(self.cache, f"{'v' if item.video else 'i'}{item.media_id}.jpg")
+                if not os.path.exists(path):
+                    try:
+                        data = subprocess.run(
+                            ["adb", "-s", self.serial, "exec-out", "content", "read", "--uri", item.thumb_uri],
+                            capture_output=True, timeout=20).stdout
+                    except (OSError, subprocess.SubprocessError):
+                        continue
+                    if not data.startswith(b"\xff\xd8"):      # not a JPEG: no thumbnail
+                        continue
+                    with open(path, "wb") as f:
+                        f.write(data)
+                self.thumb.emit(gen, row, path)
+        threading.Thread(target=body, daemon=True).start()
+
+    def copy(self, items: list[Media], dest: str) -> None:
+        def body() -> None:
+            os.makedirs(dest, exist_ok=True)
+            done: list[str] = []
+            for i, item in enumerate(items, 1):
+                if self._stop.is_set():
+                    break
+                self.progress.emit(f"Copiando {i} de {len(items)}…")
+                code, msg = adb("-s", self.serial, "pull", "-a", item.phone_path, dest, timeout=1800)
+                if code != 0:
+                    self.copied.emit(done, f"Se copiaron {len(done)} de {len(items)}. "
+                                           f"Falló «{item.name}»: {msg[-160:]}")
+                    return
+                done.append(item.name)
+            self.copied.emit(done, f"Listo: {len(done)} copiada{'s' if len(done) != 1 else ''} a Imágenes/Celular.")
+        threading.Thread(target=body, daemon=True).start()
+
+    def preview(self, item: Media) -> None:
+        """Bring one photo or video to the cache and open it with the default viewer."""
+        def body() -> None:
+            self.progress.emit(f"Abriendo «{item.name}»…")
+            target = os.path.join(self.cache, "preview")
+            os.makedirs(target, exist_ok=True)
+            code, _ = adb("-s", self.serial, "pull", item.phone_path, target, timeout=600)
+            if code == 0:
+                self.open_file.emit(os.path.join(target, item.name))
+                self.progress.emit("")
+            else:
+                self.progress.emit("No se pudo abrir ese archivo.")
+        threading.Thread(target=body, daemon=True).start()
+
+
+class PhotosDialog(QDialog):
+    """See the phone's photos, pick some (or all the new ones) and copy them."""
+
+    def __init__(self, parent: QWidget, device: Device) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(f"Fotos · {device.name}")
+        self.resize(1040, 720)
+        self.items: list[Media] = []
+        self.dest = os.path.join(QStandardPaths.writableLocation(QStandardPaths.PicturesLocation), "Celular")
+        self.worker = PhotoWorker(device.serial)
+        self.worker.listed.connect(self.on_listed)
+        self.worker.thumb.connect(self.on_thumb)
+        self.worker.progress.connect(self.on_progress)
+        self.worker.copied.connect(self.on_copied)
+        self.worker.open_file.connect(lambda path: QDesktopServices.openUrl(QUrl.fromLocalFile(path)))
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(24, 20, 24, 18)
+        root.setSpacing(12)
+
+        top = QHBoxLayout()
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        titles.addWidget(label(f"Fotos de {device.name}", "cardTitle", wrap=False))
+        self.summary = label("Buscando fotos…", css_class="muted", wrap=False)
+        titles.addWidget(self.summary)
+        top.addLayout(titles, 1)
+        self.folder = QComboBox()
+        for name, _where in PHOTO_FOLDERS:
+            self.folder.addItem(name)
+        self.folder.currentIndexChanged.connect(self.reload)
+        top.addWidget(self.folder, alignment=Qt.AlignTop)
+        root.addLayout(top)
+
+        self.grid = QListWidget()
+        self.grid.setViewMode(QListView.IconMode)
+        self.grid.setIconSize(QSize(150, 150))
+        self.grid.setGridSize(QSize(172, 196))
+        self.grid.setResizeMode(QListView.Adjust)
+        self.grid.setMovement(QListView.Static)
+        self.grid.setUniformItemSizes(True)
+        self.grid.setSelectionMode(QAbstractItemView.MultiSelection)   # a click ticks/unticks
+        self.grid.itemSelectionChanged.connect(self.update_buttons)
+        self.grid.itemDoubleClicked.connect(self.open_item)
+        root.addWidget(self.grid, 1)
+
+        root.addWidget(label("Tocá las fotos para elegirlas. Doble clic para verla en grande. "
+                             "Se guardan en <b>Imágenes/Celular</b>; las que ya están en la computadora "
+                             "aparecen con ✓.", css_class="muted"))
+        bottom = QHBoxLayout()
+        bottom.setSpacing(10)
+        self.copy_selected = button("Pasar las elegidas", self.copy_chosen, "primary")
+        self.copy_new = button("Pasar todas las nuevas", self.copy_all_new)
+        self.select_all = button("Elegir todas", self.toggle_all)
+        bottom.addWidget(self.copy_selected)
+        bottom.addWidget(self.copy_new)
+        bottom.addWidget(self.select_all)
+        self.status = label("", "status", wrap=False)
+        bottom.addWidget(self.status, 1)
+        bottom.addWidget(button("Abrir la carpeta", self.open_folder))
+        bottom.addWidget(button("Cerrar", self.close))
+        root.addLayout(bottom)
+
+        self.placeholder = QPixmap(150, 150)
+        self.placeholder.fill(QColor(NAVY_MEDIUM))
+        self.busy = False
+        self.reload()
+
+    # data
+    def reload(self) -> None:
+        self.grid.clear()
+        self.items = []
+        self.summary.setText("Buscando fotos…")
+        self.update_buttons()
+        self.worker.load(PHOTO_FOLDERS[self.folder.currentIndex()][1])
+
+    def on_listed(self, gen: int, items: list) -> None:
+        if gen != self.worker.generation:
+            return
+        self.items = items
+        icon = QIcon(self.placeholder)
+        for item in items:
+            text = ("▶ " if item.video else "") + item.date_text()
+            if self.in_pc(item):
+                text = "✓ " + text
+            self.grid.addItem(QListWidgetItem(icon, text))
+        self.update_buttons()
+
+    def on_thumb(self, gen: int, row: int, path: str) -> None:
+        if gen == self.worker.generation and row < self.grid.count():
+            pix = QPixmap(path)
+            if not pix.isNull():
+                self.grid.item(row).setIcon(QIcon(pix.scaled(150, 150, Qt.KeepAspectRatioByExpanding,
+                                                             Qt.SmoothTransformation).copy(0, 0, 150, 150)))
+
+    def in_pc(self, item: Media) -> bool:
+        return os.path.exists(os.path.join(self.dest, item.name))
+
+    def new_items(self) -> list[Media]:
+        return [i for i in self.items if not self.in_pc(i)]
+
+    def chosen(self) -> list[Media]:
+        rows = sorted(self.grid.row(i) for i in self.grid.selectedItems())
+        return [self.items[r] for r in rows if r < len(self.items)]
+
+    # buttons
+    def update_buttons(self) -> None:
+        total, new, picked = len(self.items), len(self.new_items()), len(self.grid.selectedItems())
+        if self.items or self.summary.text() != "Buscando fotos…":
+            self.summary.setText(f"{total} en el celular · {new} todavía no están en la computadora")
+        self.copy_selected.setText(f"Pasar las elegidas ({picked})" if picked else "Pasar las elegidas")
+        self.copy_new.setText(f"Pasar todas las nuevas ({new})")
+        self.select_all.setText("Elegir ninguna" if picked and picked == total else "Elegir todas")
+        self.copy_selected.setEnabled(bool(picked) and not self.busy)
+        self.copy_new.setEnabled(bool(new) and not self.busy)
+
+    def toggle_all(self) -> None:
+        if self.grid.selectedItems() and len(self.grid.selectedItems()) == self.grid.count():
+            self.grid.clearSelection()
+        else:
+            self.grid.selectAll()
+
+    def start_copy(self, items: list[Media]) -> None:
+        if not items or self.busy:
+            return
+        self.busy = True
+        self.update_buttons()
+        self.worker.copy(items, self.dest)
+
+    def copy_chosen(self) -> None:
+        self.start_copy(self.chosen())
+
+    def copy_all_new(self) -> None:
+        new = self.new_items()
+        size = sum(i.size for i in new) / 1_000_000_000
+        if QMessageBox.question(self, "Pasar todas las nuevas",
+                                f"Se van a copiar {len(new)} fotos y videos ({size:.1f} GB) a "
+                                "Imágenes/Celular. ¿Seguimos?") == QMessageBox.Yes:
+            self.start_copy(new)
+
+    def on_progress(self, text: str) -> None:
+        self.status.setText(text)
+
+    def on_copied(self, names: list, message: str) -> None:
+        self.busy = False
+        self.status.setText(message)
+        done = set(names)
+        for row, item in enumerate(self.items):
+            if item.name in done and row < self.grid.count():
+                w = self.grid.item(row)
+                if not w.text().startswith("✓"):
+                    w.setText("✓ " + w.text())
+        self.grid.clearSelection()
+        self.update_buttons()
+
+    def open_item(self, widget: QListWidgetItem) -> None:
+        row = self.grid.row(widget)
+        widget.setSelected(not widget.isSelected())   # the double click also toggled it
+        if row < len(self.items):
+            self.worker.preview(self.items[row])
+
+    def open_folder(self) -> None:
+        os.makedirs(self.dest, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(self.dest))
+
+    def closeEvent(self, event) -> None:
+        self.worker.stop()
+        super().closeEvent(event)
 
 
 # ----------------------------------------------------------------- iPhone

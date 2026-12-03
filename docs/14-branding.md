@@ -62,8 +62,31 @@ apunta a la variante azul por defecto apunta, en el nuestro, a la variante
   del tema global predeterminado. El de NandiOS carga el panel estándar de
   Breeze y después le pone el isotipo al lanzador (Kickoff, Kicker o
   Kickerdash) y el fondo de NandiOS a los escritorios.
+- **Barra de tareas, como Windows:** el mismo script ancla Archivos, Chrome,
+  Tienda de apps (UniGetUI), MailCraft, WordCraft, GridCraft y PdfCraft.
+- **Menú inicio:** favoritos Chrome, Dolphin, **Mi celular**, Tienda, MailCraft,
+  WordCraft, GridCraft, DeckCraft, PdfCraft, Bienvenida y Preferencias. Kickoff
+  los importa en su primer inicio (`favorites` + `favoritesPortedToKAstats=false`);
+  después viven en KActivities y el script ya no los toca.
+- **Solo apps instaladas:** las dos listas pasan por `applicationExists()`. Un
+  lanzador de una app que no está aparece como un **ícono de archivo en blanco**
+  (se vio en la prueba), y el usuario pudo destildar apps en el instalador.
+- **Íconos del escritorio** (`nandios-desktop-setup`, autostart en cada inicio
+  de sesión): Carpeta personal, Papelera, Mi celular, WordCraft, GridCraft,
+  DeckCraft, PdfCraft, MailCraft, Tienda de apps (UniGetUI renombrado) y Chrome,
+  en columna a la izquierda (`arrangement=1`). Cada uno se pone **una sola
+  vez** (`~/.local/state/nandios/desktop-setup`): si el usuario lo borra, no
+  vuelve. Se copian con permiso de ejecución, que Plasma exige para abrirlos
+  sin preguntar.
+- **Chrome llega tarde:** lo instala Flatpak en el primer arranque y muchas
+  veces termina después del primer inicio de sesión. El script lo espera hasta
+  30 minutos y entonces pone su ícono y lo ancla en la barra después de Archivos
+  (`qdbus6 … evaluateScript`). Si no llegó a tiempo, no entra en los favoritos
+  del menú (están en KActivities y solo se siembran para usuarios nuevos).
 - **Usuarios que ya existían:** conservan su escritorio. Para aplicarlo:
-  *Preferencias del sistema → Tema global → NandiOS*.
+  *Preferencias del sistema → Tema global → NandiOS*. Si el usuario eligió
+  otro tema global (por ejemplo Breeze Oscuro), Plasma usa el panel de ese
+  tema y no el de NandiOS.
 - **Acento dorado:** el manual de marca define el dorado como único color de
   acento. Botones, selección y foco lo usan.
 

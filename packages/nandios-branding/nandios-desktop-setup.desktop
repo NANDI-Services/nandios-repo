@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=NandiOS: accesos directos del escritorio
+Exec=/usr/lib/nandios/nandios-desktop-setup
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

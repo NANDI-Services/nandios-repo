@@ -91,9 +91,30 @@ Si `scrcpy` termina con error, la app muestra las líneas `ERROR` de su salida.
 | Botón | Qué hace |
 |---|---|
 | **Ver y manejar mi celular** | `scrcpy -s <serie>` |
-| **Pasar fotos a la computadora** | Copia `/sdcard/DCIM/Camera` a `Imágenes/Celular` (la carpeta de imágenes del usuario según `QStandardPaths`), **solo los archivos que no están**, con `adb pull -a` (conserva la fecha). Muestra "Copiando N de M…" y al terminar abre la carpeta |
+| **Ver y pasar fotos** | Abre el visor de fotos (ver abajo) |
 | **Enviar archivos al celular** | Selector de archivos → `adb push` a `/sdcard/Download/` |
 | **Activar notificaciones en la computadora** | Configura KDE Connect de punta a punta (ver abajo). Desaparece cuando ya está activo y en su lugar queda **Mensajes** (`kdeconnect-sms`) |
+
+### Visor de fotos
+
+Antes copiaba toda la cámara sin preguntar. Ahora muestra las fotos y el
+usuario elige:
+
+- **Lista:** la galería del teléfono (MediaStore) con
+  `content query --uri content://media/external/{images,video}/media`, de la
+  más nueva a la más vieja. Carpetas: Cámara, Capturas de pantalla, WhatsApp
+  (incluye `DCIM/WhatsApp`, donde la guarda Samsung) y Todas. En la prueba: 667
+  de cámara (105 videos) en 6 s.
+- **Miniaturas:** Android las entrega por adb
+  (`exec-out content read --uri …/media/<id>/thumbnail`, unos 37 KB). Se piden
+  en segundo plano y quedan en caché (`~/.cache/nandi-celular/thumbs`): no se
+  baja ninguna foto completa para mirar. Los videos llevan ▶.
+- **Elegir:** un clic marca o desmarca; *Elegir todas*. Las que ya están en la
+  computadora (mismo nombre en `Imágenes/Celular`) llevan ✓.
+- **Pasar las elegidas (N)** o **Pasar todas las nuevas (M)**, que antes
+  confirma la cantidad y el tamaño. `adb pull -a` (conserva la fecha).
+- **Doble clic:** trae esa foto o video a la caché y la abre con el visor
+  predeterminado.
 
 Las tareas largas corren en su propio hilo (`AdbWorker.run_job`): la lista de
 dispositivos sigue actualizándose y los botones se desactivan hasta que
