@@ -4,6 +4,14 @@ post_install() {
   systemctl --global enable nandios-update-notify.timer >/dev/null 2>&1 || true
   systemctl --global enable nandios-backup.timer >/dev/null 2>&1 || true
   systemctl --global enable nandios-avisos.service >/dev/null 2>&1 || true
+  # Restablecer esta PC: runs at boot only when one was scheduled
+  systemctl enable nandios-reset.service >/dev/null 2>&1 || true
+  # "factory" programs: the installer records them at the end of the install;
+  # PCs installed before this version take today's list. Never in a chroot
+  # (the ISO build): the installer changes the app selection afterwards.
+  if ! systemd-detect-virt --chroot >/dev/null 2>&1 && [ ! -d /run/archiso ]; then
+    /usr/lib/nandios/nandios-reset factory >/dev/null 2>&1 || true
+  fi
   # "Volver atrás" lists the update snapshots as the user: let admins read them
   if [ -f /etc/snapper/configs/root ] && grep -q '^ALLOW_GROUPS=""' /etc/snapper/configs/root; then
     sed -i 's/^ALLOW_GROUPS=""/ALLOW_GROUPS="wheel"/' /etc/snapper/configs/root

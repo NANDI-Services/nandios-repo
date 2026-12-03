@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Restablecer esta PC
+Comment=Dejar NandiOS como recién instalado, conservando tus archivos o quitando todo
+Exec=nandios-restablecer
+Icon=edit-undo
+Terminal=false
+Categories=System;Settings;
+Keywords=restablecer;reset;fabrica;formatear;reinstalar;restaurar;

@@ -51,4 +51,19 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-support-helper</annotate>
   </action>
+  <!-- Restablecer esta PC: always the password (never remembered), it
+       removes programs and, with "Quitar todo", every personal file. -->
+  <action id="org.nandios.reset">
+    <description>Reset this PC</description>
+    <description xml:lang="es">Restablecer esta PC</description>
+    <message>Authentication is required to reset this PC</message>
+    <message xml:lang="es">Se necesita tu contraseña para restablecer la PC</message>
+    <icon_name>edit-undo</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-reset</annotate>
+  </action>
 </policyconfig>

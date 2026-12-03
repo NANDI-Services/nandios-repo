@@ -313,10 +313,21 @@ class Ayuda(QWidget):
         srow.addWidget(button("Generar informe", self.make_report))
         srow.addWidget(button("Pedir asistencia en nandi.com.ar",
                               lambda: QDesktopServices.openUrl(QUrl(SUPPORT_URL)), "primary"))
-        srow.addWidget(button("Abrir RustDesk", lambda: launch(self, ["rustdesk"])))
+        srow.addWidget(button("Abrir RustDesk", lambda: launch(self, ["nandios-soporte"], ["rustdesk"])))
         srow.addStretch(1)
         s.addLayout(srow)
         lay.addWidget(help_card)
+
+        reset_card, rc = card()
+        rc.addWidget(label("Último recurso: restablecer esta PC", "cardTitle"))
+        rc.addWidget(label(
+            "Si nada de lo anterior lo arregló, NandiOS puede quedar como recién instalado, conservando tus "
+            "archivos o quitando todo (como en Windows).", css_class="muted"))
+        rrow = QHBoxLayout()
+        rrow.addWidget(button("Restablecer esta PC", lambda: launch(self, ["nandios-restablecer"])))
+        rrow.addStretch(1)
+        rc.addLayout(rrow)
+        lay.addWidget(reset_card)
         lay.addStretch(1)
         root.addWidget(scrollable(inner), 1)
 

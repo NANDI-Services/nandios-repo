@@ -1,0 +1,183 @@
+#!/bin/bash
+# Restablecer esta PC, like Windows' "Reset this PC". See docs/26-restablecer.md.
+#
+#   nandios-reset plan            (any user) what would be removed: one line per
+#                                 program, "pkg<TAB>name" or "flatpak<TAB>id<TAB>name"
+#   nandios-reset factory         record what came from the installer (if missing)
+#   nandios-reset schedule MODE   (root, polkit) MODE = keep | keep-desktop | all
+#                                 snapshot + do it at the next boot
+#   nandios-reset cancel          (root) forget a scheduled reset
+#   nandios-reset run             (root, nandios-reset.service, early at boot)
+#
+# MODE: keep          programs back to factory + system repaired; files and desktop stay
+#       keep-desktop  the same + the desktop back to how it came (backup kept)
+#       all           the same + every home folder emptied (account and password stay)
+#
+# Programs keep their current versions (like Windows reinstalls today's
+# Windows): going back to old versions breaks an Arch system more than it fixes.
+set -u
+LIB=/var/lib/nandios
+FACTORY=$LIB/factory-packages
+FACTORY_FLATPAKS=$LIB/factory-flatpaks
+PENDING=$LIB/reset-pending
+LOG=/var/log/nandios-reset.log
+export LC_ALL=C
+
+say() {   # on the boot screen (plymouth) and in the log
+  echo "$(date '+%F %T') $*" >> "$LOG"
+  command -v plymouth >/dev/null && plymouth --ping 2>/dev/null && plymouth display-message --text="$*"
+  echo "$*"
+}
+
+human_users() { awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /nologin|false/ { print $1 }' /etc/passwd; }
+
+to_remove() {   # explicit packages that did not come from the installer
+  [ -s "$FACTORY" ] || return 0
+  comm -23 <(pacman -Qqe | sort -u) <(sort -u "$FACTORY")
+}
+
+flatpaks_to_remove() {   # "installation<TAB>app-id" not in the factory list
+  flatpak list --app --columns=installation,application 2>/dev/null | while IFS=$'\t' read -r inst app; do
+    grep -qxF "$app" "$FACTORY_FLATPAKS" 2>/dev/null || printf '%s\t%s\n' "$inst" "$app"
+  done
+}
+
+desktop_name() {   # pkg -> the name people know, from its .desktop file
+  local f
+  f=$(pacman -Qlq "$1" 2>/dev/null | grep -m1 '^/usr/share/applications/.*\.desktop$')
+  [ -n "$f" ] && sed -n 's/^Name\[es\]=//p; s/^Name=//p' "$f" | head -1
+}
+
+case "${1:-}" in
+  plan)
+    to_remove | while read -r p; do printf 'pkg\t%s\t%s\n' "$p" "$(desktop_name "$p")"; done
+    flatpaks_to_remove | while IFS=$'\t' read -r inst app; do
+      printf 'flatpak\t%s\t%s\n' "$app" "$(flatpak info "$app" 2>/dev/null | head -1 | sed 's/ - .*//')"
+    done
+    ;;
+
+  factory)
+    [ "$EUID" -eq 0 ] || exit 2
+    install -d -m 755 "$LIB"
+    # what the installer installed, plus what it left for the first boot
+    # (no internet during the install): both came "from the factory"
+    if [ ! -s "$FACTORY" ]; then
+      { pacman -Qqe; [ -f "$LIB/firstboot-packages" ] && tr ' ' '\n' < "$LIB/firstboot-packages"; } \
+        | grep . | sort -u > "$FACTORY"
+    fi
+    if [ ! -e "$FACTORY_FLATPAKS" ]; then
+      { flatpak list --app --system --columns=application 2>/dev/null
+        cat "$LIB/firstboot-flatpaks" 2>/dev/null | tr ' ' '\n'; } | grep . | sort -u > "$FACTORY_FLATPAKS"
+    fi
+    ;;
+
+  schedule)
+    [ "$EUID" -eq 0 ] || exit 2
+    case "${2:-}" in keep|keep-desktop|all) ;; *) echo "uso: schedule keep|keep-desktop|all"; exit 2 ;; esac
+    [ -s "$FACTORY" ] || { echo "No está la lista de programas de fábrica."; exit 1; }
+    install -d -m 755 "$LIB"
+    snapper -c root create --type single --cleanup-algorithm number \
+      --description "Antes de restablecer la PC" --userdata important=yes 2>/dev/null || true
+    printf 'mode=%s\nwhen=%s\nby=%s\n' "$2" "$(date +%s)" "${PKEXEC_UID:-0}" > "$PENDING"
+    systemctl enable nandios-reset.service >/dev/null 2>&1
+    echo "ok"
+    ;;
+
+  cancel)
+    [ "$EUID" -eq 0 ] || exit 2
+    rm -f "$PENDING"
+    ;;
+
+  run)
+    [ -f "$PENDING" ] || exit 0
+    mode=$(sed -n 's/^mode=//p' "$PENDING")
+    echo "== $(date) restablecer: $mode" >> "$LOG"
+    # never twice: whatever happens, the next boot is a normal one
+    mv "$PENDING" "$PENDING.running"
+    [ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null && rm -f /var/lib/pacman/db.lck
+
+    # 1. programs installed after the installation
+    say "Restableciendo la PC: quitando los programas que se instalaron después. No la apagues."
+    mapfile -t extra < <(to_remove)
+    if (( ${#extra[@]} )); then
+      if ! pacman -Rns --noconfirm "${extra[@]}" >> "$LOG" 2>&1; then
+        for p in "${extra[@]}"; do pacman -Rns --noconfirm "$p" >> "$LOG" 2>&1; done
+      fi
+    fi
+    flatpaks_to_remove | while IFS=$'\t' read -r inst app; do
+      if [ "$inst" = system ]; then
+        flatpak uninstall --system --noninteractive -y "$app" >> "$LOG" 2>&1
+      fi
+    done
+    for u in $(human_users); do
+      runuser -u "$u" -- flatpak uninstall --user --all --noninteractive -y >> "$LOG" 2>&1 || true
+    done
+    flatpak uninstall --system --unused --noninteractive -y >> "$LOG" 2>&1 || true
+
+    # 2. programs that came from the installer and were removed: back (needs internet)
+    missing=$(comm -13 <(pacman -Qqe | sort -u) <(sort -u "$FACTORY"))
+    if [ -n "$missing" ]; then
+      say "Restableciendo la PC: reinstalando los programas que vinieron de fábrica."
+      available=$(for p in $missing; do pacman -Sp --print-format %n "$p" 2>/dev/null; done)
+      [ -n "$available" ] && pacman -S --needed --noconfirm $available >> "$LOG" 2>&1
+    fi
+
+    # the graphics driver this PC needs (NVIDIA), in case it was installed
+    # after the factory list (Modo juegos) and went away in step 1
+    /usr/lib/nandios/nandios-drivers >> "$LOG" 2>&1 || true
+
+    # 3. repair: programs whose files changed get reinstalled (needs internet)
+    say "Restableciendo la PC: revisando que ningún archivo del sistema esté dañado."
+    broken=$(pacman -Qkk 2>/dev/null | sed -n 's/^warning: \([^:]*\): \/\(usr\|boot\)\/.* (\(SHA256 checksum\|Size\|Symlink path\) mismatch.*/\1/p' | sort -u)
+    if [ -n "$broken" ]; then
+      say "Restableciendo la PC: reparando $(echo "$broken" | wc -l) programas."
+      pacman -S --noconfirm $broken >> "$LOG" 2>&1
+    fi
+
+    # 4. each person's desktop or files
+    for u in $(human_users); do
+      home=$(getent passwd "$u" | cut -d: -f6)
+      [ -d "$home" ] || continue
+      grp=$(id -gn "$u")
+      case "$mode" in
+        keep-desktop)
+          say "Restableciendo la PC: volviendo el escritorio de $u a como venía."
+          bk="$home/.config/nandios-restablecer-$(date +%Y%m%d-%H%M)"
+          install -d -o "$u" -g "$grp" -m 700 "$bk/config" "$bk/local-share"
+          for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc plasmarc kdeglobals kwinrc \
+                   kwinrulesrc kglobalshortcutsrc khotkeysrc kscreenlockerrc ksmserverrc kcminputrc \
+                   kxkbrc powerdevilrc powermanagementprofilesrc dolphinrc konsolerc katerc \
+                   systemsettingsrc spectaclerc krunnerrc plasmanotifyrc kded6rc kactivitymanagerdrc \
+                   mimeapps.list gtk-3.0 gtk-4.0 gtkrc gtkrc-2.0 autostart; do
+            [ -e "$home/.config/$f" ] && mv "$home/.config/$f" "$bk/config/"
+          done
+          for d in plasma plasmashell kactivitymanagerd kscreen; do
+            [ -e "$home/.local/share/$d" ] && mv "$home/.local/share/$d" "$bk/local-share/"
+          done
+          # icons, pinned apps and the start menu are set up again at the next login
+          rm -f "$home/.local/state/nandios/desktop-setup"
+          chown -R "$u:$grp" "$bk"
+          ;;
+        all)
+          say "Restableciendo la PC: dejando vacía la carpeta de $u."
+          find "$home" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2>>"$LOG"
+          cp -a /etc/skel/. "$home/"
+          chown -R "$u:$grp" "$home"
+          chmod 700 "$home"
+          ;;
+      esac
+    done
+    if [ "$mode" = all ]; then
+      rm -rf /var/lib/nandios-security/cuarentena/* 2>/dev/null
+      : > /var/lib/nandios-security/events.log 2>/dev/null
+    fi
+
+    rm -f "$PENDING.running"
+    systemctl disable nandios-reset.service >/dev/null 2>&1
+    say "Listo: la PC quedó como recién instalada."
+    sleep 3
+    ;;
+
+  *)
+    echo "uso: nandios-reset plan|factory|schedule keep|keep-desktop|all|cancel|run"; exit 2 ;;
+esac

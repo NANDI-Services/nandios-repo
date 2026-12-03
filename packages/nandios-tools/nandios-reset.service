@@ -1,0 +1,16 @@
+[Unit]
+Description=NandiOS: restablecer esta PC (at boot, before the desktop)
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/26-restablecer.md
+ConditionPathExists=/var/lib/nandios/reset-pending
+Wants=network-online.target
+After=network-online.target local-fs.target
+# before anyone logs in: the desktop settings it resets are not in use
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/nandios/nandios-reset run
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target
