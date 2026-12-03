@@ -8,7 +8,7 @@ terminal ni escribir `pacman`.
 
 | Pieza | Qué hace |
 |---|---|
-| `nandios-update.timer` (sistema) | 20 min después de arrancar y cada 12 h (± 30 min), persistente. Habilitado por el paquete |
+| `nandios-update.timer` (sistema) | Todos los días a las **10:00 y 22:00** (± 1 h al azar). `Persistent=true`: si la PC estaba apagada a esa hora, corre al arrancar. Habilitado por el paquete |
 | `/usr/lib/nandios/nandios-update-helper auto` | Actualiza si la PC está **enchufada**, la conexión **no es medida** y NANDI **no pausó** la flota |
 | `nandios-update` (app) | Estado, *Actualizar ahora*, *Reiniciar ahora*, lista de pendientes, **Volver atrás** y la casilla de actualizaciones automáticas |
 | `nandios-update-notify.timer` (cada usuario) | Al iniciar sesión y cada 30 min avisa **una vez** por actualización: "NandiOS se actualizó", "Reiniciá para terminar…", "No se pudo actualizar", con el botón *Abrir NandiOS Update* |
@@ -70,3 +70,22 @@ sudo /usr/lib/nandios/nandios-update-helper apply      # lo que hace el botón
 cat /var/lib/nandios-update/state
 /usr/lib/nandios/nandios-update-notify                 # aviso del usuario
 ```
+
+## Errores corregidos (1.2.1)
+
+Detectados en la primera PC real (2026-12-03): la app decía **"Tu PC está al
+día"** y no se instalaba nada.
+
+1. **`checkupdates` siempre fallaba.** Necesita `fakeroot` (dependencia
+   opcional de `pacman-contrib`) y no estaba instalado. La app tomaba
+   cualquier falla como "no hay actualizaciones". Ahora `fakeroot` es
+   dependencia, y la app distingue los códigos de salida: 0 = hay, 2 = no hay,
+   otro = **"No se pudo buscar actualizaciones"** (ámbar) con la explicación.
+2. **El timer automático no volvía a dispararse.** Con
+   `OnBootSec=20min` + `OnUnitActiveSec=12h` + `Persistent=true`, después de
+   un reinicio quedó *elapsed* (`NEXT` = infinito) y nunca corrió. Ahora usa
+   `OnCalendar` (10:00 y 22:00). El `post_upgrade` hace `daemon-reload` y
+   reinicia el timer para que el horario nuevo reemplace al viejo.
+
+Para revisar una PC: `systemctl list-timers nandios-update.timer` (tiene que
+mostrar una fecha en `NEXT`) y `cat /var/lib/nandios-update/state`.

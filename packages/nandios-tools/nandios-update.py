@@ -45,12 +45,22 @@ def when(epoch: str) -> str:
     return f"{t.tm_mday} {MONTHS[t.tm_mon - 1]} {t.tm_hour:02d}:{t.tm_min:02d}"
 
 
+class CheckFailed(Exception):
+    """The search itself failed (no internet, a mirror down): never "al día"."""
+
+
 def pending_updates() -> list[str]:
-    """Pacman (checkupdates: a temporary database, safe as a normal user) and Flathub."""
+    """Pacman (checkupdates: a temporary database, safe as a normal user) and Flathub.
+
+    checkupdates exits 0 with updates, 2 with none, anything else on error.
+    Treating an error as "none" once showed "Tu PC está al día" on every PC
+    (fakeroot was missing, so checkupdates always failed)."""
     found = []
     code, out = run(["checkupdates"], timeout=120)
     if code == 0:
         found += [line.split()[0] for line in out.splitlines() if " -> " in line]
+    elif code != 2:
+        raise CheckFailed(out.strip().splitlines()[-1] if out.strip() else "")
     code, out = run(["flatpak", "remote-ls", "--updates", "--columns=name"], timeout=120)
     if code == 0:
         found += [f"{line.strip()} (Flathub)" for line in out.splitlines() if line.strip()]
@@ -75,10 +85,15 @@ def auto_enabled() -> bool:
 
 
 class Checker(QObject):
-    done = Signal(object)
+    done = Signal(object)   # list of updates, or a CheckFailed
 
     def start(self) -> None:
-        threading.Thread(target=lambda: self.done.emit(pending_updates()), daemon=True).start()
+        def body() -> None:
+            try:
+                self.done.emit(pending_updates())
+            except CheckFailed as e:
+                self.done.emit(e)
+        threading.Thread(target=body, daemon=True).start()
 
 
 class UpdateWindow(QWidget):
@@ -88,6 +103,7 @@ class UpdateWindow(QWidget):
         self.setWindowIcon(QIcon.fromTheme("system-software-update"))
         self.resize(900, 680)
         self.pending: list[str] | None = None
+        self.check_failed = False
         self.proc: QProcess | None = None
 
         root = QVBoxLayout(self)
@@ -177,6 +193,8 @@ class UpdateWindow(QWidget):
             text, color = "La última actualización no se pudo completar", BAD_RED
         elif result == "paused":
             text, color = "Actualizaciones en pausa", WARN_AMBER
+        elif self.check_failed:
+            text, color = "No se pudo buscar actualizaciones", WARN_AMBER
         elif self.pending:
             n = len(self.pending)
             text, color = f"Hay {n} actualización{'es' if n != 1 else ''} disponible{'s' if n != 1 else ''}", GOLD
@@ -228,11 +246,20 @@ class UpdateWindow(QWidget):
     # ---------------------------------------------------------- check
     def check(self) -> None:
         self.pending = None
+        self.check_failed = False
         self.pending_label.setText("Buscando…")
         self.refresh()
         self.checker.start()
 
-    def checked(self, found: list) -> None:
+    def checked(self, found) -> None:
+        if isinstance(found, CheckFailed):
+            self.check_failed = True
+            self.pending = []
+            self.pending_label.setText(
+                "No me pude conectar con los servidores de actualización. Revisá que haya internet "
+                "y tocá «Buscar actualizaciones». «Actualizar ahora» también busca e instala.")
+            self.refresh()
+            return
         self.pending = found
         if found:
             shown = ", ".join(found[:30]) + (f" y {len(found) - 30} más" if len(found) > 30 else "")

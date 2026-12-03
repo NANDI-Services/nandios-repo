@@ -7,7 +7,7 @@
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.2.0
+pkgver=1.2.1
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -15,7 +15,7 @@ url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
 depends=('python' 'pyside6' 'ttf-jetbrains-mono' 'ttf-ibm-plex' 'polkit'
          'rsync' 'udisks2' 'xdg-user-dirs' 'util-linux'   # backups
-         'pacman-contrib'   # checkupdates, paccache
+         'pacman-contrib' 'fakeroot'   # checkupdates (needs fakeroot), paccache
          'libnotify'        # notify-send
          'curl' 'networkmanager' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
 optdepends=('wine-staging: open Windows programs'
@@ -46,11 +46,11 @@ source=("nandiui.py"
         "50-nandios-backup-mount.rules"
         "kded_device_automounterrc")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
-            'a8845ab20db9bdaa7a8ca33dac776222054768053b341baf630ebb78598b9d61'
+            '2cfa39e6608ac9de72ce66a1d48e1e457ccdcc857108f784a4c7afc7da9fe010'
             '7ccd45813076b0db98dc71fe5a50fc4e50877c823086edb265c081f62a8cf3bf'
             '8b37e755c27355c6e4a19260459f435b80f5dc92b5e165a9d91206f7c29eeac1'
             'e74d0df6d8462efe5e52c5cb855728ff9f6727221ad06b641223c885189a0a65'
-            '7b0c61275c2804512afc5999efec65956a171a3c7ca90fa2f7ed444b75efefa2'
+            'c6e3da01bb24f9dcd11b1aeaa6446718ab91f6baebfd8560c65ebdf67538bd4a'
             'aa65fa76f3aef8cee83d3613755bbc863c10ca8a99b11b68db394549018d3442'
             'af3b7b2493ba6b36ef072145eae8e60148112bdd5f532b6a13cdc73d62b0315a'
             '69c68fad5bff5f83cf9a092aebe61a283888fd3c4ebd552347d38d02b7a99b2c'

@@ -1,10 +1,13 @@
 [Unit]
 Description=NandiOS Update: look for updates twice a day
 
+# Calendar times, not "20 min after boot + every 12 h": with Persistent=true
+# those monotonic triggers ended up "elapsed" after a reboot and never fired
+# again (seen in the test VM: NEXT=infinity). Persistent=true here means: if
+# the PC was off at 10:00 or 22:00, run as soon as it starts (after the delay).
 [Timer]
-OnBootSec=20min
-OnUnitActiveSec=12h
-RandomizedDelaySec=30min
+OnCalendar=*-*-* 10,22:00:00
+RandomizedDelaySec=1h
 Persistent=true
 
 [Install]
