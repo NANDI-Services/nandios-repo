@@ -133,15 +133,79 @@ def flathub_search(term: str) -> list[tuple[str, str, str]]:
     for line in out.splitlines():
         parts = line.split("\t")
         if len(parts) >= 3 and "." in parts[1]:
-            found.append((parts[0].strip(), parts[1].strip(), parts[2].strip()))
+            app_id = parts[1].strip()
+            # applications only: no plugins, extensions, runtimes or SDKs
+            if re.search(r"\.(Plugin|Extension|Platform|Sdk|Locale|Debug|Codecs|BaseApp|GL|Addon)s?(\.|$)",
+                         app_id, re.I):
+                continue
+            found.append((parts[0].strip(), app_id, parts[2].strip()))
+    # the one called exactly like what we looked for goes first
+    found.sort(key=lambda f: (f[0].lower() != term.lower(), term.lower() not in f[0].lower()))
     return found[:4]
+
+
+def installed_pkg(pkg: str) -> bool:
+    return run(["pacman", "-Q", pkg], timeout=10)[0] == 0
+
+
+def repo_search(term: str) -> list[tuple[str, str, str]]:
+    """(name, package, summary): apps in the Arch repos (AppStream data: real
+    applications, never loose libraries) and in the [nandios] repo."""
+    found = []
+    code, out = run(["env", "LC_ALL=C", "appstreamcli", "search", "--no-color", term], timeout=60)
+    if code == 0:
+        block = {}
+        for line in out.splitlines() + ["---"]:
+            if line.startswith("---"):
+                if block.get("Package") and "desktop-application" in block.get("Identifier", ""):
+                    found.append((block.get("Name", block["Package"]), block["Package"], block.get("Summary", "")))
+                block = {}
+            elif ": " in line:
+                k, _, v = line.partition(": ")
+                block.setdefault(k.strip(), v.strip())
+    code, out = run(["pacman", "-Ss", re.escape(term.lower())], timeout=30)
+    lines = out.splitlines() if code == 0 else []
+    for i, line in enumerate(lines):
+        if line.startswith("nandios/") and i + 1 < len(lines):
+            pkg = line.split()[0].split("/", 1)[1]
+            if term.lower() in line.lower() or term.lower() in lines[i + 1].lower():
+                found.append((pkg, pkg, lines[i + 1].strip()))
+    seen, unique = set(), []
+    for name, pkg, summary in found:
+        if pkg not in seen:
+            seen.add(pkg)
+            unique.append((name, pkg, summary))
+    return unique[:4]
+
+
+def search_everywhere(name: str, filename: str) -> tuple[str, list, list]:
+    """Flathub (the store) first, then the Arch and NandiOS repos; with the
+    full product name, then its first word. Returns (term used, flathub, repos)."""
+    terms = []
+    for t in (name, name.split()[0] if name else "", os.path.splitext(filename)[0]):
+        t = t.strip()
+        if len(t) >= 3 and t.lower() not in [x.lower() for x in terms]:
+            terms.append(t)
+    used, flat, repo = (terms[0] if terms else name), [], []
+    # each source tries every term on its own: "VLC media player" finds
+    # nothing on Flathub as a phrase, "VLC" does
+    for term in terms:
+        if not flat:
+            flat = flathub_search(term)
+            if flat:
+                used = term
+        if not repo:
+            repo = repo_search(term)
+        if flat and repo:
+            break
+    return used, flat, repo
 
 
 class Searcher(QObject):
     done = Signal(object)
 
-    def start(self, term: str) -> None:
-        threading.Thread(target=lambda: self.done.emit(flathub_search(term)), daemon=True).start()
+    def start(self, name: str, filename: str) -> None:
+        threading.Thread(target=lambda: self.done.emit(search_everywhere(name, filename)), daemon=True).start()
 
 
 class ExeWindow(QWidget):
@@ -182,7 +246,7 @@ class ExeWindow(QWidget):
         footer = QHBoxLayout()
         footer.addWidget(label("En NandiOS los programas se instalan desde la <b>Tienda de apps</b>, sin "
                                "archivos .exe.", css_class="muted"), 1)
-        footer.addWidget(button("Abrir la Tienda", lambda: launch(self, ["plasma-discover"], ["unigetui"])))
+        footer.addWidget(button("Abrir la Tienda", lambda: self.store_search(self.name)))
         footer.addWidget(button("Cerrar", self.close))
         root.addLayout(footer)
 
@@ -199,6 +263,7 @@ class ExeWindow(QWidget):
         elif kind == "flatpak":
             row.addWidget(button("Instalar", lambda: self.install(["flatpak", "install", "-y", "--noninteractive",
                                                                   "flathub", target]), "primary"))
+            row.addWidget(button("Ver en la Tienda", lambda: self.store_page(target)))
         elif kind == "pacman":
             row.addWidget(button("Instalar", lambda: self.install(["pkexec", "pacman", "-S", "--needed",
                                                                   "--noconfirm", target]), "primary"))
@@ -210,28 +275,50 @@ class ExeWindow(QWidget):
     def search_card(self) -> None:
         frame, c = card("hero")
         c.setContentsMargins(26, 22, 26, 22)
-        c.addWidget(label("Buscando la versión para NandiOS…", "cardTitle"))
+        c.addWidget(label("Buscando la versión para NandiOS en la Tienda y en los programas de NandiOS…",
+                          "cardTitle"))
         self.results = QVBoxLayout()
         c.addLayout(self.results)
         self.lay.addWidget(frame)
         self.search_title = c.itemAt(0).widget()
         self.searcher = Searcher()
         self.searcher.done.connect(self.found)
-        self.searcher.start(self.name.split()[0] if self.name else os.path.basename(self.path))
+        self.searcher.start(self.name, os.path.basename(self.path))
 
-    def found(self, items: list) -> None:
-        if not items:
+    def found(self, result) -> None:
+        term, flat, repo = result
+        self.search_term = term
+        if not flat and not repo:
             self.search_title.setText("No encontramos una versión para NandiOS")
-            self.results.addWidget(label("Buscalo por su nombre en la Tienda de apps, o probá abrirlo con "
-                                         "la opción de abajo.", css_class="muted"))
-            return
-        self.search_title.setText("Encontramos esto en Flathub")
-        for name, app_id, desc in items:
+            self.results.addWidget(label(
+                f"Buscamos «{term}» en la Tienda (Flathub) y en los programas de Arch y NandiOS. Probá "
+                "buscarlo con otro nombre en la Tienda, o abrirlo con la opción de abajo.", css_class="muted"))
             row = QHBoxLayout()
-            row.addWidget(label(f"<b>{name}</b><br><span style='color:{STEEL}'>{desc}</span>"), 1)
-            row.addWidget(button("Instalar", lambda _=False, a=app_id: self.install(
-                ["flatpak", "install", "-y", "--noninteractive", "flathub", a])))
+            row.addWidget(button("Buscar en la Tienda", lambda: self.store_search(term), "primary"))
+            row.addStretch(1)
             self.results.addLayout(row)
+            return
+        self.search_title.setText("Encontramos esto para NandiOS")
+        if flat:
+            self.results.addWidget(label("En la Tienda de apps (Flathub)", css_class="muted"))
+            for name, app_id, desc in flat:
+                row = QHBoxLayout()
+                row.addWidget(label(f"<b>{name}</b><br><span style='color:{STEEL}'>{desc}</span>"), 1)
+                row.addWidget(button("Ver en la Tienda", lambda _=False, a=app_id: self.store_page(a)))
+                row.addWidget(button("Instalar", lambda _=False, a=app_id: self.install(
+                    ["flatpak", "install", "-y", "--noninteractive", "flathub", a]), "primary"))
+                self.results.addLayout(row)
+        if repo:
+            self.results.addWidget(label("En los programas de Arch y NandiOS", css_class="muted"))
+            for name, pkg, desc in repo:
+                row = QHBoxLayout()
+                row.addWidget(label(f"<b>{name}</b><br><span style='color:{STEEL}'>{desc}</span>"), 1)
+                if installed_pkg(pkg):
+                    row.addWidget(label(f"<span style='color:{STEEL}'>Ya lo tenés: buscalo en el menú</span>"))
+                else:
+                    row.addWidget(button("Instalar", lambda _=False, p=pkg: self.install(
+                        ["pkexec", "pacman", "-S", "--needed", "--noconfirm", p]), "primary"))
+                self.results.addLayout(row)
 
     def wine_card(self) -> None:
         frame, c = card()
@@ -253,6 +340,13 @@ class ExeWindow(QWidget):
         self.lay.addWidget(frame)
 
     # ---------------------------------------------------------- actions
+    def store_page(self, app_id: str) -> None:
+        """The app's page in the Tienda de apps (Discover)."""
+        launch(self, ["plasma-discover", f"appstream://{app_id}"], ["unigetui"])
+
+    def store_search(self, term: str) -> None:
+        launch(self, ["plasma-discover", "--search", term], ["unigetui"])
+
     def open_cmd(self, cmd: str) -> None:
         parts = cmd.split()
         if launch(self, parts):
