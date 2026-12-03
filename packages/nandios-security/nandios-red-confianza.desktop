@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Red Wi-Fi nueva
+Comment=¿Es una red de confianza? (Seguridad de NandiOS)
+Exec=/usr/lib/nandios/nandios-red-confianza
+Icon=network-wireless
+NoDisplay=true

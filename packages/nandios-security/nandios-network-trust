@@ -1,0 +1,11 @@
+#!/bin/bash
+# "¿Es una red de confianza?": the person's answer for one network. Run with
+# pkexec by nandios-red-confianza; polkit org.nandios.network-trust lets the
+# person at the PC do it without a password, and this script does nothing
+# else: one existing connection, one of two zones. See docs/24-seguridad.md.
+set -u
+uuid=${1:-} want=${2:-}
+[[ "$uuid" =~ ^[0-9a-fA-F-]{36}$ ]] || exit 2
+case "$want" in privada|publica) ;; *) exit 2 ;; esac
+nmcli -g connection.id connection show "$uuid" >/dev/null 2>&1 || exit 1
+exec /usr/lib/nandios/nandios-security-helper zone "$uuid" "$want"

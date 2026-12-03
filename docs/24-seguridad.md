@@ -268,3 +268,29 @@ avisos: los ves en gris en su tarjeta").
 - Las alertas **rojas** piden confirmación ("es importante para la
   seguridad de tu PC. ¿Omitirla igual?").
 - Se guarda por usuario en `~/.config/nandios-seguridad-omitidas.json`.
+
+## "¿Es una red de confianza?" (`nandios-security` 1.2.0)
+
+La primera vez que se conecta a **cada Wi-Fi nueva**, aparece una sola vez el
+cartel *Red Wi-Fi nueva* (`nandios-red-confianza`): "Tocá **Sí** solo si es la
+red de tu casa, de un familiar o un amigo, o de tu trabajo. Si es la Wi-Fi de
+un bar, un aeropuerto, un hotel o cualquier lugar público, tocá **No**", con
+lo que cambia cada respuesta. En redes sin contraseña agrega "casi seguro es
+pública".
+
+- **Mientras no conteste, la Wi-Fi es pública** (lo seguro): `zone-auto` ya no
+  supone "con contraseña = privada" para Wi-Fi. Con cable sigue siendo privada
+  y no pregunta.
+- La pregunta sale una sola vez porque `zone-auto` solo actúa cuando la
+  conexión todavía no tiene zona; anota un evento `network-ask` y el vigilante
+  del usuario abre el cartel. Si se cierra sin contestar, queda pública (se
+  cambia en Seguridad).
+- **Contestar no pide contraseña:** `pkexec nandios-network-trust UUID
+  privada|publica` con su propia acción de polkit
+  (`org.nandios.network-trust`, `allow_active=yes`), que solo cambia la zona
+  de una conexión existente.
+- El foco empieza en "No, es pública" (la respuesta segura) y Enter activa el
+  botón enfocado.
+
+Probado en la VM: "No" → pública y la VPN se prendió sola (`warp=on`); "Sí" →
+privada y la VPN se apagó (`warp=off`). Sin contraseña en los dos casos.

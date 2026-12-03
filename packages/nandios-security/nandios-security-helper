@@ -41,10 +41,13 @@ case "${1:-}" in
     [ -n "$(nmcli -g connection.zone connection show "$uuid" 2>/dev/null)" ] && exit 0
     type=$(nmcli -g connection.type connection show "$uuid")
     [ "$type" = loopback ] && exit 0
-    zone=nandios-privada
+    zone=nandios-privada ask=""
     if [ "$type" = 802-11-wireless ]; then
+      # every new Wi-Fi starts public (the safe side) and the person is asked
+      # once: "¿Es una red de confianza?" (nandios-red-confianza)
+      zone=nandios-publica ask=con-clave
       case "$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$uuid")" in
-        ""|none|owe) zone=nandios-publica ;;
+        ""|none|owe) ask=abierta ;;
       esac
     fi
     nmcli connection modify "$uuid" connection.zone "$zone"
@@ -52,7 +55,11 @@ case "${1:-}" in
     [ -n "$iface" ] && nmcli device reapply "$iface" >/dev/null 2>&1
     /usr/lib/nandios/nandios-warp apply 2>/dev/null
     name=$(nmcli -g connection.id connection show "$uuid")
-    event network "Red «$name»: $( [ $zone = nandios-publica ] && echo pública || echo privada )"
+    if [ -n "$ask" ]; then
+      printf '%s\tnetwork-ask\t%s\t%s\t%s\n' "$(date +%s)" "$name" "$uuid" "$ask" >> "$EVENTS"
+    else
+      event network "Red «$name»: $( [ $zone = nandios-publica ] && echo pública || echo privada )"
+    fi
     ;;
   zone)
     uuid=${2:-} want=${3:-}

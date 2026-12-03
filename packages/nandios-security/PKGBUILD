@@ -10,7 +10,7 @@
 #  - The "Seguridad de NandiOS" window and plain-language notifications
 # See docs/24-seguridad.md.
 pkgname=nandios-security
-pkgver=1.1.1
+pkgver=1.2.0
 pkgrel=1
 pkgdesc="NandiOS security center: firewall, antivirus, protected browsing, hardening and integrity checks"
 arch=('any')
@@ -48,14 +48,17 @@ source=("nandios-seguridad.py"
         "nandios-security-modprobe.conf"
         "nandios-coredump.conf"
         "nandios-warp"
-        "90-nandios-warp.conf")
+        "90-nandios-warp.conf"
+        "nandios-network-trust"
+        "nandios-red-confianza"
+        "nandios-red-confianza.desktop")
 sha256sums=('5a13bbf6e0411e6f0793b3821ffbedadfc753f280888a5bfaa84ce3a4ba9ca8f'
             '802a5c196949ac6959869d925a2e67caba436ad5b32b178ed0b921b0586f733f'
-            '644d956ad7593c8558e5f9fcfd9c8b798720b24defc6bcbe3a0e0c7f327063e1'
-            'f86817743ca4b4dce9bfed088556bf0916e85918055f065b277050d394a428a1'
+            '5494147d98ec6f6587da88ce91d9efb79b6d710913a19a6d9703b4b7385ccc24'
+            'd283540c5b806ed29a13b501f4946a318f53df2067389d9856e047d831ebd22f'
             'cd812308e3081cf9535472e61c9e6953f05e76cab180576f70f65a1aed78fc2a'
             '0121f899c8bfcc2756608dd7807f22ad2a5019b45de4e46eaa6e85b1d9170c6f'
-            '2ccad2113ae1c7e9b51a63c650a3b5c4eb91ec54acdf2809b8adf530a8dbfda5'
+            '3d183a4607dab27ee464f7aa274547931a987369b288b40a497b24e68fb053f2'
             '1d20d93da9c1ac4fdd3eee082d149caa0d4ad9f4d1b44308e4529d834840bea0'
             '395a36a3eb5dcf9b031606b37d0bc65156ce454546a6f1bb8b8b2cf104278f4c'
             'c89a32cfea481f6a0a7cb19b69d071e83fd594e97827dceceecde97ea2e962d0'
@@ -78,7 +81,10 @@ sha256sums=('5a13bbf6e0411e6f0793b3821ffbedadfc753f280888a5bfaa84ce3a4ba9ca8f'
             '70f89d387e46ba563507164abe23a90b54f1420fc6d81711bea8466485fa143f'
             'e59d2463d21466df9c4d83fc2838e77503b4a00995e9ae2aa2132a71ae32af8a'
             'e50dfebacb7283195429d7ceedf4945630499ba0416fedc330f8c0c974690ead'
-            '483f0a4ebb5c937cd70918baed7ee9b5e08893beef56155edbfc2035c664fc94')
+            '483f0a4ebb5c937cd70918baed7ee9b5e08893beef56155edbfc2035c664fc94'
+            '3cfca45159d0c04e1ca139d8b578821cdd8ca6c6687c13815a34ae03af19d4c8'
+            'cda05a06a3c4d4934ca7521de7d2bc8696d1edc98d0059774c22fa8a3a19d184'
+            '9b4745a6a4d531937dde2d696abbf32116efdb718f5afcbea886767c6ee5a4f1')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios" share="$pkgdir/usr/share/nandios-security"
@@ -93,6 +99,10 @@ package() {
   # VPN en Wi-Fi públicas: downloads Cloudflare WARP from Cloudflare when the
   # person turns it on (never redistributed by NandiOS)
   install -Dm755 nandios-warp "$lib/nandios-warp"
+  # "¿Es una red de confianza?", asked once per new Wi-Fi
+  install -Dm755 nandios-network-trust "$lib/nandios-network-trust"
+  install -Dm755 nandios-red-confianza "$lib/nandios-red-confianza"
+  install -Dm644 nandios-red-confianza.desktop "$pkgdir/usr/share/applications/nandios-red-confianza.desktop"
   install -Dm644 90-nandios-warp.conf "$pkgdir/usr/lib/NetworkManager/conf.d/90-nandios-warp.conf"
   install -Dm644 org.nandios.security.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.security.policy"
   # firewall

@@ -109,6 +109,10 @@ def follow_events() -> None:
             elif kind == "integrity":
                 notify("Revisá la seguridad de tu PC", parts[2] + ". Abrí Seguridad para ver qué hacer.",
                        urgent=True, icon="security-medium")
+            elif kind == "network-ask" and len(parts) >= 5:
+                # first connection to this Wi-Fi: ask once whether it is trusted
+                subprocess.Popen(["/usr/lib/nandios/nandios-red-confianza", parts[3], parts[2],
+                                  "abierta" if parts[4] == "abierta" else ""], start_new_session=True)
             elif kind == "vpn":
                 notify("VPN", parts[2] + ".", icon="network-vpn")
             elif kind == "network":

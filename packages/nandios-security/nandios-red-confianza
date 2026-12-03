@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""¿Es una red de confianza?: asked once, the first time a Wi-Fi connects.
+
+Until the person answers, the network is public (the safe side). "Sí" makes
+it private (printers, phone, AirPlay visible); "No" keeps it public
+(invisible to others, and the VPN turns on if it is enabled).
+Started by nandios-security-watch for each "network-ask" event.
+See docs/24-seguridad.md.
+"""
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/lib/nandios")
+from nandiui import GOLD, STEEL, button, label, make_app  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtGui import QIcon  # noqa: E402
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget  # noqa: E402
+
+TRUST = "/usr/lib/nandios/nandios-network-trust"
+
+
+class Ask(QWidget):
+    def __init__(self, uuid: str, name: str, open_wifi: bool) -> None:
+        super().__init__()
+        self.uuid = uuid
+        self.setWindowTitle("Red Wi-Fi nueva")
+        self.setWindowIcon(QIcon.fromTheme("network-wireless"))
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 20)
+        lay.setSpacing(12)
+        head = QHBoxLayout()
+        ico = QLabel()
+        ico.setPixmap(QIcon.fromTheme("network-wireless").pixmap(48, 48))
+        head.addWidget(ico, alignment=Qt.AlignTop)
+        texts = QVBoxLayout()
+        texts.addWidget(label("¿Es una red de confianza?", "big"))
+        texts.addWidget(label(f"Te conectaste a <b>«{name}»</b>."))
+        head.addLayout(texts, 1)
+        lay.addLayout(head)
+        lay.addWidget(label(
+            "Tocá <b>Sí</b> solo si es la red de <b>tu casa</b>, de un <b>familiar</b> o un <b>amigo</b>, "
+            "o de tu <b>trabajo</b>.<br>Si es la Wi-Fi de un bar, un aeropuerto, un hotel o cualquier lugar "
+            "público, tocá <b>No</b>."))
+        if open_wifi:
+            lay.addWidget(label(f"<span style='color:{GOLD}'>Esta red no tiene contraseña: casi seguro es "
+                                "pública.</span>"))
+        lay.addWidget(label(
+            "En una red de confianza tu PC puede usar la impresora, tu celular y AirPlay. En una pública "
+            "queda invisible para los demás (y se prende la VPN, si la activaste). Te lo preguntamos una sola "
+            "vez por cada red; lo podés cambiar cuando quieras en Seguridad de NandiOS.", css_class="muted"))
+        row = QHBoxLayout()
+        row.addStretch(1)
+        self.no = button("No, es pública", lambda: self.answer("publica"))
+        self.yes = button("Sí, es de confianza", lambda: self.answer("privada"), "primary")
+        row.addWidget(self.no)
+        row.addWidget(self.yes)
+        lay.addLayout(row)
+        self.setMinimumWidth(560)
+        self.no.setFocus()   # the safe answer, if someone just presses Enter
+
+    def keyPressEvent(self, event) -> None:
+        """Enter presses the focused button (Qt only does that in dialogs)."""
+        from PySide6.QtWidgets import QPushButton
+        focused = self.focusWidget()
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter) and isinstance(focused, QPushButton):
+            focused.click()
+            return
+        super().keyPressEvent(event)
+
+    def answer(self, zone: str) -> None:
+        subprocess.Popen(["pkexec", TRUST, self.uuid, zone], start_new_session=True)
+        self.close()
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        print("uso: nandios-red-confianza UUID NOMBRE [abierta]")
+        return 2
+    app = make_app("nandios-red-confianza", sys.argv)
+    w = Ask(sys.argv[1], sys.argv[2], len(sys.argv) > 3 and sys.argv[3] == "abierta")
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

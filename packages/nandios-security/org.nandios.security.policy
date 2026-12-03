@@ -21,4 +21,20 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-security-helper</annotate>
   </action>
+  <!-- "¿Es una red de confianza?": the person's answer for one network,
+       without a password (like Windows' private/public network question).
+       The script only sets one existing connection to one of two zones. -->
+  <action id="org.nandios.network-trust">
+    <description>Mark a network as trusted or public</description>
+    <description xml:lang="es">Marcar una red como de confianza o pública</description>
+    <message>Authentication is required to change the network type</message>
+    <message xml:lang="es">Se necesita autorización para cambiar el tipo de red</message>
+    <icon_name>network-wireless</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-network-trust</annotate>
+  </action>
 </policyconfig>
