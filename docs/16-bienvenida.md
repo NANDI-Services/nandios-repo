@@ -139,7 +139,8 @@ fundación ni dirección). Si el sitio cambia, actualizar las constantes
 `ABOUT_SERVICES`, `ABOUT_PILLARS` y los enlaces (`ABOUT_URL`, `WHATSAPP_URL`,
 `LINKEDIN_URL`) en `nandi-welcome.py`.
 
-- Tarjeta de presentación: qué es NANDI Services, qué es NandiOS para NANDI
+- Tarjeta de presentación: qué es NANDI Services, quiénes la fundaron (tres
+  padres de familia; texto de los fundadores, no del sitio), qué es NandiOS para NANDI
   y la misión.
 - Dos tarjetas de servicios: *Para tu casa* y *Para empresas*.
 - *Cómo trabajamos*: enfoque en producción, seguridad integrada, soporte con

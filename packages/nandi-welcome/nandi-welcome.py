@@ -575,6 +575,10 @@ class About(QWidget):
             "soluciones IT, para empresas y hogares. Los mismos técnicos trabajan para tu empresa o "
             "tu casa, con presupuesto por escrito y respuesta en menos de 24 horas."))
         c.addWidget(label(
+            "NANDI fue fundada por tres padres de familia que estamos dando nuestro mejor esfuerzo "
+            "para dejarles a nuestros hijos un poco más de lo que nuestros padres nos dejaron, porque "
+            "es la única forma que conocemos de progresar."))
+        c.addWidget(label(
             "<b>NandiOS</b> es nuestro sistema: gratuito, pensado para quien viene de Windows, y "
             "con la seguridad que aplicamos a diario en nuestro trabajo, encendida desde el primer "
             "día.", css_class="muted"))
