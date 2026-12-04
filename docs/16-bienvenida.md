@@ -170,7 +170,7 @@ los mismos estilos (tarjetas Navy Lifted, Warm Gold como único acento).
    total y una por app, y lee `/run/nandios/firstboot-apps.json` cada 0,7 s.
    Sin internet muestra **Conectar a Wi-Fi**. Detalle en
    [15-instalador](15-instalador.md) (apps del primer arranque).
-2. **Tu PC está lista.** Una lista que se tilda sola; se revisa cada 5 s, en
+2. **Tu PC está lista** (no aparece en la sesión en vivo, 1.4.1). Una lista que se tilda sola; se revisa cada 5 s, en
    segundo plano. Al lado de lo que falta hay un botón.
 
    | Punto | Se tilda cuando | Botón |

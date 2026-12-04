@@ -1418,8 +1418,8 @@ class Personalize(QWidget):
 
         self.apps = AppsProgress(on_wifi=self.go_wifi)
         lay.addWidget(self.apps)
-        self.checklist = Checklist(self, self.go_wifi)
-        lay.addWidget(self.checklist)
+        if not LIVE_SESSION:   # nothing to tick before NandiOS is installed
+            lay.addWidget(Checklist(self, self.go_wifi))
         self.wifi = WifiPanel()
         lay.addWidget(self.wifi)
         lay.addWidget(section("A tu gusto", "Tamaño, colores y fondo de pantalla."))
