@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Instalando tus apps
+Comment=Muestra cómo van las apps elegidas al instalar NandiOS
+Exec=nandi-welcome --apps-at-login
+Icon=nandios-logo
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

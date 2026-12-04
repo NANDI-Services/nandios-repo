@@ -66,8 +66,9 @@ python3 scripts/catalog-netinstall.py catalog/nandios-apps.yaml packages/nandios
 1. Toma lo que el usuario tildó (`packageOperations` de netinstall).
 2. **Desinstala** las apps de `default-apps.txt` que quedaron destildadas.
 3. **Flatpak** (Chrome): los saca de la lista de pacman y los deja para el
-   **primer arranque**. `nandios-firstboot-flatpaks.service` los instala apenas
-   hay internet y reintenta cada minuto. No se instalan desde el instalador
+   **primer arranque**. Desde 2026-12-04 los instala el mismo servicio que
+   las apps de pacman, con barras en la Bienvenida (ver "Apps del primer
+   arranque" más abajo). No se instalan desde el instalador
    porque el Flatpak de Chrome descarga Chrome con un script (`apply_extra`)
    que no puede correr dentro del chroot. Probado: falla ahí y funciona al
    primer arranque.
@@ -196,3 +197,64 @@ Nuestro paquete `calamares` aplica `nandios-packagechooser-checkboxes.patch`:
 El parche se publica junto al código fuente en
 `https://repo.rettercorp.com/sources/` (GPL; `build-repo.sh` sube todo
 `*.patch` del paquete).
+
+## Apps del primer arranque, visibles y con barras (`nandios-defaults` 1.5.0, `nandios-calamares` 1.0.1-17, `nandi-welcome` 1.4.0)
+
+**Problema (2026-12-04, PC real):** se instaló sin internet; al conectar en el
+primer arranque, *"no vi si se estaba instalando todo lo que había pedido"*.
+El servicio trabajaba en silencio.
+
+**Cómo funciona ahora:**
+
+1. El instalador (`nandiosapps`) deja en `/var/lib/nandios`:
+   - `firstboot-packages` (pacman) y `firstboot-flatpaks` (Flathub), como antes;
+   - `firstboot-apps.json`: las apps elegidas **con su nombre** ("LibreOffice",
+     no `libreoffice-fresh-es`). Sale de `pasos/apps.json`, que
+     `scripts/catalog-installer.py` genera del catálogo y el paquete instala en
+     `/usr/share/nandios/installer-apps.json`.
+   Habilita **un solo servicio**, `nandios-firstboot-packages.service`, para
+   las dos listas. La unidad aparte de Flatpak que escribía el instalador ya no
+   se usa.
+2. `/usr/lib/nandios/nandios-firstboot-apps` (Python, root):
+   - **espera internet** sin límite (prueba `repo.rettercorp.com` y
+     `flathub.org`). Es `Type=simple` y no `oneshot`, así nunca traba el
+     arranque;
+   - espera si otro pacman está corriendo;
+   - `pacman -Sy`, y si hay actualizaciones las instala primero (fila
+     *Actualizaciones de NandiOS*): nunca una actualización parcial;
+   - instala **app por app**. Si una falla, las demás siguen, y la que falló
+     se reintenta a los 2 minutos (`Restart=on-failure`). Un paquete que ya no
+     existe en los repos se saltea y queda anotado en el log;
+   - después instala los Flatpak, también uno por uno;
+   - escribe el estado en `/run/nandios/firstboot-apps.json` (`state`:
+     `waiting` | `working` | `retry` | `done`, `message`, y por fila `name`,
+     `state`, `progress` 0–1 y `detail`).
+   - Log completo: `/var/log/nandios-firstboot-apps.log`.
+3. **Progreso real:**
+   - **pacman:** antes de instalar pide los tamaños (`pacman -Sp
+     --print-format %f|%s`) y mide los bytes que van llegando a la caché
+     (`/var/cache/pacman/pkg/download-*/<archivo>.part`). La descarga ocupa el
+     85 % de la barra; la instalación, el 15 % restante, contando las líneas
+     `(i/n) installing` de pacman. El texto muestra "Descargando… 67 MB de
+     80 MB".
+   - **Flatpak:** se corre en una pseudo-terminal, que es como Flatpak muestra
+     su avance, y se leen "Installing i/n…" y el porcentaje.
+4. La **Bienvenida** lo muestra arriba de todo en *Personalizá tu PC*: una
+   barra total y una barra por app, con su estado (En espera, Descargando…,
+   Instalando…, ✔ Instalada, o Falló: se reintenta). Sin internet dice
+   "Conectate a internet para descargar las apps que elegiste" y ofrece
+   **Conectar a Wi-Fi**.
+   - Si se cierra la Bienvenida mientras se instala, se abre sola una ventana
+     chica, *Instalando tus apps*, con lo mismo.
+   - Si la persona desactivó el inicio automático de la Bienvenida, esa
+     ventana chica aparece al iniciar sesión (`/etc/xdg/autostart/nandi-welcome-apps.desktop`,
+     `nandi-welcome --apps-at-login`, que no hace nada si no hay apps
+     pendientes).
+
+**Probado en la VM (2026-12-04):**
+- pacman con descarga real: Krita, "Descargando… 67 MB de 80 MB";
+- Flatpak: VLC, de 20 % a 100 %;
+- sin red: queda en "Esperando internet" con el botón Wi-Fi. Al reconectar la
+  placa empieza solo, instala GNOME Minas y termina en "✔ Tus apps están
+  listas";
+- la lista *Tu PC está lista* tilda "Tus apps instaladas" al terminar.

@@ -15,6 +15,7 @@ up to date (CI).
 usage: catalog-installer.py catalog/nandios-apps.yaml packages/nandios-calamares [--images] [--check]
 See docs/15-instalador.md.
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -70,6 +71,20 @@ def page(step: dict) -> str:
                   f"      screenshot: \"paso-{step['id']}-{opt['id']}.png\"",
                   f"      packages: [ {pkgs} ]"]
     return "\n".join(lines) + "\n"
+
+
+def app_names(steps: list) -> str:
+    """pasos/apps.json: each option's plain name and packages. The installer
+    copies the chosen ones to the new system, so the first-boot window can say
+    "LibreOffice" instead of listing libreoffice-fresh-es (docs/15)."""
+    apps = []
+    for step in steps:
+        for opt in step["opciones"]:
+            pkgs = [entry(p) for p in opt.get("paquetes", [])]
+            if pkgs:
+                name = re.sub(r"\s*\(.*?\)\s*$", "", opt["nombre"])
+                apps.append({"name": name, "packages": pkgs})
+    return json.dumps(apps, ensure_ascii=False, indent=1) + "\n"
 
 
 def settings_block(steps: list) -> tuple[str, str]:
@@ -142,6 +157,7 @@ def main() -> None:
     steps = catalog.get("pasos", [])
     out = pkgdir / "pasos"
     wanted = {out / f"packagechooser-{s['id']}.conf": page(s) for s in steps}
+    wanted[out / "apps.json"] = app_names(steps)
     settings = pkgdir / "settings.conf"
     inst, show = settings_block(steps)
     text = settings.read_text(encoding="utf-8")

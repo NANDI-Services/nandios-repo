@@ -1,0 +1,190 @@
+[
+ {
+  "name": "Google Chrome",
+  "packages": [
+   "flatpak:com.google.Chrome"
+  ]
+ },
+ {
+  "name": "Firefox",
+  "packages": [
+   "firefox",
+   "firefox-i18n-es-ar"
+  ]
+ },
+ {
+  "name": "Brave",
+  "packages": [
+   "flatpak:com.brave.Browser"
+  ]
+ },
+ {
+  "name": "LibreOffice",
+  "packages": [
+   "libreoffice-fresh",
+   "libreoffice-fresh-es"
+  ]
+ },
+ {
+  "name": "Apps Craft",
+  "packages": [
+   "artcraft-launcher-bin",
+   "wordcraft-bin",
+   "gridcraft-bin",
+   "deckcraft-bin",
+   "pdfcraft-bin",
+   "mailcraft-bin"
+  ]
+ },
+ {
+  "name": "Sí, dejala lista para jugar",
+  "packages": [
+   "nandios-gaming",
+   "flatpak:com.heroicgameslauncher.hgl"
+  ]
+ },
+ {
+  "name": "Solo Steam",
+  "packages": [
+   "steam"
+  ]
+ },
+ {
+  "name": "WhatsApp",
+  "packages": [
+   "nandios-webapp-whatsapp"
+  ]
+ },
+ {
+  "name": "Telegram",
+  "packages": [
+   "telegram-desktop"
+  ]
+ },
+ {
+  "name": "Discord",
+  "packages": [
+   "discord"
+  ]
+ },
+ {
+  "name": "Zoom",
+  "packages": [
+   "flatpak:us.zoom.Zoom"
+  ]
+ },
+ {
+  "name": "Spotify",
+  "packages": [
+   "nandios-webapp-spotify"
+  ]
+ },
+ {
+  "name": "Stremio",
+  "packages": [
+   "flatpak:com.stremio.Stremio"
+  ]
+ },
+ {
+  "name": "ChatGPT",
+  "packages": [
+   "nandios-webapp-chatgpt"
+  ]
+ },
+ {
+  "name": "Gemini",
+  "packages": [
+   "nandios-webapp-gemini"
+  ]
+ },
+ {
+  "name": "Claude",
+  "packages": [
+   "nandios-webapp-claude"
+  ]
+ },
+ {
+  "name": "Perplexity",
+  "packages": [
+   "nandios-webapp-perplexity"
+  ]
+ },
+ {
+  "name": "DeepSeek",
+  "packages": [
+   "nandios-webapp-deepseek"
+  ]
+ },
+ {
+  "name": "Jan",
+  "packages": [
+   "flatpak:ai.jan.Jan"
+  ]
+ },
+ {
+  "name": "GIMP",
+  "packages": [
+   "gimp"
+  ]
+ },
+ {
+  "name": "Krita",
+  "packages": [
+   "krita"
+  ]
+ },
+ {
+  "name": "Inkscape",
+  "packages": [
+   "inkscape"
+  ]
+ },
+ {
+  "name": "Kdenlive",
+  "packages": [
+   "kdenlive"
+  ]
+ },
+ {
+  "name": "OpenCut",
+  "packages": [
+   "nandios-webapp-opencut"
+  ]
+ },
+ {
+  "name": "OBS Studio",
+  "packages": [
+   "obs-studio"
+  ]
+ },
+ {
+  "name": "Bitwarden",
+  "packages": [
+   "bitwarden"
+  ]
+ },
+ {
+  "name": "qBittorrent",
+  "packages": [
+   "qbittorrent"
+  ]
+ },
+ {
+  "name": "Piper",
+  "packages": [
+   "piper"
+  ]
+ },
+ {
+  "name": "Solaar",
+  "packages": [
+   "solaar"
+  ]
+ },
+ {
+  "name": "OpenRGB",
+  "packages": [
+   "openrgb"
+  ]
+ }
+]

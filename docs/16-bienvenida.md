@@ -9,6 +9,7 @@ Se abre sola en el primer inicio de sesión y está en el menú como
 | Sección | Qué ofrece |
 |---|---|
 | Encabezado | Isotipo, saludo y botón **Modo claro / Modo oscuro** |
+| **Personalizá tu PC** (primera pestaña) | Apps elegidas al instalar llegando, con barras · lista *Tu PC está lista* que se tilda sola · Internet y Wi-Fi · Ver todo más grande o más chico · Estilo claro/oscuro · Fondo de pantalla (ver abajo) |
 | **Primeros pasos** | Tienda de apps (UniGetUI) · Impresoras (`kcm_printer_manager`) y Escáner (Skanpage) · Mi celular (`nandi-celular`; si no está, KDE Connect) · Juegos (*Preparar la PC para juegos* o *Abrir Steam*) · Actualizar el sistema (Konsole con `sudo pacman -Syu`; antes, snap-pac guarda una instantánea) |
 | **Guía rápida** | Recorrido de 13 capítulos, de lo más simple a lo más técnico (ver abajo) |
 | **Soporte técnico NANDI** | Aclara que **el sistema es gratuito y la asistencia remota es un servicio arancelado**, no incluido. Botón principal "Solicitar asistencia en nandi.com.ar" y secundario "Abrir RustDesk" (para cuando la sesión ya está coordinada) |
@@ -158,3 +159,68 @@ les escribo desde NandiOS."):
   usa el mismo perfil, ya vinculado, y el chat aparece directo;
 - si no, se abre en el navegador predeterminado; la primera vez pide escanear
   el código y después muestra el chat.
+
+## Personalizá tu PC (1.4.0)
+
+Primera pestaña: todo lo que una PC nueva necesita, en un solo lugar y con
+los mismos estilos (tarjetas Navy Lifted, Warm Gold como único acento).
+
+1. **Tus apps.** Se muestra solo mientras llegan las apps que se eligieron
+   en el instalador, o ya terminadas en esa misma sesión. Lleva una barra
+   total y una por app, y lee `/run/nandios/firstboot-apps.json` cada 0,7 s.
+   Sin internet muestra **Conectar a Wi-Fi**. Detalle en
+   [15-instalador](15-instalador.md) (apps del primer arranque).
+2. **Tu PC está lista.** Una lista que se tilda sola; se revisa cada 5 s, en
+   segundo plano. Al lado de lo que falta hay un botón.
+
+   | Punto | Se tilda cuando | Botón |
+   |---|---|---|
+   | Conectada a internet | `nmcli general` dice `full` | Conectar a Wi-Fi (baja hasta el panel) |
+   | Tus apps instaladas | no quedan listas en `/var/lib/nandios/firstboot-*` | — |
+   | Actualizaciones al día | `/var/lib/nandios-update/state` dice `result=ok` o `uptodate` | Abrir NandiOS Update |
+   | Celular vinculado | hay dispositivos en `~/.config/kdeconnect/trusted_devices` | Vincular mi celular |
+   | Copias de seguridad | `~/.config/nandios-backup.conf` tiene `uuid=` | Configurar copias |
+   | Impresora (si tenés una) | `lpstat -v` lista alguna | Agregar impresora |
+
+3. **Internet y Wi-Fi.**
+   - Estado: conectada a tal red, por cable, Wi-Fi apagado (con botón
+     **Encender el Wi-Fi**) o "Esta PC no tiene Wi-Fi".
+   - Hasta 12 redes, de la más fuerte a la más débil, con barritas de
+     señal y si tienen contraseña.
+   - **Conectar:** una red ya guardada se conecta directo; una nueva pide la
+     contraseña en una ventana propia ("Suele estar en una etiqueta abajo o
+     atrás del módem", con *Mostrar la contraseña*).
+   - Si la contraseña es incorrecta se borra el perfil que se creó, para no
+     dejar uno roto.
+   - **Más opciones** abre la configuración de red de Plasma (redes ocultas,
+     VPN).
+   - Usa `nmcli`, que el usuario de la sesión puede usar sin contraseña
+     (polkit de NetworkManager).
+4. **Ver todo más grande o más chico.**
+   - Cinco botones: Más chico 90 %, Normal 100 %, Grande 125 %, Más grande
+     150 % y Enorme 175 %.
+   - Usa `kscreen-doctor output.<pantalla>.scale.<valor>` en todas las
+     pantallas encendidas. En Wayland se aplica al instante.
+   - El botón marcado es la escala actual (`kscreen-doctor -j`).
+5. **Estilo.** Dos vistas previas dibujadas (un escritorio en miniatura) para
+   *Modo oscuro* y *Modo claro*; un clic aplica el esquema, igual que el
+   botón del encabezado, y los dos quedan sincronizados.
+6. **Fondo de pantalla.**
+   - Galería con miniaturas (en caché en `~/.cache/nandi-welcome/thumbs`,
+     cargadas en segundo plano), en dos grupos:
+     - **Fondos NANDI:** el original y 7 nuevos, ver
+       [14-branding](14-branding.md);
+     - **Arch Linux y KDE:** los de `archlinux-wallpaper`
+       (`/usr/share/backgrounds/archlinux`) y cualquier otro paquete de
+       fondos de `/usr/share/wallpapers`.
+   - Un clic lo aplica al escritorio (`plasma-apply-wallpaperimage`) y a la
+     pantalla de bloqueo (`kscreenlockerrc`). La pantalla de inicio de sesión
+     mantiene el fondo de NandiOS.
+   - El fondo actual se marca con borde dorado.
+   - **Usar una foto mía…** abre un selector en la carpeta Imágenes.
+   - Los fondos KDE extra (`plasma-workspace-wallpapers`) no se incluyen:
+     pesan 294 MB.
+
+**Probado en la VM (2026-12-04):** barras de pacman y Flatpak, espera sin
+red y arranque solo al reconectar, escala 125 % y vuelta a 100 %, fondo
+*NANDI Circuito* aplicado, galería con los fondos de Arch.

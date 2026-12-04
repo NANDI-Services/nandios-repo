@@ -4,7 +4,7 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.4.10
+pkgver=1.5.0
 pkgrel=1
 pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults, graphics driver, gaming setup"
 arch=('any')
@@ -38,6 +38,8 @@ depends=(
   'discover' 'flatpak-kcm'
   # 16. Seguridad de NandiOS: firewall, antivirus, protected browsing (docs/24)
   'nandios-security'
+  # 15. Apps chosen in the installer, installed on the first boot with internet
+  'python' 'flatpak'
 )
 optdepends=()
 install=nandios-defaults.install
@@ -54,7 +56,7 @@ source=("zram-generator.conf"
         "nandios-gaming-setup"
         "nandios-gaming-setup.desktop"
         "20-nandios-connectivity.conf"
-        "nandios-firstboot-packages"
+        "nandios-firstboot-apps"
         "nandios-firstboot-packages.service"
         "90-nandios-missioncenter.gschema.override"
         "nandios-nethogs-caps"
@@ -73,8 +75,8 @@ sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             '3c2418bd1cc2c3e25ef64550711b0cfbc48466b9840d7b7f0a2662f7e4635e42'
             '92d7e73c6bc7c7f536dabb8af180fb84201620c13c97c1a8ade0638fadc6ae94'
             '094b6255434eca4dfb3517632f279d1ab5efce983da8a1cb9b6097943cca7da1'
-            '0eb13cf53b8773b9648836226346e88566427361972c3d8cb6cf5982dd8c5810'
-            '25ac3ba8d38b818e1821567eb28e01d2e7dfc91bbe99e9dcc154871a47cf6c40'
+            '7793e02a3d2d4adfb23b3414dbf00dcd05f266afd6831d3cf37634b7db7d845e'
+            'a87a3374351200525a0874f9298b490e2f427225f4fd2da93cdb2d5fa142617b'
             '589edb8427c349864ba4be13a92cfb50412405f4ee7bed0917bd6b5b74dbb71b'
             '63a1cb406e7015520408abb5ee0e82c75700ce476d518d8750d6ba41e8d14f8d'
             'c8f28022777c72deae18463d15f5f25fd5b86bed312c80b4bac6edf71ee7e00a'
@@ -109,8 +111,9 @@ package() {
   # 17. Tienda de apps (Discover) and no second update notifier
   install -Dm644 nandios-tienda.desktop "$pkgdir/usr/share/applications/nandios-tienda.desktop"
   install -Dm644 PlasmaDiscoverUpdates "$pkgdir/etc/xdg/PlasmaDiscoverUpdates"
-  # 15. Apps ticked in the installer that could not be downloaded then
-  #     (enabled by the installer only when there is a list)
-  install -Dm755 nandios-firstboot-packages "$pkgdir/usr/lib/nandios/nandios-firstboot-packages"
+  # 15. Apps chosen in the installer that could not be installed then, with
+  #     their progress for the Bienvenida (enabled by the installer only when
+  #     there is a list)
+  install -Dm755 nandios-firstboot-apps "$pkgdir/usr/lib/nandios/nandios-firstboot-apps"
   install -Dm644 nandios-firstboot-packages.service "$pkgdir/usr/lib/systemd/system/nandios-firstboot-packages.service"
 }

@@ -13,10 +13,12 @@ Calamares packagechooser, and downloaded). This job:
    1"), so it is no longer in the sequence; a network problem only means the
    apps arrive on the first boot,
 3. takes Flatpak entries ('flatpak:<app-id>') out of the pacman operations;
-   they are installed on the first boot with internet
-   (nandios-firstboot-flatpaks.service), since the Chrome Flatpak cannot be
-   installed from inside the installer's chroot.
+   they are installed on the first boot with internet, since the Chrome
+   Flatpak cannot be installed from inside the installer's chroot,
+4. leaves the chosen apps' plain names for the Bienvenida, which shows each
+   pending app's progress on the first boot (nandios-firstboot-apps).
 """
+import json
 import os
 
 import libcalamares
@@ -86,21 +88,22 @@ def _write_target(path, text, mode=0o644):
     os.chmod(full, mode)
 
 
-FIRSTBOOT_UNIT = """[Unit]
-Description=NandiOS: install the Flatpak apps chosen in the installer
-Wants=network-online.target
-After=network-online.target
-ConditionPathExists=/var/lib/nandios/firstboot-flatpaks
+# The installer's apps with their plain names (scripts/catalog-installer.py),
+# so the first-boot window says "LibreOffice", not libreoffice-fresh-es.
+APP_NAMES = "/usr/share/nandios/installer-apps.json"
 
-[Service]
-Type=oneshot
-ExecStart=/bin/sh -c 'flatpak install --system --noninteractive flathub $(cat /var/lib/nandios/firstboot-flatpaks) && rm -f /var/lib/nandios/firstboot-flatpaks'
-Restart=on-failure
-RestartSec=60
 
-[Install]
-WantedBy=multi-user.target
-"""
+def _write_names(selected):
+    """The chosen apps, in the installer's order, with their plain names."""
+    try:
+        with open(APP_NAMES, encoding="utf-8") as fh:
+            apps = json.load(fh)
+    except (OSError, ValueError) as e:
+        warning("no app names: %s" % e)
+        return
+    chosen = [a for a in apps if any(p in selected for p in a.get("packages", []))]
+    _write_target("/var/lib/nandios/firstboot-apps.json",
+                  json.dumps(chosen, ensure_ascii=False) + "\n")
 
 
 def _working_dns():
@@ -140,7 +143,6 @@ def run():
     wanted = sorted(n for n in selected if not n.startswith(FLATPAK) and n != SENTINEL)
     if wanted:
         _write_target("/var/lib/nandios/firstboot-packages", " ".join(wanted) + "\n")
-        target_env_call(["systemctl", "enable", "nandios-firstboot-packages.service"])
         _install_now(wanted)
         # pacman's gpg-agent would keep running inside the target (disk busy)
         target_env_call(["gpgconf", "--homedir", "/etc/pacman.d/gnupg", "--kill", "all"])
@@ -151,10 +153,15 @@ def run():
     gs.insert("packageOperations", [])   # nothing left for any 'packages' job
     if flatpaks:
         # Not installed from the installer: the Chrome Flatpak downloads Chrome
-        # with an extra-data script that cannot run inside the chroot. A
-        # service installs them on the first boot with internet (retrying).
+        # with an extra-data script that cannot run inside the chroot.
         debug("flatpak apps for first boot: " + " ".join(flatpaks))
         _write_target("/var/lib/nandios/firstboot-flatpaks", " ".join(flatpaks) + "\n")
-        _write_target("/etc/systemd/system/nandios-firstboot-flatpaks.service", FIRSTBOOT_UNIT)
-        target_env_call(["systemctl", "enable", "nandios-firstboot-flatpaks.service"])
+
+    # 3. One service (nandios-defaults: nandios-firstboot-apps) installs on the
+    #    first boots with internet whatever is still missing, retrying, and
+    #    reports each app's progress to the Bienvenida. Lists it has nothing
+    #    to do for are just removed by it.
+    if wanted or flatpaks:
+        _write_names(selected)
+        target_env_call(["systemctl", "enable", "nandios-firstboot-packages.service"])
     return None

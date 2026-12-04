@@ -117,3 +117,37 @@ theme.txt        menú en JetBrains Mono, opción elegida con barra dorada,
 Plymouth (`packages/plymouth-theme-nandi-os/*.png`), que a su vez salen del
 manual de marca. Después de regenerar: actualizar los checksums
 (`updpkgsums`) y subir `pkgver`.
+
+## Fondos NANDI (`nandios-branding` 1.5.0)
+
+Además del fondo original (`/usr/share/wallpapers/NandiOS`), hay 7 fondos
+dibujados con la paleta de la marca: Deep Navy, Navy Lifted, Warm Gold y
+Steel. Los genera `scripts/make-wallpapers.py` (Pillow + numpy) en
+3840×2160, con semillas fijas, así que regenerarlos da lo mismo.
+
+| Id | Nombre | Idea |
+|---|---|---|
+| Ondas | Ondas doradas | curvas de nivel doradas sobre navy |
+| Circuito | Circuito | pistas de circuito con nodos (ciberseguridad); el lado izquierdo queda libre para los íconos |
+| Amanecer | Amanecer | sol dorado en el horizonte, grilla en perspectiva |
+| Hexagonos | Hexágonos | panal que aparece desde una esquina, algunas celdas en dorado |
+| Constelacion | Constelación | estrellas unidas por líneas doradas (una red como cielo) |
+| Medianoche | Medianoche | navy liso con un brillo dorado en la esquina; el más tranquilo |
+| Claro | Claro | papel cálido con líneas finas, para el modo claro |
+
+- Salida: `packages/nandios-branding/wallpapers/<Id>.jpg`, más
+  `<Id>-thumb.jpg` (480×270) y `names.txt` (`Id|Nombre`).
+- El PKGBUILD instala cada uno como paquete de Plasma en
+  `/usr/share/wallpapers/NandiOS-<Id>/` (`contents/images/3840x2160.jpg`,
+  `contents/screenshot.jpg` y `metadata.json`), con el nombre "NANDI
+  <Nombre>". Aparecen en la Bienvenida y en el selector de fondos de Plasma.
+- `nandios-branding` depende de `archlinux-wallpaper` (36 MB, CC0/SPL),
+  para ofrecer también fondos de Arch Linux.
+
+Regenerar:
+
+```
+python scripts/make-wallpapers.py
+```
+
+Después: subir `pkgver` de `nandios-branding`.

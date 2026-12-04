@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""NandiOS: install the apps chosen in the installer that are still missing.
+
+The installer installs the chosen apps while it runs when there is internet.
+Without internet (or for Flatpak apps such as Chrome, which cannot be
+installed from inside the installer), it leaves lists in /var/lib/nandios:
+
+  firstboot-packages   pacman packages, space separated
+  firstboot-flatpaks   Flathub app ids, space separated
+  firstboot-apps.json  [{"name": "LibreOffice", "packages": [...]}, ...]
+                       plain names for the window (from the catalog)
+
+This service (nandios-firstboot-packages.service) waits for internet,
+installs them one app at a time and reports what it is doing in
+/run/nandios/firstboot-apps.json, which the Bienvenida shows with a progress
+bar per app (2026-12-04: "no vi si se estaba instalando todo lo que había
+pedido"). It never gives up: what fails is retried two minutes later
+(systemd Restart=on-failure), and a renamed or removed package never blocks
+the rest. See docs/15-instalador.md.
+
+Progress: pacman's downloads are measured from the bytes in its cache
+(download-*/<file>.part) against the sizes pacman reports; Flatpak's from
+its own "Installing 2/5… 43%" output, read through a pseudo-terminal.
+"""
+import json
+import os
+import pty
+import re
+import select
+import socket
+import subprocess
+import sys
+import time
+
+LIB = "/var/lib/nandios"
+PKG_LIST = f"{LIB}/firstboot-packages"
+FP_LIST = f"{LIB}/firstboot-flatpaks"
+NAMES = f"{LIB}/firstboot-apps.json"
+STATUS = "/run/nandios/firstboot-apps.json"
+LOG = "/var/log/nandios-firstboot-apps.log"
+CACHE = "/var/cache/pacman/pkg"
+FLATPAK = "flatpak:"
+ENV = dict(os.environ, LC_ALL="C.UTF-8", LANG="C.UTF-8", COLUMNS="120", TERM="xterm")
+
+PRETTY = {   # packages that may arrive without a catalog name
+    "nandios-gaming": "Modo juegos",
+}
+
+
+def log(text: str) -> None:
+    try:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(text)
+    except OSError:
+        pass
+
+
+def read_list(path: str) -> list[str]:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().split()
+    except OSError:
+        return []
+
+
+def write_list(path: str, items: list[str]) -> None:
+    if items:
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            f.write(" ".join(items) + "\n")
+        os.replace(path + ".tmp", path)
+    else:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+
+
+# ------------------------------------------------------------------ status
+class Status:
+    """What the window shows. Rows: one per app, in the installer's order."""
+
+    def __init__(self) -> None:
+        self.state = "starting"     # waiting | working | retry | done
+        self.message = ""
+        self.rows: list[dict] = []
+        self._last = 0.0
+
+    def row(self, name: str, kind: str, items: list[str]) -> dict:
+        r = {"name": name, "kind": kind, "items": items,
+             "state": "pending", "progress": 0.0, "detail": "En espera"}
+        self.rows.append(r)
+        return r
+
+    def set(self, state: str, message: str) -> None:
+        self.state, self.message = state, message
+        self.write(force=True)
+
+    def write(self, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and now - self._last < 0.4:
+            return
+        self._last = now
+        data = {"state": self.state, "message": self.message, "time": int(time.time()),
+                "rows": [{k: r[k] for k in ("name", "kind", "state", "progress", "detail")}
+                         for r in self.rows]}
+        os.makedirs(os.path.dirname(STATUS), exist_ok=True)
+        tmp = STATUS + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, STATUS)
+
+
+def build_rows(st: Status, pkgs: list[str], flatpaks: list[str]) -> None:
+    """Group the pending items by app, with the catalog's plain names."""
+    try:
+        with open(NAMES, encoding="utf-8") as f:
+            groups = json.load(f)
+    except (OSError, ValueError):
+        groups = []
+    left_p, left_f = list(pkgs), list(flatpaks)
+    for g in groups:
+        p = [x for x in g.get("packages", []) if x in left_p]
+        fp = [x[len(FLATPAK):] for x in g.get("packages", [])
+              if x.startswith(FLATPAK) and x[len(FLATPAK):] in left_f]
+        if p:
+            st.row(g["name"], "pacman", p)
+            left_p = [x for x in left_p if x not in p]
+        if fp:
+            st.row(g["name"], "flatpak", fp)
+            left_f = [x for x in left_f if x not in fp]
+    for x in left_p:
+        st.row(PRETTY.get(x, x), "pacman", [x])
+    for x in left_f:
+        st.row(x.rsplit(".", 1)[-1], "flatpak", [x])
+
+
+# ------------------------------------------------------------------ helpers
+def online() -> bool:
+    for host in ("repo.rettercorp.com", "flathub.org"):
+        try:
+            socket.create_connection((host, 443), timeout=6).close()
+            return True
+        except OSError:
+            continue
+    return False
+
+
+def wait_for_internet(st: Status) -> None:
+    if online():
+        return
+    st.set("waiting", "Conectate a internet para descargar las apps que elegiste.")
+    for r in st.rows:
+        r["detail"] = "Esperando internet"
+    while not online():
+        time.sleep(5)
+        st.write(force=True)
+
+
+def wait_for_pacman(st: Status) -> None:
+    lock = "/var/lib/pacman/db.lck"
+    while os.path.exists(lock):
+        if subprocess.run(["pgrep", "-x", "pacman"], capture_output=True).returncode != 0:
+            os.remove(lock)
+            return
+        st.set("working", "Esperando que termine otra instalación…")
+        time.sleep(10)
+
+
+def run_pty(cmd: list[str], on_output) -> int:
+    """Run cmd on a pseudo-terminal (so it prints its progress), calling
+    on_output(recent_text) every half second."""
+    log(f"\n$ {' '.join(cmd)}\n")
+    master, slave = pty.openpty()
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
+                         env=ENV, close_fds=True)
+    os.close(slave)
+    recent = ""
+    while True:
+        ready, _, _ = select.select([master], [], [], 0.5)
+        if ready:
+            try:
+                data = os.read(master, 8192)
+            except OSError:
+                data = b""
+            if not data:
+                break
+            text = data.decode("utf-8", "ignore")
+            log(text)
+            recent = (recent + text)[-6000:]
+        elif p.poll() is not None:
+            break
+        on_output(recent)
+    os.close(master)
+    return p.wait()
+
+
+def mb(n: float) -> str:
+    return f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{n / 1e3:.0f} KB"
+
+
+def download_plan(args: list[str]) -> dict[str, int]:
+    """{file: size} that pacman will download for these -S arguments."""
+    out = subprocess.run(["pacman"] + args + ["-p", "--print-format", "%f|%s"],
+                         capture_output=True, text=True, env=ENV).stdout
+    plan = {}
+    for line in out.splitlines():
+        f, _, size = line.rpartition("|")
+        if f and size.isdigit() and not os.path.exists(os.path.join(CACHE, f)):
+            plan[f] = int(size)
+    return plan
+
+
+def downloaded(plan: dict[str, int]) -> int:
+    sizes = {}
+    try:
+        for d in os.scandir(CACHE):
+            if d.is_dir() and d.name.startswith("download-"):
+                for e in os.scandir(d.path):
+                    sizes[e.name] = e.stat().st_size
+    except OSError:
+        pass
+    got = 0
+    for f, size in plan.items():
+        n = sizes.get(f + ".part", sizes.get(f, 0))
+        if not n and os.path.exists(os.path.join(CACHE, f)):
+            n = size
+        got += min(n, size)
+    return got
+
+
+def pacman_step(st: Status, row: dict, args: list[str]) -> int:
+    """pacman --noconfirm <args>, with the row's bar following it: download
+    (85 %, by bytes) then install (15 %, by pacman's "(i/n) installing")."""
+    plan = download_plan(args)
+    total = sum(plan.values())
+    row.update(state="working", progress=0.0,
+               detail=f"Descargando… 0 de {mb(total)}" if total else "Instalando…")
+    st.write(force=True)
+
+    def follow(text: str) -> None:
+        got = downloaded(plan) if total else 0
+        steps = re.findall(r"\(\s*(\d+)/(\d+)\) (?:installing|upgrading|reinstalling|downgrading)", text)
+        part = int(steps[-1][0]) / max(int(steps[-1][1]), 1) if steps else 0.0
+        if steps or (total and got >= total):
+            row["detail"] = "Instalando…"
+            row["progress"] = 0.85 + 0.15 * part if total else part
+        elif total:
+            row["detail"] = f"Descargando… {mb(got)} de {mb(total)}"
+            row["progress"] = 0.85 * got / total
+        st.write()
+
+    return run_pty(["pacman", "--noconfirm"] + args, follow)
+
+
+def flatpak_step(st: Status, row: dict, app: str) -> int:
+    row.update(state="working", progress=0.0, detail="Preparando…")
+    st.write(force=True)
+
+    def follow(text: str) -> None:
+        ops = re.findall(r"Installing (\d+)/(\d+)", text)
+        pct = re.findall(r"(\d{1,3})%", text)
+        if ops:
+            i, n = int(ops[-1][0]), max(int(ops[-1][1]), 1)
+            p = int(pct[-1]) / 100 if pct else 0.0
+            row["progress"] = min(((i - 1) + p) / n, 1.0)
+            row["detail"] = f"Descargando… {round(row['progress'] * 100)} %"
+            st.write()
+
+    return run_pty(["flatpak", "install", "--system", "-y", "flathub", app], follow)
+
+
+def installed(pkg: str) -> bool:
+    return subprocess.run(["pacman", "-Qq", pkg], capture_output=True).returncode == 0
+
+
+def flatpak_installed(app: str) -> bool:
+    return subprocess.run(["flatpak", "info", "--system", app], capture_output=True).returncode == 0
+
+
+def available(pkg: str) -> bool:
+    return subprocess.run(["pacman", "-Sp", "--print-format", "%n", pkg],
+                          capture_output=True).returncode == 0
+
+
+# ------------------------------------------------------------------ main
+def main() -> int:
+    pkgs, flatpaks = read_list(PKG_LIST), read_list(FP_LIST)
+    if not pkgs and not flatpaks:
+        return 0
+    st = Status()
+    build_rows(st, pkgs, flatpaks)
+    for r in st.rows:   # already there (the installer got them): done
+        if all(installed(x) if r["kind"] == "pacman" else flatpak_installed(x) for x in r["items"]):
+            r.update(state="done", progress=1.0, detail="Instalada")
+    st.set("working", "Preparando…")
+    failed = False
+
+    pac_rows = [r for r in st.rows if r["kind"] == "pacman" and r["state"] != "done"]
+    if pac_rows:
+        wait_for_internet(st)
+        wait_for_pacman(st)
+        st.set("working", "Buscando las últimas versiones…")
+        if subprocess.run(["pacman", "-Sy", "--noconfirm"], capture_output=True, env=ENV).returncode != 0:
+            st.set("retry", "No se pudo conectar con los servidores. Se reintenta en 2 minutos.")
+            return 1
+        # A full upgrade first, never a partial one: shown as its own row.
+        upd = {"name": "Actualizaciones de NandiOS", "kind": "system", "items": [],
+               "state": "pending", "progress": 0.0, "detail": ""}
+        if download_plan(["-Su"]):
+            st.rows.insert(0, upd)
+            st.set("working", "Poniendo NandiOS al día antes de instalar tus apps…")
+            if pacman_step(st, upd, ["-Su"]) != 0:
+                upd.update(state="failed", detail="Falló: se reintenta en 2 minutos")
+                st.set("retry", "La actualización no se pudo completar. Se reintenta en 2 minutos.")
+                return 1
+            upd.update(state="done", progress=1.0, detail="Al día")
+        for r in pac_rows:
+            st.set("working", f"Instalando {r['name']}…")
+            items = [x for x in r["items"] if available(x)]
+            gone = [x for x in r["items"] if x not in items]
+            if gone:
+                log(f"not in the repositories any more, skipped: {' '.join(gone)}\n")
+            if not items or pacman_step(st, r, ["-S", "--needed"] + items) == 0:
+                r.update(state="done", progress=1.0, detail="Instalada")
+            else:
+                r.update(state="failed", detail="Falló: se reintenta en 2 minutos")
+                failed = True
+        write_list(PKG_LIST, [x for r in st.rows if r["kind"] == "pacman" and r["state"] != "done"
+                              for x in r["items"]])
+        subprocess.run(["/usr/lib/nandios/nandios-drivers"], capture_output=True)   # gaming pack driver
+
+    fp_rows = [r for r in st.rows if r["kind"] == "flatpak" and r["state"] != "done"]
+    if fp_rows:
+        wait_for_internet(st)
+        for r in fp_rows:
+            st.set("working", f"Instalando {r['name']}…")
+            if flatpak_step(st, r, r["items"][0]) == 0 or flatpak_installed(r["items"][0]):
+                r.update(state="done", progress=1.0, detail="Instalada")
+            else:
+                r.update(state="failed", detail="Falló: se reintenta en 2 minutos")
+                failed = True
+    write_list(FP_LIST, [x for r in st.rows if r["kind"] == "flatpak" and r["state"] != "done"
+                         for x in r["items"]])
+    write_list(PKG_LIST, [x for r in st.rows if r["kind"] == "pacman" and r["state"] != "done"
+                          for x in r["items"]])
+
+    if failed:
+        st.set("retry", "Algunas apps no se pudieron instalar. Se reintenta en 2 minutos.")
+        return 1
+    try:
+        os.remove(NAMES)
+    except FileNotFoundError:
+        pass
+    st.set("done", "Listo: ya están instaladas todas las apps que elegiste.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

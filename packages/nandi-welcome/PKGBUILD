@@ -1,11 +1,13 @@
 # Maintainer: NandiOS <repo@rettercorp.com>
 #
-# NandiOS welcome app (Python 3 + PySide6): first steps, quick guide for people
+# NandiOS welcome app (Python 3 + PySide6): Personalizá tu PC (the apps chosen
+# in the installer arriving, a self-ticking checklist, Wi-Fi, size, light/dark,
+# wallpapers), first steps, quick guide for people
 # coming from Windows, paid remote support from NANDI Services, light/dark mode.
 # Starts on login by default (/etc/xdg/autostart); the app's checkbox writes a
 # per-user override in ~/.config/autostart. See docs/16-bienvenida.md.
 pkgname=nandi-welcome
-pkgver=1.3.13
+pkgver=1.4.0
 pkgrel=1
 pkgdesc="NandiOS welcome app: first steps, quick guide and NANDI technical support"
 arch=('any')
@@ -20,19 +22,25 @@ optdepends=('unigetui-bin: app store'
             'nandios-tools: NandiOS Update, backups and Mi PC anda mal'
             'konsole: gaming setup progress'
             'rustdesk-bin: remote support session'
-            'plasma-workspace: light/dark mode switch')
+            'plasma-workspace: light/dark mode switch and wallpapers'
+            'libkscreen: Ver todo más grande o más chico (kscreen-doctor)'
+            'networkmanager: Wi-Fi list'
+            'cups: printer check')
 source=("nandi-welcome.py"
         "nandi-welcome.desktop"
         "nandi-welcome-autostart.desktop"
+        "nandi-welcome-apps-autostart.desktop"
         "LICENSE")
-sha256sums=('680f3f512544afee2ee78b503831a716cfab7a69b6e419bec6148105abe7bf3e'
+sha256sums=('21b15122d374f3df17eb9b7e16217fff23579f6819e52b93ab6d74d6bd06353e'
             '388deed1eee776c0839dc0d1e5949e7b3a896cf817977c435c2752c122556116'
             '0eb45cddcb42abda22d51fb432d4ca3205f673531f2df52987bac88cd0881eb0'
+            '5b31ed93e2b3d50bb8654967db37fee2591a1a46598d670757c04d140ff9a0ec'
             'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480')
 
 package() {
   install -Dm755 nandi-welcome.py "$pkgdir/usr/bin/nandi-welcome"
   install -Dm644 nandi-welcome.desktop "$pkgdir/usr/share/applications/nandi-welcome.desktop"
   install -Dm644 nandi-welcome-autostart.desktop "$pkgdir/etc/xdg/autostart/nandi-welcome.desktop"
+  install -Dm644 nandi-welcome-apps-autostart.desktop "$pkgdir/etc/xdg/autostart/nandi-welcome-apps.desktop"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

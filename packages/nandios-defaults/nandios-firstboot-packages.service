@@ -1,13 +1,16 @@
 [Unit]
-Description=NandiOS: install the apps ticked in the installer that could not be downloaded then
+Description=NandiOS: install the apps chosen in the installer that are still missing
 Wants=network-online.target
 After=network-online.target
-ConditionPathExists=/var/lib/nandios/firstboot-packages
+ConditionPathExists=|/var/lib/nandios/firstboot-packages
+ConditionPathExists=|/var/lib/nandios/firstboot-flatpaks
 StartLimitIntervalSec=0
 
 [Service]
-Type=oneshot
-ExecStart=/usr/lib/nandios/nandios-firstboot-packages
+# simple, not oneshot: it waits for internet as long as needed and must never
+# hold up the boot (multi-user.target would wait for a oneshot)
+Type=simple
+ExecStart=/usr/lib/nandios/nandios-firstboot-apps
 Restart=on-failure
 RestartSec=120
 Nice=10

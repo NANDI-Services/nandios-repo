@@ -5,7 +5,7 @@
 # the nandios-logo icon and the GRUB theme. System defaults only: users' own
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
-pkgver=1.4.5
+pkgver=1.5.0
 pkgrel=1
 # Papirus folder colour: paleorange = muted amber (goes with Warm Gold).
 # For dark slate instead: bluegrey or nordic.
@@ -16,8 +16,9 @@ url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT' 'LicenseRef-NANDI-brand' 'OFL-1.1')
 depends=('papirus-icon-theme' 'ttf-jetbrains-mono' 'ttf-ibm-plex'
          'xdg-user-dirs' 'qt6-tools'    # nandios-desktop-setup: xdg-user-dir, qdbus6
-         'nandios-menu')                # the panel's start menu; a dependency (not optional)
+         'nandios-menu'                 # the panel's start menu; a dependency (not optional)
                                         # so installed PCs get it with a normal update
+         'archlinux-wallpaper')         # Arch Linux wallpapers, offered in the Bienvenida
 makedepends=('grub' 'freetype2' 'ttf-jetbrains-mono' 'python' 'papirus-icon-theme')   # freetype2: grub-mkfont
 optdepends=('plasma-desktop: Plasma desktop and the Breeze SDDM theme'
             'sddm: login screen'
@@ -169,6 +170,27 @@ package() {
   install -Dm644 fondo-2752x1536.jpg "$wp/contents/images/2752x1536.jpg"
   install -Dm644 screenshot.jpg "$wp/contents/screenshot.jpg"
   install -Dm644 wallpaper-metadata.json "$wp/metadata.json"
+
+  # More NANDI wallpapers (scripts/make-wallpapers.py; a folder next to the
+  # PKGBUILD, like nandios-calamares' pasos), one Plasma package each:
+  # /usr/share/wallpapers/NandiOS-<Id>. Shown in the Bienvenida and in
+  # Plasma's own chooser.
+  local line id name
+  while IFS='|' read -r id name; do
+    [ -n "$id" ] || continue
+    wp="$pkgdir/usr/share/wallpapers/NandiOS-$id"
+    install -Dm644 "$startdir/wallpapers/$id.jpg" "$wp/contents/images/3840x2160.jpg"
+    install -Dm644 "$startdir/wallpapers/$id-thumb.jpg" "$wp/contents/screenshot.jpg"
+    printf '{
+    "KPlugin": {
+        "Authors": [ { "Name": "NANDI Services" } ],
+        "Id": "NandiOS-%s",
+        "License": "LicenseRef-NANDI-brand",
+        "Name": "NANDI %s"
+    }
+}
+'       "$id" "$name" > "$wp/metadata.json"
+  done < "$startdir/wallpapers/names.txt"
 
   # Global theme "NandiOS" (anything not defined falls back to Breeze)
   local lnf="$pkgdir/usr/share/plasma/look-and-feel/org.nandios.desktop"
