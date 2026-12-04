@@ -10,6 +10,43 @@ arregla sin abrir nunca una consola. Hecho en Argentina por
 
 ![Bienvenida de NandiOS](docs/img/nandios-bienvenida.png)
 
+## Para quién es
+
+### 🏠 Usuarios domésticos
+
+Para la PC de casa: navegar, WhatsApp, videollamadas, oficina, fotos, música y
+películas, imprimir, ver el celular en la PC. Ideal si:
+
+- tu PC no soporta Windows 11 o anda lenta con Windows;
+- querés algo **gratis, sin publicidad ni licencias**, que se actualice solo;
+- sos la "persona de sistemas" de la familia y querés que les ande sin
+  llamarte: no hay consola, y si una actualización sale mal se vuelve atrás
+  con un clic.
+
+### 🎮 Gamers
+
+Tildás **"Voy a jugar en esta PC"** al instalar (o tocás *Modo juegos*
+después) y queda listo, sin comandos:
+
+- **Steam** con Proton, **Heroic** (Epic, GOG, Amazon) y **Lutris**;
+- **driver de NVIDIA** automático (GTX 16xx, RTX y más nuevas), AMD e Intel
+  listos de fábrica;
+- **GameMode**, **MangoHud** (FPS en pantalla), **Gamescope**, Wine y ajustes
+  de SteamOS/CachyOS para que los juegos de Windows anden mejor;
+- joysticks de PlayStation, Xbox y Steam reconocidos al enchufarlos.
+
+**Lo que tenés que saber antes:** los juegos online con **anti-trampas a
+nivel kernel** no funcionan en Linux. Por ejemplo, Valorant, League of
+Legends, Fortnite y Call of Duty. Antes de instalar, buscá los tuyos en
+[areweanticheatyet.com](https://areweanticheatyet.com) o en
+[ProtonDB](https://www.protondb.com). Si dependés de alguno, conservá Windows
+en *dual boot* (NandiOS lo detecta y te deja elegir al prender). Las NVIDIA
+GTX 10xx y anteriores funcionan con el driver libre, con menos rendimiento
+para juegos.
+
+> **Por ahora no apunta a** servidores ni a empresas con requisitos de
+> gestión centralizada: NandiOS está pensada para la PC personal.
+
 ## Qué trae
 
 - **Instalador guiado**, con o sin internet: elegís navegador, oficina, apps
