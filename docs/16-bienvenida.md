@@ -12,6 +12,7 @@ Se abre sola en el primer inicio de sesión y está en el menú como
 | **Primeros pasos** | Tienda de apps (UniGetUI) · Impresoras (`kcm_printer_manager`) y Escáner (Skanpage) · Mi celular (`nandi-celular`; si no está, KDE Connect) · Juegos (*Preparar la PC para juegos* o *Abrir Steam*) · Actualizar el sistema (Konsole con `sudo pacman -Syu`; antes, snap-pac guarda una instantánea) |
 | **Guía rápida** | Recorrido de 13 capítulos, de lo más simple a lo más técnico (ver abajo) |
 | **Soporte técnico NANDI** | Aclara que **el sistema es gratuito y la asistencia remota es un servicio arancelado**, no incluido. Botón principal "Solicitar asistencia en nandi.com.ar" y secundario "Abrir RustDesk" (para cuando la sesión ya está coordinada) |
+| **Quiénes somos** | Presenta a NANDI Services (ciberseguridad, infraestructura y soluciones IT para empresas y hogares), qué es NandiOS para NANDI, su misión, los servicios para casa y empresa y los cuatro pilares de trabajo. Botones: "Conocenos en nandi.com.ar" (abre /sobre-nosotros), "Escribinos por WhatsApp" y "LinkedIn" |
 | Sesión live | Aviso "Estás usando NandiOS sin instalar" con el botón **Instalar NandiOS** |
 | Pie | Casilla **"Iniciar automáticamente al encender"** |
 
@@ -128,3 +129,19 @@ servidor RustDesk propio de NANDI (pendiente de decisión).
 **Seguridad (1.3.7):** tarjeta *Seguridad* en Primeros pasos (abre
 `nandios-seguridad`) y capítulo *Seguridad* al principio de "Para cuidar la
 PC" en la guía. Ver [24-seguridad](24-seguridad.md).
+
+## Quiénes somos (1.3.11)
+
+Cuarta pestaña, después de *Soporte técnico NANDI*. El texto sale del sitio
+público nandi.com.ar (inicio, `/sobre-nosotros`, `/corporativo/servicios`),
+leído el 2026-12-04, y no agrega datos que el sitio no tenga (no hay año de
+fundación ni dirección). Si el sitio cambia, actualizar las constantes
+`ABOUT_SERVICES`, `ABOUT_PILLARS` y los enlaces (`ABOUT_URL`, `WHATSAPP_URL`,
+`LINKEDIN_URL`) en `nandi-welcome.py`.
+
+- Tarjeta de presentación: qué es NANDI Services, qué es NandiOS para NANDI
+  y la misión.
+- Dos tarjetas de servicios: *Para tu casa* y *Para empresas*.
+- *Cómo trabajamos*: enfoque en producción, seguridad integrada, soporte con
+  criterio técnico, soluciones a medida.
+- Botones que abren el navegador: sitio, WhatsApp y LinkedIn.

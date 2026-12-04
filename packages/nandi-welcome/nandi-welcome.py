@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """nandi-welcome: NandiOS welcome app.
 
-First steps, a quick guide for people coming from Windows, and how to get
-(paid) remote support from NANDI Services. NANDI brand: Deep Navy #152331,
+First steps, a quick guide for people coming from Windows, how to get
+(paid) remote support from NANDI Services, and who NANDI is. NANDI brand: Deep Navy #152331,
 Navy Lifted #1A2B3C cards, Warm Gold #C18E3A as the only accent, JetBrains
 Mono for titles, IBM Plex Sans for text. Voice: sober, technical, direct.
 """
@@ -532,6 +532,88 @@ class Support(QWidget):
         lay.addStretch(1)
 
 
+# ----------------------------------------------------------- about NANDI
+# From nandi.com.ar (home, /sobre-nosotros, /corporativo/servicios), read
+# 2026-12-04. Only what the site says: no founding year or address is given.
+ABOUT_URL = "https://nandi.com.ar/sobre-nosotros"
+WHATSAPP_URL = "https://wa.me/5491128289444"
+LINKEDIN_URL = "https://www.linkedin.com/company/nandi-services/"
+
+ABOUT_SERVICES = [
+    ("Para tu casa",
+     "Reparación de PC e impresoras (con presupuesto sin cargo), redes Wi-Fi, cámaras y alarmas, "
+     "copias de seguridad, migración y recuperación de datos."),
+    ("Para empresas",
+     "Ciberseguridad (pentesting, hardening y monitoreo 24/7), soporte técnico e infraestructura, "
+     "desarrollo de software, sitios web y automatizaciones."),
+]
+
+ABOUT_PILLARS = [
+    ("Enfoque en producción", "Tecnología que funciona en el uso real, no solo en una presentación."),
+    ("Seguridad integrada", "La seguridad viene incluida desde el principio, no se agrega después."),
+    ("Soporte con criterio técnico", "Te atienden los mismos técnicos que arman las soluciones."),
+    ("Soluciones a medida", "Adaptadas a cada cliente, sin plantillas."),
+]
+
+
+class About(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.setContentsMargins(4, 20, 16, 16)
+        lay.setSpacing(14)
+
+        intro = QFrame()
+        intro.setObjectName("supportCard")
+        c = QVBoxLayout(intro)
+        c.setContentsMargins(28, 24, 28, 24)
+        c.setSpacing(10)
+        c.addWidget(label("Quiénes somos", "sectionTitle"))
+        c.addWidget(label(
+            "<b>NANDI Services</b> es una empresa argentina de ciberseguridad, infraestructura y "
+            "soluciones IT, para empresas y hogares. Los mismos técnicos trabajan para tu empresa o "
+            "tu casa, con presupuesto por escrito y respuesta en menos de 24 horas."))
+        c.addWidget(label(
+            "<b>NandiOS</b> es nuestro sistema: gratuito, pensado para quien viene de Windows, y "
+            "con la seguridad que aplicamos a diario en nuestro trabajo, encendida desde el primer "
+            "día.", css_class="muted"))
+        c.addWidget(label(
+            f"<span style='color:{GOLD}'>Nuestra misión:</span> proteger y potenciar los activos "
+            "digitales de nuestros clientes con soluciones confiables en ciberseguridad y tecnología.",
+            css_class="muted"))
+        lay.addWidget(intro)
+
+        grid = QGridLayout()
+        grid.setSpacing(16)
+        for i, (title, body) in enumerate(ABOUT_SERVICES):
+            grid.addWidget(card(title, body, []), 0, i)
+        lay.addLayout(grid)
+
+        lay.addWidget(label("Cómo trabajamos", "sectionTitle"))
+        pillars = QGridLayout()
+        pillars.setSpacing(16)
+        for i, (title, body) in enumerate(ABOUT_PILLARS):
+            pillars.addWidget(card(title, body, []), i // 2, i % 2)
+        lay.addLayout(pillars)
+
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        row.addWidget(button("Conocenos en nandi.com.ar",
+                             lambda: QDesktopServices.openUrl(QUrl(ABOUT_URL)), primary=True))
+        row.addWidget(button("Escribinos por WhatsApp",
+                             lambda: QDesktopServices.openUrl(QUrl(WHATSAPP_URL))))
+        row.addWidget(button("LinkedIn", lambda: QDesktopServices.openUrl(QUrl(LINKEDIN_URL))))
+        row.addStretch(1)
+        lay.addSpacing(4)
+        lay.addLayout(row)
+        lay.addStretch(1)
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scrollable(inner))
+
+
 # ---------------------------------------------------------------- window
 class Welcome(QWidget):
     def __init__(self) -> None:
@@ -574,6 +656,7 @@ class Welcome(QWidget):
         tabs.addTab(FirstSteps(), "Primeros pasos")
         tabs.addTab(QuickGuide(), "Guía rápida")
         tabs.addTab(Support(), "Soporte técnico NANDI")
+        tabs.addTab(About(), "Quiénes somos")
         root.addWidget(tabs, 1)
 
         footer = QHBoxLayout()
