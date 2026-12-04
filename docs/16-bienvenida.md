@@ -146,3 +146,15 @@ fundación ni dirección). Si el sitio cambia, actualizar las constantes
 - *Cómo trabajamos*: enfoque en producción, seguridad integrada, soporte con
   criterio técnico, soluciones a medida.
 - Botones que abren el navegador: sitio, WhatsApp y LinkedIn.
+
+**WhatsApp directo al chat (1.3.13):** el botón *Escribinos por WhatsApp* ya
+no usa `wa.me`, que mostraba una página intermedia ("Abrir app" / "WhatsApp
+Web") y después de escanear el código abría WhatsApp sin el chat. Ahora abre
+`https://web.whatsapp.com/send?phone=...` con un mensaje listo ("Hola NANDI,
+les escribo desde NandiOS."):
+
+- si está instalada la app web **WhatsApp** de NandiOS
+  (`nandios-webapp-whatsapp`), se abre ahí con `nandios-webapp whatsapp URL`:
+  usa el mismo perfil, ya vinculado, y el chat aparece directo;
+- si no, se abre en el navegador predeterminado; la primera vez pide escanear
+  el código y después muestra el chat.

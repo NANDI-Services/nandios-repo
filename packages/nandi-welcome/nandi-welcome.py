@@ -536,8 +536,22 @@ class Support(QWidget):
 # From nandi.com.ar (home, /sobre-nosotros, /corporativo/servicios), read
 # 2026-12-04. Only what the site says: no founding year or address is given.
 ABOUT_URL = "https://nandi.com.ar/sobre-nosotros"
-WHATSAPP_URL = "https://wa.me/5491128289444"
+# Straight to the chat in WhatsApp Web: wa.me shows a landing page that offers
+# "Abrir app" / "WhatsApp Web" and loses the chat on the way (seen 2026-12-04).
+WHATSAPP_URL = ("https://web.whatsapp.com/send?phone=5491128289444"
+                "&text=Hola%20NANDI%2C%20les%20escribo%20desde%20NandiOS.")
+WHATSAPP_WEBAPP = Path("/usr/share/applications/nandios-webapp-whatsapp.desktop")
 LINKEDIN_URL = "https://www.linkedin.com/company/nandi-services/"
+
+
+def open_whatsapp() -> None:
+    """Open NANDI's chat in the WhatsApp web app if it was installed (its own
+    profile: already signed in, the chat opens at once), else in the browser."""
+    if WHATSAPP_WEBAPP.exists() and shutil.which("nandios-webapp"):
+        QProcess.startDetached("nandios-webapp", ["whatsapp", WHATSAPP_URL])
+    else:
+        QDesktopServices.openUrl(QUrl(WHATSAPP_URL))
+
 
 ABOUT_SERVICES = [
     ("Para tu casa",
@@ -606,7 +620,7 @@ class About(QWidget):
         row.addWidget(button("Conocenos en nandi.com.ar",
                              lambda: QDesktopServices.openUrl(QUrl(ABOUT_URL)), primary=True))
         row.addWidget(button("Escribinos por WhatsApp",
-                             lambda: QDesktopServices.openUrl(QUrl(WHATSAPP_URL))))
+                             open_whatsapp))
         row.addWidget(button("LinkedIn", lambda: QDesktopServices.openUrl(QUrl(LINKEDIN_URL))))
         row.addStretch(1)
         lay.addSpacing(4)
