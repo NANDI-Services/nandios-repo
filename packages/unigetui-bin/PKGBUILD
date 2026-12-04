@@ -7,7 +7,7 @@
 # system's /etc/os-release must contain ID or ID_LIKE=arch.
 pkgname=unigetui-bin
 _pkgname=unigetui
-pkgver=2026.3.4
+pkgver=2026.3.6
 pkgrel=1
 pkgdesc="GUI for package managers: Pacman, Flatpak, pip, npm and more"
 arch=('x86_64')
@@ -25,7 +25,7 @@ source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/UniGetUI.
         "LICENSE-$pkgver::https://raw.githubusercontent.com/Devolutions/UniGetUI/v$pkgver/LICENSE"
         "unigetui.sh")
 noextract=("$_pkgname-$pkgver-x86_64.deb")
-sha256sums=('fdfc537f841231db9804ba899321b156bd299edee3c7a8fec0a34c46a6303c25'
+sha256sums=('665f89ef65d3bad77fc5319d7a2d1c00fa1b8f888bcfd6bf98c7eec765738458'
             'c964ed05e0765a627748af406cc4d46ad79562aeeeed31b8838c5135dd65d336'
             '72b35360cef44dc6d04ea6d6e0b4750fd73586a99d048a3bf84b8ba7a4820b9d')
 
