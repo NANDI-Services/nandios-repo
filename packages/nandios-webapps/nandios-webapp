@@ -3,8 +3,11 @@
 # Opens URL as a standalone app window (no tabs, no address bar), with its own
 # profile per web app so logins, cookies and notifications stay separate.
 #
-# Browser order: Google Chrome from Flathub (NandiOS' default), then a native
-# Chrome, Brave or Chromium if one is installed, else the default browser.
+# Browser order: Google Chrome from Flathub (NandiOS' default), Brave from
+# Flathub, then a native Chrome, Brave or Chromium. NandiOS always installs
+# Chromium (nandios-defaults), so one is there even when Flathub fails.
+# Never hand the URL to xdg-open with no browser: on 2026-12-04, with Chrome
+# not installed (Flathub down), KDE opened WhatsApp Web in the text editor.
 set -euf   # -f: no globbing, URLs may contain ? or *
 
 if [ $# -lt 2 ]; then
@@ -15,13 +18,17 @@ id=$1
 url=$2
 flags="--app=$url --class=WebApp-$id --no-first-run --no-default-browser-check"
 
-# Flatpak Chrome can only write inside its own sandbox data dir, so its web
-# app profiles live there.
-if command -v flatpak >/dev/null 2>&1 && flatpak info com.google.Chrome >/dev/null 2>&1; then
-  profile="$HOME/.var/app/com.google.Chrome/data/nandios-webapps/$id"
-  mkdir -p "$profile"
-  # shellcheck disable=SC2086
-  exec flatpak run com.google.Chrome $flags --user-data-dir="$profile"
+# Flatpak browsers can only write inside their own sandbox data dir, so their
+# web app profiles live there.
+if command -v flatpak >/dev/null 2>&1; then
+  for app in com.google.Chrome com.brave.Browser; do
+    if flatpak info "$app" >/dev/null 2>&1; then
+      profile="$HOME/.var/app/$app/data/nandios-webapps/$id"
+      mkdir -p "$profile"
+      # shellcheck disable=SC2086
+      exec flatpak run "$app" $flags --user-data-dir="$profile"
+    fi
+  done
 fi
 
 base="${XDG_DATA_HOME:-$HOME/.local/share}/nandios-webapps"
@@ -34,5 +41,19 @@ for browser in google-chrome-stable brave chromium; do
   fi
 done
 
-# No Chromium-based browser installed: open it in the default browser.
-exec xdg-open "$url"
+# No Chromium-based browser: a normal window in Firefox, if there is one.
+if command -v firefox >/dev/null 2>&1; then
+  exec firefox --new-window "$url"
+fi
+
+# No browser at all: say so plainly instead of opening the page as text.
+msg="Para abrir esta app hace falta un navegador, y no hay ninguno instalado.
+
+Instalá uno desde la Tienda de apps, por ejemplo Google Chrome o Firefox."
+if command -v kdialog >/dev/null 2>&1; then
+  exec kdialog --title "Falta un navegador" --sorry "$msg"
+elif command -v notify-send >/dev/null 2>&1; then
+  exec notify-send -a NandiOS -i dialog-warning "Falta un navegador" "$msg"
+fi
+echo "$msg" >&2
+exit 1

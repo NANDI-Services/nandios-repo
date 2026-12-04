@@ -56,8 +56,13 @@ Funcionamiento (`/usr/bin/nandios-webapp ID URL`):
 - Abre la URL en modo aplicación (`--app`): ventana propia, sin pestañas ni
   barra de direcciones.
 - Usa Google Chrome de Flathub (el predeterminado de NandiOS). Si no está,
-  el primero disponible entre Chrome nativo, Brave y Chromium. Si no hay
-  ninguno, la abre en el navegador predeterminado.
+  el primero disponible entre Brave de Flathub, Chrome nativo, Brave nativo y
+  Chromium. NandiOS siempre instala Chromium (`nandios-defaults` 1.5.1), así
+  que en la práctica siempre hay uno.
+- Si no hay ningún navegador tipo Chrome, la abre en una ventana de Firefox.
+  Si no hay ningún navegador, muestra un aviso ("Falta un navegador") y
+  **nunca** usa `xdg-open`: el 2026-12-04, sin Chrome, KDE abrió WhatsApp Web
+  en el editor de texto.
 - **Cada WebApp tiene su propio perfil**: sesiones, cookies y notificaciones
   separadas del navegador principal. Con Chrome de Flathub el perfil vive en
   `~/.var/app/com.google.Chrome/data/nandios-webapps/<id>/`, porque el sandbox

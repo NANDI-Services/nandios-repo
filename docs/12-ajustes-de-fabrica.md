@@ -24,6 +24,7 @@ que se configura una sola vez dentro de la ISO no se actualiza nunca más.
 | 14 | "Conectado, sin internet" o Wi-Fi de hotel que no abre la página de acceso | Verificación de conectividad de NetworkManager | `/usr/lib/NetworkManager/conf.d/20-nandios-connectivity.conf` |
 | 12 | "Quiero jugar" | Un botón deja todo listo | `nandios-gaming-setup` → `nandios-gaming` |
 | 10 | Un `.docx` o `.xlsx` no se abre con nada útil | Office y PDF se abren con la suite ArtCraft | `/etc/xdg/mimeapps.list` |
+| 18 | Chrome no se pudo instalar (Flathub caído) y la PC queda sin navegador; WhatsApp se abre en el editor de texto | Siempre hay un navegador de respaldo que no depende de Flathub | `chromium` (repos de Arch, viene en la ISO) + navegadores en `/etc/xdg/mimeapps.list` |
 
 Además se habilita `systemd-timesyncd`, para que la hora se sincronice por
 internet.
@@ -207,3 +208,28 @@ adicional", y arrancaba en 600×400 con la barra lateral escondida.
   (sin el cartel) y ventana de 1100×700 (barra lateral visible).
 - `mission-center`, `nethogs` y `lm_sensors` pasan a ser dependencias de
   `nandios-defaults`, así llegan también a las PCs ya instaladas.
+
+### 18 · Navegador de respaldo (`nandios-defaults` 1.5.1)
+
+**Qué pasó (2026-12-04):** en una instalación real, Chrome (Flathub) no se
+pudo instalar porque Flathub devolvía un bucle de redirecciones
+(`[47] Number of redirects hit maximum amount` al pedir
+`summaries/<hash>.idx.sig`; el servidor respondía `301` hacia la misma
+dirección). La PC quedó **sin ningún navegador**: la Tienda tampoco servía
+(también es Flathub) y WhatsApp, sin Chrome, terminaba en `xdg-open`, que sin
+navegador abrió la página en Kate.
+
+**Solución:**
+- `chromium` es dependencia de `nandios-defaults`. Viene de los repos de Arch,
+  está en la ISO y se instala con el sistema aunque no haya internet.
+- `/etc/xdg/mimeapps.list` define el navegador para `http`, `https`,
+  `text/html` y `application/xhtml+xml` en este orden: Chrome (Flathub o
+  nativo), Firefox, Brave (Flathub o nativo), Chromium. Las entradas de
+  navegadores no instalados se saltean, así gana el que eligió la persona y
+  Chromium queda de respaldo. Lo que la persona elija después ("Navegador
+  predeterminado" en Configuración) siempre manda.
+- `nandios-webapp` (1.0.2) nunca vuelve a usar `xdg-open`: ver
+  [Catálogo](10-catalogo.md#webapps).
+- Si una app falla, la Bienvenida dice por qué: ver
+  [Instalador](15-instalador.md).
+

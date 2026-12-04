@@ -4,9 +4,9 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.5.0
+pkgver=1.5.1
 pkgrel=1
-pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults, graphics driver, gaming setup"
+pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults, graphics driver, gaming setup, fallback browser"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
 license=('MIT')
@@ -40,6 +40,9 @@ depends=(
   'nandios-security'
   # 15. Apps chosen in the installer, installed on the first boot with internet
   'python' 'flatpak'
+  # 18. A browser that never depends on Flathub: Chromium from the Arch repos,
+  #     in the ISO, so links and web apps work offline and when Flathub fails
+  'chromium'
 )
 optdepends=()
 install=nandios-defaults.install
@@ -70,12 +73,12 @@ sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             '969fa60930a39e16e3e1d114293ead91a50d153fd52e4c345f7d415cbb095288'
             '99ae424bad62dae13ae6f03986a6b2141a5fdc1ec49a369cd1bc1bc6391a32a7'
             '0ec8967ed3420156dc256e5fba4b8ff7a7336f9105c0c9198375d7a95ef9d59c'
-            '598962c8472ceb4c0b0a34072857be2d039e7dfe121d4f452745963dfb25a497'
+            '6641bca315d394c88e03e429e09f237ae8392545048bd553c44655ad8fe99f92'
             '72a79a83c084288c83d9667321b7a735da49fd3959efa34acc1b584c341b9d46'
             '3c2418bd1cc2c3e25ef64550711b0cfbc48466b9840d7b7f0a2662f7e4635e42'
             '92d7e73c6bc7c7f536dabb8af180fb84201620c13c97c1a8ade0638fadc6ae94'
             '094b6255434eca4dfb3517632f279d1ab5efce983da8a1cb9b6097943cca7da1'
-            '7793e02a3d2d4adfb23b3414dbf00dcd05f266afd6831d3cf37634b7db7d845e'
+            'b3a3649f3a3c141bb377fe0bdb387e5b6ac14c3303d44c663472adb437179d07'
             'a87a3374351200525a0874f9298b490e2f427225f4fd2da93cdb2d5fa142617b'
             '589edb8427c349864ba4be13a92cfb50412405f4ee7bed0917bd6b5b74dbb71b'
             '63a1cb406e7015520408abb5ee0e82c75700ce476d518d8750d6ba41e8d14f8d'

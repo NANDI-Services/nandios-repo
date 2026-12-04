@@ -24,3 +24,11 @@ application/vnd.microsoft.portable-executable=nandios-exe.desktop;
 application/x-msi=nandios-exe.desktop;
 application/x-ms-ne-executable=nandios-exe.desktop;
 application/x-dosexec=nandios-exe.desktop;
+# Web: the browser chosen in the installer (Chrome, Firefox or Brave), else
+# Chromium, which NandiOS always installs from the Arch repos so there is a
+# browser even when Flathub is down (2026-12-04: Chrome failed, and links and
+# web apps opened in the text editor).
+x-scheme-handler/http=com.google.Chrome.desktop;google-chrome.desktop;firefox.desktop;com.brave.Browser.desktop;brave-browser.desktop;chromium.desktop;
+x-scheme-handler/https=com.google.Chrome.desktop;google-chrome.desktop;firefox.desktop;com.brave.Browser.desktop;brave-browser.desktop;chromium.desktop;
+text/html=com.google.Chrome.desktop;google-chrome.desktop;firefox.desktop;com.brave.Browser.desktop;brave-browser.desktop;chromium.desktop;
+application/xhtml+xml=com.google.Chrome.desktop;google-chrome.desktop;firefox.desktop;com.brave.Browser.desktop;brave-browser.desktop;chromium.desktop;

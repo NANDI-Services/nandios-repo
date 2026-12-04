@@ -167,9 +167,58 @@ def wait_for_pacman(st: Status) -> None:
         time.sleep(10)
 
 
+# Why something failed, in words for the window (2026-12-04: Flathub served a
+# redirect loop for hours, and all the Bienvenida said was "Falló"). Checked in
+# order against the tool's last output; (short for the app's row, long for the
+# message above the bars).
+REASONS = [
+    ("disk", ("no space left", "not enough free disk space"),
+     "No hay espacio en el disco",
+     "No hay espacio suficiente en el disco. Liberá espacio y se reintenta solo cada 2 minutos."),
+    ("clock", ("not yet valid", "certificate has expired", "certificate is not yet",
+               "signature is not valid yet", "key is not yet valid"),
+     "La fecha de la PC está mal",
+     "La fecha u hora de la PC está mal y las descargas seguras se rechazan. "
+     "Corregila en Configuración → Fecha y hora; se reintenta solo cada 2 minutos."),
+    ("network", ("could not resolve", "couldn't resolve", "resolving timed out", "timed out",
+                 "timeout was reached", "network is unreachable", "connection refused",
+                 "connection reset", "failed retrieving file", "failed to synchronize"),
+     "Se cortó la conexión",
+     "La conexión a internet se cortó o los servidores no responden. Se reintenta solo cada 2 minutos."),
+    ("flathub", ("unable to load summary", "redirects hit maximum", "while fetching https://dl.flathub",
+                 "while pulling", "server returned status"),
+     "Flathub no responde bien",
+     "Flathub, el servidor de donde bajan algunas apps, no está respondiendo bien. "
+     "No es un problema de tu PC: se reintenta solo cada 2 minutos."),
+    ("keys", ("invalid or corrupted package", "signature from", "unknown trust", "keyring"),
+     "Problema con las firmas",
+     "Hubo un problema con las firmas de seguridad de los paquetes. Se reintenta solo cada 2 minutos; "
+     "si sigue, abrí NandiOS Update."),
+    ("gone", ("nothing matches", "no remote refs found", "not found in remote", "target not found"),
+     "Ya no está disponible",
+     "Alguna app ya no está disponible para descargar. El resto se instala igual."),
+]
+GENERIC = ("No se pudo instalar",
+           "Algunas apps no se pudieron instalar. Se reintenta solo cada 2 minutos.")
+last_output = ""    # the last command's output, for explain()
+
+
+def explain(text: str) -> tuple[str, str]:
+    """(short, long) reason for a failure, from the tool's output."""
+    t = text.lower()
+    if time.time() < 1767225600:     # before 2026-01-01: the clock is surely wrong
+        return REASONS[1][2], REASONS[1][3]
+    for _key, needles, short, long in REASONS:
+        if any(n in t for n in needles):
+            return short, long
+    return GENERIC
+
+
 def run_pty(cmd: list[str], on_output) -> int:
     """Run cmd on a pseudo-terminal (so it prints its progress), calling
-    on_output(recent_text) every half second."""
+    on_output(recent_text) every half second. Its last output stays in
+    last_output."""
+    global last_output
     log(f"\n$ {' '.join(cmd)}\n")
     master, slave = pty.openpty()
     p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
@@ -192,6 +241,7 @@ def run_pty(cmd: list[str], on_output) -> int:
             break
         on_output(recent)
     os.close(master)
+    last_output = recent
     return p.wait()
 
 
@@ -294,15 +344,23 @@ def main() -> int:
         if all(installed(x) if r["kind"] == "pacman" else flatpak_installed(x) for x in r["items"]):
             r.update(state="done", progress=1.0, detail="Instalada")
     st.set("working", "Preparando…")
-    failed = False
+    reasons: list[tuple[str, str]] = []
 
     pac_rows = [r for r in st.rows if r["kind"] == "pacman" and r["state"] != "done"]
     if pac_rows:
         wait_for_internet(st)
         wait_for_pacman(st)
         st.set("working", "Buscando las últimas versiones…")
-        if subprocess.run(["pacman", "-Sy", "--noconfirm"], capture_output=True, env=ENV).returncode != 0:
-            st.set("retry", "No se pudo conectar con los servidores. Se reintenta en 2 minutos.")
+        sync = subprocess.run(["pacman", "-Sy", "--noconfirm"], capture_output=True, text=True, env=ENV)
+        if sync.returncode != 0:
+            log(f"\n$ pacman -Sy\n{sync.stdout}{sync.stderr}")
+            reason = explain(sync.stdout + sync.stderr)
+            if reason == GENERIC:
+                reason = ("Sin conexión con los servidores",
+                          "No se pudo conectar con los servidores. Se reintenta solo cada 2 minutos.")
+            for r in pac_rows:
+                r["detail"] = reason[0]
+            st.set("retry", reason[1])
             return 1
         # A full upgrade first, never a partial one: shown as its own row.
         upd = {"name": "Actualizaciones de NandiOS", "kind": "system", "items": [],
@@ -311,8 +369,10 @@ def main() -> int:
             st.rows.insert(0, upd)
             st.set("working", "Poniendo NandiOS al día antes de instalar tus apps…")
             if pacman_step(st, upd, ["-Su"]) != 0:
-                upd.update(state="failed", detail="Falló: se reintenta en 2 minutos")
-                st.set("retry", "La actualización no se pudo completar. Se reintenta en 2 minutos.")
+                short, long = explain(last_output)
+                upd.update(state="failed", detail=short)
+                st.set("retry", long if (short, long) != GENERIC else
+                       "La actualización no se pudo completar. Se reintenta solo cada 2 minutos.")
                 return 1
             upd.update(state="done", progress=1.0, detail="Al día")
         for r in pac_rows:
@@ -324,8 +384,9 @@ def main() -> int:
             if not items or pacman_step(st, r, ["-S", "--needed"] + items) == 0:
                 r.update(state="done", progress=1.0, detail="Instalada")
             else:
-                r.update(state="failed", detail="Falló: se reintenta en 2 minutos")
-                failed = True
+                reason = explain(last_output)
+                r.update(state="failed", detail=reason[0])
+                reasons.append(reason)
         write_list(PKG_LIST, [x for r in st.rows if r["kind"] == "pacman" and r["state"] != "done"
                               for x in r["items"]])
         subprocess.run(["/usr/lib/nandios/nandios-drivers"], capture_output=True)   # gaming pack driver
@@ -338,15 +399,18 @@ def main() -> int:
             if flatpak_step(st, r, r["items"][0]) == 0 or flatpak_installed(r["items"][0]):
                 r.update(state="done", progress=1.0, detail="Instalada")
             else:
-                r.update(state="failed", detail="Falló: se reintenta en 2 minutos")
-                failed = True
+                reason = explain(last_output)
+                r.update(state="failed", detail=reason[0])
+                reasons.append(reason)
     write_list(FP_LIST, [x for r in st.rows if r["kind"] == "flatpak" and r["state"] != "done"
                          for x in r["items"]])
     write_list(PKG_LIST, [x for r in st.rows if r["kind"] == "pacman" and r["state"] != "done"
                           for x in r["items"]])
 
-    if failed:
-        st.set("retry", "Algunas apps no se pudieron instalar. Se reintenta en 2 minutos.")
+    if reasons:
+        # One clear sentence when they all failed for the same reason.
+        longs = {lng for _s, lng in reasons}
+        st.set("retry", longs.pop() if len(longs) == 1 else GENERIC[1])
         return 1
     try:
         os.remove(NAMES)

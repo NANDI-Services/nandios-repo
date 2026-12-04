@@ -230,6 +230,25 @@ El servicio trabajaba en silencio.
      `waiting` | `working` | `retry` | `done`, `message`, y por fila `name`,
      `state`, `progress` 0–1 y `detail`).
    - Log completo: `/var/log/nandios-firstboot-apps.log`.
+   - **Dice por qué falló** (`nandios-defaults` 1.5.1). Lee la última salida
+     de pacman o Flatpak y la traduce. La fila de la app muestra el motivo
+     corto y el mensaje de arriba lo explica:
+
+     | Motivo | En la fila | Se reconoce por |
+     |---|---|---|
+     | Disco lleno | No hay espacio en el disco | `No space left`, `not enough free disk space` |
+     | Fecha de la PC mal | La fecha de la PC está mal | reloj antes de 2026, `certificate … not yet valid`/`expired` |
+     | Red | Se cortó la conexión | `Could not resolve`, `timed out`, `failed retrieving file`… |
+     | Flathub con problemas | Flathub no responde bien | `Unable to load summary`, `redirects hit maximum`… |
+     | Firmas | Problema con las firmas | `invalid or corrupted package`, `keyring`… |
+     | Ya no existe | Ya no está disponible | `Nothing matches`, `No remote refs found` |
+     | Otro | No se pudo instalar | — |
+
+     Si todas fallaron por lo mismo, el mensaje lo dice con una sola frase;
+     por ejemplo: "Flathub, el servidor de donde bajan algunas apps, no está
+     respondiendo bien. No es un problema de tu PC: se reintenta solo cada 2
+     minutos." Nació el 2026-12-04, cuando Flathub devolvió un bucle de
+     redirecciones durante horas y la Bienvenida solo decía "Falló".
 3. **Progreso real:**
    - **pacman:** antes de instalar pide los tamaños (`pacman -Sp
      --print-format %f|%s`) y mide los bytes que van llegando a la caché
@@ -241,7 +260,7 @@ El servicio trabajaba en silencio.
      su avance, y se leen "Installing i/n…" y el porcentaje.
 4. La **Bienvenida** lo muestra arriba de todo en *Personalizá tu PC*: una
    barra total y una barra por app, con su estado (En espera, Descargando…,
-   Instalando…, ✔ Instalada, o Falló: se reintenta). Sin internet dice
+   Instalando…, ✔ Instalada, o el motivo del fallo; se reintenta solo). Sin internet dice
    "Conectate a internet para descargar las apps que elegiste" y ofrece
    **Conectar a Wi-Fi**.
    - Si se cierra la Bienvenida mientras se instala, se abre sola una ventana

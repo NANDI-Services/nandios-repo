@@ -43,6 +43,14 @@ preinstalado:
     paquetes:
       - { nombre: flatpak, origen: extra }
       - { nombre: polkit, origen: extra }
+  - grupo: Navegador de respaldo
+    nota: >
+      Chromium siempre presente (dependencia de nandios-defaults), desde los repos
+      de Arch y no de Flathub: si Chrome o Brave (Flathub) no se pueden instalar,
+      igual hay navegador y las web apps (WhatsApp, etc.) funcionan. 2026-12-04:
+      Flathub falló y WhatsApp terminó abriéndose en el editor de texto.
+    paquetes:
+      - { nombre: chromium, origen: extra }
   - grupo: Multimedia y fotos
     paquetes:
       - { nombre: vlc, origen: extra }
