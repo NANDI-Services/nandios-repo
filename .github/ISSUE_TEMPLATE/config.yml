@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Soporte técnico de NANDI (WhatsApp)
+    url: https://wa.me/5491128289444
+    about: ¿Necesitás ayuda con tu PC ahora? Escribinos. También está en la Bienvenida → Soporte técnico NANDI.
+  - name: Reportar un problema de seguridad (privado)
+    url: https://github.com/NANDI-Services/nandios-repo/security/advisories/new
+    about: Nunca en un issue público.

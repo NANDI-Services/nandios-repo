@@ -1,0 +1,57 @@
+name: Algo no anda
+description: Encontraste un error o algo que no funciona como esperabas.
+labels: ["problema"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Con estos datos lo podemos reproducir y arreglar más rápido.
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué pasó?
+      description: Contalo como se lo contarías a un amigo. Si podés, sumá una foto o captura.
+      placeholder: "Elegí Chrome al instalar y después de reiniciar no apareció…"
+    validations:
+      required: true
+  - type: textarea
+    id: esperaba
+    attributes:
+      label: ¿Qué esperabas que pasara?
+  - type: dropdown
+    id: donde
+    attributes:
+      label: ¿En qué parte?
+      options:
+        - Arranque desde el pendrive
+        - Instalador
+        - Primer arranque / Bienvenida
+        - Wi-Fi o internet
+        - Pantalla, sonido o impresora
+        - NandiOS Update
+        - Tienda de apps
+        - Mi celular
+        - Juegos
+        - Otra
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Tu PC
+      description: Marca y modelo, o placa madre / notebook. Si sabés, la placa de video y de Wi-Fi.
+      placeholder: "Notebook Lenovo IdeaPad 3, Intel, Wi-Fi Realtek"
+  - type: input
+    id: iso
+    attributes:
+      label: ¿Qué ISO usaste?
+      description: El nombre del archivo o la fecha de descarga.
+      placeholder: "nandios-latest-x86_64.iso, bajada el 04/12/2026"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Registros (opcional)
+      description: |
+        Si una app no se instaló: el final de /var/log/nandios-firstboot-apps.log.
+        "Mi PC anda mal" (en el menú) también arma un informe para adjuntar.
+      render: text

@@ -1,0 +1,20 @@
+name: Tengo una idea
+description: Algo que haría a NandiOS mejor para quien viene de Windows.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué te gustaría?
+      placeholder: "Que al conectar una impresora aparezca un aviso para…"
+    validations:
+      required: true
+  - type: textarea
+    id: porque
+    attributes:
+      label: ¿Para qué te serviría?
+      description: Contanos la situación. Nos ayuda a entender a quién le sirve.
+  - type: textarea
+    id: windows
+    attributes:
+      label: ¿Cómo se hace en Windows o en el celular? (opcional)
