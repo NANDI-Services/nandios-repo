@@ -7,8 +7,8 @@
 
 pkgbase=rustdesk-bin
 pkgname=(rustdesk-bin)
-pkgver=1.5.3
-pkgrel=3
+pkgver=1.5.4
+pkgrel=1
 pkgdesc="Yet another remote desktop software, written in Rust. Works out of the box, no configuration required."
 url="https://github.com/rustdesk/rustdesk"
 license=('AGPL-3.0-only')
@@ -39,9 +39,9 @@ source_aarch64=("${pkgbase%-bin}-${pkgver}-${pkgrel}-aarch64.rpm::$url/releases/
 # version is published next to the repo (_sourcecode, docs/28-distribucion.md)
 source=("LICENCE-$pkgver::https://raw.githubusercontent.com/rustdesk/rustdesk/$pkgver/LICENCE")
 sha256sums=('8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef')
+sha256sums_x86_64=('2eeb5de59aa63cc00e82fd030cd35e2a304a4ee35c612f36781722726caf3723')
+sha256sums_aarch64=('2e41d6523d43709bc8b863fab3d8e42f125823761c2a20e5d5887bad7100f999')
 _sourcecode="https://github.com/rustdesk/rustdesk/archive/refs/tags/$pkgver.tar.gz"
-sha256sums_x86_64=('e880bc2c3dfb5e22a4a9418945fbe963453f7579bc5692237f24cb59eb1a278f')
-sha256sums_aarch64=('a36cb8ff424896ffd10df9e9cd8d73b6a00a70128202ac2b550169ff84dd6868')
 
 install=$pkgname.install
 
