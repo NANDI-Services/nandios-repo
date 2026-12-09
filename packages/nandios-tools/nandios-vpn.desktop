@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mis VPN
+GenericName=VPN
+Comment=Ver, prender y apagar tus VPN (WireGuard, OpenVPN, Cloudflare WARP)
+Exec=nandios-vpn
+Icon=network-vpn
+Terminal=false
+Categories=Network;Settings;
+Keywords=vpn;wireguard;openvpn;warp;cloudflare;1.1.1.1;privacidad;

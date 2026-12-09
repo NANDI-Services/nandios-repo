@@ -4,6 +4,7 @@ post_install() {
   systemctl --global enable nandios-update-notify.timer >/dev/null 2>&1 || true
   systemctl --global enable nandios-backup.timer >/dev/null 2>&1 || true
   systemctl --global enable nandios-avisos.service >/dev/null 2>&1 || true
+  systemctl --global enable nandios-vpn.service >/dev/null 2>&1 || true
   # Restablecer esta PC: runs at boot only when one was scheduled
   systemctl enable nandios-reset.service >/dev/null 2>&1 || true
   # "factory" programs: the installer records them at the end of the install;
@@ -30,4 +31,5 @@ pre_remove() {
   systemctl --global disable nandios-update-notify.timer >/dev/null 2>&1 || true
   systemctl --global disable nandios-backup.timer >/dev/null 2>&1 || true
   systemctl --global disable nandios-avisos.service >/dev/null 2>&1 || true
+  systemctl --global disable nandios-vpn.service >/dev/null 2>&1 || true
 }

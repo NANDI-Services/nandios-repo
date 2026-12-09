@@ -244,6 +244,10 @@ Probado en la VM 900: tres ciclos conectar/desconectar y dos ciclos
 pública/privada seguidos, siempre con internet (`warp=on` en pública,
 `warp=off` en privada); quitar e instalar de nuevo desde la ventana.
 
+**Con otra VPN (1.2.2):** si hay una VPN de NetworkManager activa (WireGuard,
+OpenVPN) WARP se desconecta y no se prende sola; el escudo junto al reloj
+(`docs/29-vpn.md`) maneja las dos.
+
 **Uso:** NandiOS es una distribución gratuita para el público (uso
 personal), que es justamente el uso que permite WARP gratis. Si algún día se
 instala en empresas, ahí corresponde Cloudflare Zero Trust (gratis hasta 50

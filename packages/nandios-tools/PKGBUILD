@@ -5,9 +5,10 @@
 #    one-click "go back" (snapper) and a NANDI-wide pause (docs/20).
 #  - Programa de Windows: what to do when someone opens a .exe/.msi (docs/21).
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
+#  - Mis VPN: tray icon to see and switch WireGuard/OpenVPN/WARP (docs/29).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.6.4
+pkgver=1.7.0
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -17,7 +18,7 @@ depends=('python' 'pyside6' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'appstream'
          'rsync' 'udisks2' 'xdg-user-dirs' 'util-linux'   # backups
          'pacman-contrib' 'fakeroot'   # checkupdates (needs fakeroot), paccache
          'libnotify'        # notify-send
-         'curl' 'networkmanager' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
+         'curl' 'networkmanager' 'networkmanager-openvpn' 'wireguard-tools' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
 optdepends=('wine-staging: open Windows programs'
             'cups: printer repairs')
 backup=('etc/xdg/kded_device_automounterrc')
@@ -59,7 +60,10 @@ source=("nandiui.py"
         "nandios-backup.timer"
         "nandios-backup.desktop"
         "50-nandios-backup-mount.rules"
-        "kded_device_automounterrc")
+        "kded_device_automounterrc"
+        "nandios-vpn.py"
+        "nandios-vpn.desktop"
+        "nandios-vpn.service")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '630c9ff1c8dda24b356d523983c63fc4502c648b45d0b7a468f2f4eedcfb0a58'
             'd67323563d05c8289967cf4772333d461982c84a6132048b9a3c8a8449440e70'
@@ -97,7 +101,10 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '061814afb2626b71e01f96277d882103a6c9715cac8e8f0361778759be02e825'
             '783d3de0d62ee531efa076313f3c02b3434587298b6c191b308148d80ba6c548'
             '9f41cd13273bcf1d5c82d777fef813ec3cea3f68a0cbee21d37453fe5fe6b6e7'
-            '8e6b59cdd0d47ee0c920d0697b673faca747bd88242cee8f0c6e0b23ae66e5d3')
+            '8e6b59cdd0d47ee0c920d0697b673faca747bd88242cee8f0c6e0b23ae66e5d3'
+            'f353a110329e195038250e9b280ec6b762fa4e3dc6641dc2d5692be0273b8204'
+            '85119b8db3a0b9f7f272f706b1a1caa55151052eebdda5391eafea3e4011bd2a'
+            '32f43427fce51befba081fdc62b2c5647b6f2e90963e97330859213bcf06736d')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios"
@@ -153,6 +160,10 @@ package() {
   install -Dm644 50-nandios-backup-mount.rules "$pkgdir/usr/share/polkit-1/rules.d/50-nandios-backup-mount.rules"
   # mount USB disks when plugged in, like Windows
   install -Dm644 kded_device_automounterrc "$pkgdir/etc/xdg/kded_device_automounterrc"
+  # Mis VPN: icon next to the clock (user service, every user) + menu entry
+  install -Dm755 nandios-vpn.py "$pkgdir/usr/bin/nandios-vpn"
+  install -Dm644 nandios-vpn.desktop "$pkgdir/usr/share/applications/nandios-vpn.desktop"
+  install -Dm644 nandios-vpn.service "$pkgdir/usr/lib/systemd/user/nandios-vpn.service"
   # polkit: updates without a password (like Windows Update), repairs with one
   install -Dm644 org.nandios.tools.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.tools.policy"
 }

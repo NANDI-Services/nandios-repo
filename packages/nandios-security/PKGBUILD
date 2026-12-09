@@ -10,7 +10,7 @@
 #  - The "Seguridad de NandiOS" window and plain-language notifications
 # See docs/24-seguridad.md.
 pkgname=nandios-security
-pkgver=1.2.1
+pkgver=1.2.2
 pkgrel=1
 pkgdesc="NandiOS security center: firewall, antivirus, protected browsing, hardening and integrity checks"
 arch=('any')
@@ -55,7 +55,7 @@ source=("nandios-seguridad.py"
         "nandios-red-confianza.desktop")
 sha256sums=('68e830ae11f8c28be121c3a6628db3eaf9085324cb9e4d46bf8b810646b8fb59'
             '802a5c196949ac6959869d925a2e67caba436ad5b32b178ed0b921b0586f733f'
-            'c0ddfdd3c007dd0921528c94db6405af71c79c647cd0fcc55288fe2fff470b80'
+            '4134f3581828cf9df7097f65fe16975cdeb918bd4c4f1ac7f42cfa798538e550'
             'd283540c5b806ed29a13b501f4946a318f53df2067389d9856e047d831ebd22f'
             'cd812308e3081cf9535472e61c9e6953f05e76cab180576f70f65a1aed78fc2a'
             '0121f899c8bfcc2756608dd7807f22ad2a5019b45de4e46eaa6e85b1d9170c6f'
@@ -82,7 +82,7 @@ sha256sums=('68e830ae11f8c28be121c3a6628db3eaf9085324cb9e4d46bf8b810646b8fb59'
             '7639e86e598333a3ff9c5fabc4c56a50fd941bb36e2f67689f08248fdf9e8a9b'
             '70f89d387e46ba563507164abe23a90b54f1420fc6d81711bea8466485fa143f'
             'e59d2463d21466df9c4d83fc2838e77503b4a00995e9ae2aa2132a71ae32af8a'
-            'e50dfebacb7283195429d7ceedf4945630499ba0416fedc330f8c0c974690ead'
+            '215c358dccfbdfed166efcfd56afccc62361ca63820843ae8e61a7a620684b83'
             '483f0a4ebb5c937cd70918baed7ee9b5e08893beef56155edbfc2035c664fc94'
             '3cfca45159d0c04e1ca139d8b578821cdd8ca6c6687c13815a34ae03af19d4c8'
             'cda05a06a3c4d4934ca7521de7d2bc8696d1edc98d0059774c22fa8a3a19d184'

@@ -34,6 +34,9 @@ cli() { warp-cli --accept-tos "$@"; }
 vpn_wanted() { [ "$(sed -n 's/^vpn=//p' "$CONF" 2>/dev/null | tail -1)" = on ]; }
 connected() { cli status 2>/dev/null | grep -q 'Connected'; }
 net_ok() { curl -s -m 8 -o /dev/null https://www.cloudflare.com/cdn-cgi/trace; }
+# The person's own VPN (WireGuard, OpenVPN... saved in NetworkManager): WARP
+# steps aside, two VPNs one over the other break the connection.
+own_vpn() { nmcli -t -f TYPE connection show --active 2>/dev/null | grep -qE '^(wireguard|vpn)$'; }
 
 # The rule: the VPN must never leave the person without internet.
 safe_disconnect() {
@@ -177,7 +180,9 @@ case "${1:-}" in
       [ -n "$dev" ] && [ "$dev" != lo ] || continue
       [ "$(nmcli -g connection.zone connection show "$uuid" 2>/dev/null)" = nandios-publica ] && public=1
     done < <(nmcli -t -f UUID,DEVICE connection show --active 2>/dev/null)
-    if vpn_wanted && [ $public = 1 ]; then
+    if own_vpn; then
+      connected && safe_disconnect
+    elif vpn_wanted && [ $public = 1 ]; then
       connected || safe_connect
     elif connected; then
       safe_disconnect

@@ -1,0 +1,14 @@
+[Unit]
+Description=NandiOS: Mis VPN (ícono junto al reloj)
+Documentation=https://github.com/NANDI-Services/nandios-repo/blob/main/docs/29-vpn.md
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/nandios-vpn --tray
+Restart=on-failure
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=graphical-session.target
