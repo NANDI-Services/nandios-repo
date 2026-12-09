@@ -5,10 +5,11 @@
 #    one-click "go back" (snapper) and a NANDI-wide pause (docs/20).
 #  - Programa de Windows: what to do when someone opens a .exe/.msi (docs/21).
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
+#  - Centro de Programas: simple search/install of programs, Flathub (docs/30).
 #  - Mis VPN: tray icon to see and switch WireGuard/OpenVPN/WARP (docs/29).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.7.2
+pkgver=1.8.0
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -64,7 +65,9 @@ source=("nandiui.py"
         "nandios-vpn.py"
         "nandios-vpn.desktop"
         "nandios-vpn.service"
-        "nandios-vpn-helper")
+        "nandios-vpn-helper"
+        "nandios-programas.py"
+        "nandios-programas.desktop")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '630c9ff1c8dda24b356d523983c63fc4502c648b45d0b7a468f2f4eedcfb0a58'
             'd67323563d05c8289967cf4772333d461982c84a6132048b9a3c8a8449440e70'
@@ -106,7 +109,9 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'ea83d5c1de9c875bef159d9a6a28d8d18eb8111ed1b0303b6c9b2b5bcc90f51b'
             '85119b8db3a0b9f7f272f706b1a1caa55151052eebdda5391eafea3e4011bd2a'
             '32f43427fce51befba081fdc62b2c5647b6f2e90963e97330859213bcf06736d'
-            'a31ada41b002587b62e9fbcf00729c36dadc246a6b0c9ac62be2e770fc97c14e')
+            'a31ada41b002587b62e9fbcf00729c36dadc246a6b0c9ac62be2e770fc97c14e'
+            'c3bb18c6861cdeb4aea486498515c275b8f8447e0a761af862a97895b1adb5da'
+            '76032efb9df40441570606fa17810f49475540a6951218d222c9c8f6cc105028')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios"
@@ -167,6 +172,9 @@ package() {
   install -Dm644 nandios-vpn.desktop "$pkgdir/usr/share/applications/nandios-vpn.desktop"
   install -Dm644 nandios-vpn.service "$pkgdir/usr/lib/systemd/user/nandios-vpn.service"
   install -Dm755 nandios-vpn-helper "$lib/nandios-vpn-helper"
+  # Centro de Programas: search and install programs (Flathub), no store words
+  install -Dm755 nandios-programas.py "$pkgdir/usr/bin/nandios-programas"
+  install -Dm644 nandios-programas.desktop "$pkgdir/usr/share/applications/nandios-programas.desktop"
   # polkit: updates without a password (like Windows Update), repairs with one
   install -Dm644 org.nandios.tools.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.tools.policy"
 }

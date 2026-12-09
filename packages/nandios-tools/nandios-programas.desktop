@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Centro de Programas
+GenericName=Programas gratis para tu PC
+Comment=Buscá e instalá programas con un solo clic
+Exec=nandios-programas
+Icon=system-software-install
+Terminal=false
+Categories=System;Settings;
+Keywords=programas;tienda;store;play;apps;aplicaciones;instalar;descargar;software;gratis;flathub;

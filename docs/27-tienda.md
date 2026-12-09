@@ -1,5 +1,8 @@
 # 27 · Tienda de apps: KDE Discover
 
+> **Novedad:** el [Centro de Programas](30-centro-de-programas.md) (propio, más
+> simple) está en prueba y va a reemplazar a Discover.
+
 Pedido: "la tienda no es muy intuitiva… ¿existe una tienda con categorías,
 parecida a Play Store?". UniGetUI es una herramienta técnica (listas, gestores
 de paquetes, columnas). Decisión (2026-12-03): **KDE Discover** como "Tienda
