@@ -8,7 +8,7 @@
 #  - Mis VPN: tray icon to see and switch WireGuard/OpenVPN/WARP (docs/29).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.7.1
+pkgver=1.7.2
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -103,10 +103,10 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '783d3de0d62ee531efa076313f3c02b3434587298b6c191b308148d80ba6c548'
             '9f41cd13273bcf1d5c82d777fef813ec3cea3f68a0cbee21d37453fe5fe6b6e7'
             '8e6b59cdd0d47ee0c920d0697b673faca747bd88242cee8f0c6e0b23ae66e5d3'
-            '00423de5148c03f75f8c5ce387b725a589aece4116a02e0bacc9ddb1044c30b6'
+            'ea83d5c1de9c875bef159d9a6a28d8d18eb8111ed1b0303b6c9b2b5bcc90f51b'
             '85119b8db3a0b9f7f272f706b1a1caa55151052eebdda5391eafea3e4011bd2a'
             '32f43427fce51befba081fdc62b2c5647b6f2e90963e97330859213bcf06736d'
-            'e4c1cbdfc6a8ee4f70b8377963983873cc59f8bd9453e33cef5b6b55a6318e64')
+            'a31ada41b002587b62e9fbcf00729c36dadc246a6b0c9ac62be2e770fc97c14e')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios"

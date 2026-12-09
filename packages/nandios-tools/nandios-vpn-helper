@@ -7,6 +7,8 @@
 #
 #   scan     one line per config not yet in NetworkManager: NAME [up] [boot]
 #   import   import every one of those; prints "ok NAME" / "fail NAME" / "none"
+#   release NAME   free a WireGuard interface that something else (wg-quick)
+#            created, so NetworkManager can take its name ("device is unmanaged")
 set -u
 export LC_ALL=C
 DIR=/etc/wireguard
@@ -59,5 +61,18 @@ case "${1:-}" in
     done
     [ $found = 1 ] || echo none
     ;;
-  *) echo "uso: nandios-vpn-helper scan|import"; exit 2 ;;
+  release)
+    n=${2:-}
+    [[ "$n" =~ ^[A-Za-z0-9_=+.-]{1,15}$ ]] || exit 2
+    ip link show "$n" >/dev/null 2>&1 || exit 0
+    ip -d link show "$n" 2>/dev/null | grep -q wireguard || exit 2   # only WireGuard links
+    if systemctl is-active --quiet "wg-quick@$n.service"; then
+      systemctl disable --now "wg-quick@$n.service" >/dev/null 2>&1
+    else
+      wg-quick down "$n" >/dev/null 2>&1
+    fi
+    ip link show "$n" >/dev/null 2>&1 && ip link delete "$n" 2>/dev/null
+    echo released
+    ;;
+  *) echo "uso: nandios-vpn-helper scan|import|release"; exit 2 ;;
 esac

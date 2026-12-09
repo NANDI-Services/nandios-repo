@@ -305,6 +305,7 @@ class VpnWindow(QWidget):
 class Controller(QObject):
     loaded = Signal(list)          # a refresh finished (computed off the GUI thread)
     warp_finished = Signal(str)    # WARP toggle finished: error text or ""
+    retry = Signal(str)            # try a VPN again after freeing its interface
     old_finished = Signal(int, str)  # import of the old WireGuard configs: code, output
 
     def __init__(self, show_window: bool) -> None:
@@ -312,6 +313,7 @@ class Controller(QObject):
         self.vpns: list[Vpn] = []
         self.busy: set[str] = set()
         self.loading = False
+        self.released: set[str] = set()
         self.note = ""
         self.offer_old = old_wireguard_maybe()
         self.window = VpnWindow(self)
@@ -324,6 +326,7 @@ class Controller(QObject):
         self.loaded.connect(self.on_loaded)
         self.warp_finished.connect(self.warp_done)
         self.old_finished.connect(self.old_done)
+        self.retry.connect(self.on_retry)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(5000)
@@ -407,8 +410,13 @@ class Controller(QObject):
 
     def done(self, p: QProcess, v: Vpn, code: int) -> None:
         out = bytes(p.readAllStandardOutput()).decode(errors="replace") + bytes(p.readAllStandardError()).decode(errors="replace")
-        self.busy.discard(v.uuid)
         p.deleteLater()
+        if code != 0 and not v.active and "unmanaged" in out.lower() and v.uuid not in self.released:
+            # a WireGuard interface made by wg-quick holds the name: free it, try again
+            self.released.add(v.uuid)
+            threading.Thread(target=self.release_and_retry, args=(v,), daemon=True).start()
+            return
+        self.busy.discard(v.uuid)
         if code != 0:
             self.note = f"<b>{v.name}</b>: {friendly(out)}<br><span style='color:{STEEL}'>{out.strip()[-200:]}</span>"
             self.say(v.name, friendly(out), True)
@@ -417,6 +425,12 @@ class Controller(QObject):
             if not v.active:
                 self.say(v.name, "Conectada. Tu tráfico viaja por la VPN.")
         self.refresh()
+
+    def release_and_retry(self, v: Vpn) -> None:
+        rc, name = run(["nmcli", "-g", "connection.interface-name", "connection", "show", v.uuid])
+        if rc == 0 and name:
+            run(["pkexec", HELPER, "release", name.splitlines()[0]], 60)
+        self.retry.emit(v.uuid)
 
     def warp_work(self, was_on: bool) -> None:
         """Off the GUI thread. WARP runs as a root service; warp-cli only talks
@@ -455,6 +469,13 @@ class Controller(QObject):
         else:
             self.note = ""
         self.refresh()
+
+    def on_retry(self, uuid: str) -> None:
+        self.busy.discard(uuid)
+        v = next((x for x in self.vpns if x.uuid == uuid), None)
+        if v:
+            v.active = v.busy = False
+            self.toggle(v)
 
     def import_old(self) -> None:
         """Bring /etc/wireguard/*.conf into NetworkManager (root helper, polkit)."""

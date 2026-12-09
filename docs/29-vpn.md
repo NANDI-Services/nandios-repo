@@ -45,6 +45,14 @@ que no entre en lo simple (claves, DNS, rutas).
 *Ver mi IP pública* consulta `cloudflare.com/cdn-cgi/trace` solo cuando se
 toca el botón, e indica si la salida pasa por WARP.
 
+### «Device is unmanaged» (1.7.2)
+
+Si una interfaz `wg0` quedó creada por `wg-quick`, NetworkManager no puede
+tomarla y falla con *Activation failed because the device is unmanaged*. El
+escudo lo detecta, pide la contraseña una vez y `nandios-vpn-helper release
+NOMBRE` apaga lo de `wg-quick` (servicio o `wg-quick down`) y borra esa interfaz
+(solo si es WireGuard); después reintenta solo. Los `.conf` no se tocan.
+
 ## Cómo arranca
 
 - `nandios-vpn.service`, **servicio de usuario** habilitado para todos
