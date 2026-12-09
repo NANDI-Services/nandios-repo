@@ -33,10 +33,12 @@ source=("nandi-welcome.py"
         "nandios-centro.desktop"
         "nandi-welcome-tray.desktop"
         "LICENSE")
-sha256sums=('e45459c8984a6c3923defbd28fa109f13c2c6385a2d6b18d282eaf22bb35ab66'
+sha256sums=('36eff64cb4af6d0c32d4c4ac270eb9f80b41735a64ecbaa4548bdeba349ad8a2'
             '388deed1eee776c0839dc0d1e5949e7b3a896cf817977c435c2752c122556116'
             '0eb45cddcb42abda22d51fb432d4ca3205f673531f2df52987bac88cd0881eb0'
             '5b31ed93e2b3d50bb8654967db37fee2591a1a46598d670757c04d140ff9a0ec'
+            '2733b52839d082d6e0d0629bfc07c1cc079005f8b4545a59e5dd992cba9ae6d7'
+            '55e0e1adcce80103cff35753a57aeb649690d678875d26db7e60ebcb55cc5302'
             'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480')
 
 package() {
