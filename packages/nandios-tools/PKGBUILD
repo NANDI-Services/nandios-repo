@@ -8,7 +8,7 @@
 #  - Mis VPN: tray icon to see and switch WireGuard/OpenVPN/WARP (docs/29).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.7.0
+pkgver=1.7.1
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -63,7 +63,8 @@ source=("nandiui.py"
         "kded_device_automounterrc"
         "nandios-vpn.py"
         "nandios-vpn.desktop"
-        "nandios-vpn.service")
+        "nandios-vpn.service"
+        "nandios-vpn-helper")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '630c9ff1c8dda24b356d523983c63fc4502c648b45d0b7a468f2f4eedcfb0a58'
             'd67323563d05c8289967cf4772333d461982c84a6132048b9a3c8a8449440e70'
@@ -94,7 +95,7 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '46b2a014ef437148b5b78598e175160e71a04a1ed1112b96e7be7342b87c26cd'
             '4b7c1f5b41a1e74c2c3dd304dc620c581064bed903f8ebb191e0dfb2972c4b19'
             'f1d39c541075763d43843cee285df3a2532844a57d680358a313d3ba1d589a7e'
-            '6d915afc0195ce7c4093573899e55ff9d12d77f622665572814b8b62614e0bce'
+            'b094b70a8af54dc84af84d586d5b34a300d8b23913b20c0f2cedf5534afa9adb'
             '72c4e0d05c0f0052f921b34a06fd2ee59ab033eb6dbe0847ac3626354a0b6cf0'
             'a458f8257f7c63ae33c068f9e4c60972f81b98b526a150cd4c92d62d862559ea'
             '8bddb301aef260b03760940743863b36fead80013c0ab3f18c845704304dc350'
@@ -102,9 +103,10 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '783d3de0d62ee531efa076313f3c02b3434587298b6c191b308148d80ba6c548'
             '9f41cd13273bcf1d5c82d777fef813ec3cea3f68a0cbee21d37453fe5fe6b6e7'
             '8e6b59cdd0d47ee0c920d0697b673faca747bd88242cee8f0c6e0b23ae66e5d3'
-            'f353a110329e195038250e9b280ec6b762fa4e3dc6641dc2d5692be0273b8204'
+            '00423de5148c03f75f8c5ce387b725a589aece4116a02e0bacc9ddb1044c30b6'
             '85119b8db3a0b9f7f272f706b1a1caa55151052eebdda5391eafea3e4011bd2a'
-            '32f43427fce51befba081fdc62b2c5647b6f2e90963e97330859213bcf06736d')
+            '32f43427fce51befba081fdc62b2c5647b6f2e90963e97330859213bcf06736d'
+            'e4c1cbdfc6a8ee4f70b8377963983873cc59f8bd9453e33cef5b6b55a6318e64')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios"
@@ -164,6 +166,7 @@ package() {
   install -Dm755 nandios-vpn.py "$pkgdir/usr/bin/nandios-vpn"
   install -Dm644 nandios-vpn.desktop "$pkgdir/usr/share/applications/nandios-vpn.desktop"
   install -Dm644 nandios-vpn.service "$pkgdir/usr/lib/systemd/user/nandios-vpn.service"
+  install -Dm755 nandios-vpn-helper "$lib/nandios-vpn-helper"
   # polkit: updates without a password (like Windows Update), repairs with one
   install -Dm644 org.nandios.tools.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.tools.policy"
 }

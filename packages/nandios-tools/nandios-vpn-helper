@@ -1,0 +1,63 @@
+#!/bin/bash
+# Mis VPN, root part: brings the WireGuard configs the person already had
+# (/etc/wireguard/*.conf, used with wg-quick, readable only by root) into
+# NetworkManager so the icon next to the clock can switch them.
+# polkit: org.nandios.vpn (password once). The original files are never
+# modified or deleted. See docs/29-vpn.md.
+#
+#   scan     one line per config not yet in NetworkManager: NAME [up] [boot]
+#   import   import every one of those; prints "ok NAME" / "fail NAME" / "none"
+set -u
+export LC_ALL=C
+DIR=/etc/wireguard
+
+known() { nmcli -t -f NAME,TYPE connection show 2>/dev/null | grep -qxF "$1:wireguard"; }
+
+candidates() {
+  [ -d "$DIR" ] || return 0
+  local f n
+  for f in "$DIR"/*.conf; do
+    [ -f "$f" ] || continue
+    n=$(basename "$f" .conf)
+    [[ "$n" =~ ^[A-Za-z0-9_=+.-]{1,15}$ ]] || continue     # a valid interface name
+    known "$n" || echo "$n"
+  done
+}
+
+case "${1:-}" in
+  scan)
+    for n in $(candidates); do
+      line=$n
+      ip link show "$n" >/dev/null 2>&1 && line="$line up"
+      systemctl is-enabled --quiet "wg-quick@$n.service" 2>/dev/null && line="$line boot"
+      echo "$line"
+    done
+    ;;
+  import)
+    found=0
+    for n in $(candidates); do
+      found=1
+      was_up=0 boot=0
+      ip link show "$n" >/dev/null 2>&1 && was_up=1
+      systemctl is-enabled --quiet "wg-quick@$n.service" 2>/dev/null && boot=1
+      # the interface name is taken by wg-quick: hand it over to NetworkManager
+      if [ $boot = 1 ]; then
+        systemctl disable --now "wg-quick@$n.service" >/dev/null 2>&1
+      elif [ $was_up = 1 ]; then
+        wg-quick down "$n" >/dev/null 2>&1
+      fi
+      if nmcli connection import type wireguard file "$DIR/$n.conf" >/dev/null 2>&1; then
+        nmcli connection modify "$n" connection.autoconnect "$([ $boot = 1 ] && echo yes || echo no)" >/dev/null 2>&1
+        [ $was_up = 1 ] && nmcli connection up "$n" >/dev/null 2>&1
+        echo "ok $n"
+      else
+        # leave things as they were
+        if [ $boot = 1 ]; then systemctl enable --now "wg-quick@$n.service" >/dev/null 2>&1
+        elif [ $was_up = 1 ]; then wg-quick up "$n" >/dev/null 2>&1; fi
+        echo "fail $n"
+      fi
+    done
+    [ $found = 1 ] || echo none
+    ;;
+  *) echo "uso: nandios-vpn-helper scan|import"; exit 2 ;;
+esac

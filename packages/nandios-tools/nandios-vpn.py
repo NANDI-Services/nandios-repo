@@ -12,6 +12,8 @@ Click = the window; right click = the same switches as a menu.
 `nandios-vpn` (the menu entry) also opens the window.
 See docs/29-vpn.md.
 """
+import json
+import os
 import re
 import shutil
 import subprocess
@@ -33,7 +35,8 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 APP_ID = "nandios-vpn"
 WARP_UUID = "warp"            # fake id: WARP is not a NetworkManager connection
-SECURITY = "/usr/lib/nandios/nandios-warp"
+HELPER = "/usr/lib/nandios/nandios-vpn-helper"
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "nandios" / "vpn.json"
 KINDS = {"wireguard": "WireGuard", "vpn": "VPN", "tun": "VPN"}
 SERVICES = {"openvpn": "OpenVPN", "wireguard": "WireGuard", "openconnect": "OpenConnect",
             "strongswan": "IPsec", "l2tp": "L2TP", "pptp": "PPTP", "vpnc": "Cisco"}
@@ -132,6 +135,29 @@ def friendly(text: str) -> str:
     return "No se pudo cambiar el estado de la VPN."
 
 
+def state() -> dict:
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(**kw) -> None:
+    st = state()
+    st.update(kw)
+    try:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(st))
+    except OSError:
+        pass
+
+
+def old_wireguard_maybe() -> bool:
+    """WireGuard set up by hand (wg-quick): its configs live in /etc/wireguard,
+    readable only by root, so the icon can only tell that the folder exists."""
+    return os.path.isdir("/etc/wireguard") and not state().get("wg_done")
+
+
 # ------------------------------------------------------------- icon
 def shield(connected: bool, size: int = 64) -> QIcon:
     """Drawn, not shipped: grey shield; gold with a green dot when connected."""
@@ -217,6 +243,18 @@ class VpnWindow(QWidget):
             if item.widget():
                 item.widget().deleteLater()
         on = [v for v in vpns if v.active]
+        if self.ctl.offer_old:
+            fr, lay = card("hero")
+            lay.addWidget(label("Encontré WireGuard de antes en esta PC", "cardTitle"))
+            lay.addWidget(label(
+                "Si ya usabas WireGuard con <code>wg-quick</code>, lo puedo traer acá para que lo prendas y apagues "
+                "desde el escudo. <b>No se borra ni se cambia nada</b> de lo que tenías. Te pide tu contraseña una vez.",
+                css_class="muted"))
+            row = QHBoxLayout()
+            row.addWidget(button("Traer mis VPN de antes", self.ctl.import_old, "primary"))
+            row.addWidget(button("Ahora no", self.ctl.dismiss_old))
+            lay.addLayout(row)
+            self.list.addWidget(fr)
         self.summary.setText(
             f"{dot(OK_GREEN)} Conectado: {', '.join(v.name for v in on)}" if on
             else f"{dot(STEEL)} Sin VPN conectada")
@@ -267,6 +305,7 @@ class VpnWindow(QWidget):
 class Controller(QObject):
     loaded = Signal(list)          # a refresh finished (computed off the GUI thread)
     warp_finished = Signal(str)    # WARP toggle finished: error text or ""
+    old_finished = Signal(int, str)  # import of the old WireGuard configs: code, output
 
     def __init__(self, show_window: bool) -> None:
         super().__init__()
@@ -274,6 +313,7 @@ class Controller(QObject):
         self.busy: set[str] = set()
         self.loading = False
         self.note = ""
+        self.offer_old = old_wireguard_maybe()
         self.window = VpnWindow(self)
         self.tray = QSystemTrayIcon(shield(False))
         self.menu = QMenu()
@@ -283,10 +323,14 @@ class Controller(QObject):
         self.tray.show()
         self.loaded.connect(self.on_loaded)
         self.warp_finished.connect(self.warp_done)
+        self.old_finished.connect(self.old_done)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(5000)
         self.refresh()
+        if self.offer_old and not state().get("wg_offered"):
+            save_state(wg_offered=True)           # say it once, on its own
+            show_window = True
         if show_window:
             self.show_window()
 
@@ -411,6 +455,40 @@ class Controller(QObject):
         else:
             self.note = ""
         self.refresh()
+
+    def import_old(self) -> None:
+        """Bring /etc/wireguard/*.conf into NetworkManager (root helper, polkit)."""
+        self.note = "Buscando tus VPN de antes…"
+        self.window.refresh(self.vpns, self.note)
+
+        def work() -> None:
+            rc, out = run(["pkexec", HELPER, "import"], 120)
+            self.old_finished.emit(rc, out)
+        threading.Thread(target=work, daemon=True).start()
+
+    def old_done(self, rc: int, out: str) -> None:
+        if rc in (126, 127):                      # password cancelled
+            self.note = "No se trajo nada: hizo falta tu contraseña."
+        else:
+            ok = [l[3:] for l in out.splitlines() if l.startswith("ok ")]
+            bad = [l[5:] for l in out.splitlines() if l.startswith("fail ")]
+            if ok:
+                self.note = "Listo, traje: <b>" + ", ".join(ok) + "</b>."
+                self.say("Mis VPN", "Traje tus VPN de antes: " + ", ".join(ok))
+            elif bad:
+                self.note = "No se pudo traer: " + ", ".join(bad) + ". Probá con «Agregar VPN desde un archivo»."
+            else:
+                self.note = "No encontré ninguna VPN de antes (o ya estaban todas acá)."
+            if rc == 0 and not bad:
+                save_state(wg_done=True)
+                self.offer_old = False
+        self.refresh()
+
+    def dismiss_old(self) -> None:
+        save_state(wg_done=True)
+        self.offer_old = False
+        self.note = "Cuando quieras, «Agregar VPN desde un archivo…» sirve para traerlas a mano."
+        self.paint()
 
     def remove(self, v: Vpn) -> None:
         if QMessageBox.question(self.window, "Quitar VPN",
