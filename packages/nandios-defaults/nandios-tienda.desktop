@@ -1,10 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Tienda de apps
-Comment=Instalá apps como en el celular: categorías, capturas y reseñas (Flathub)
-Exec=plasma-discover %U
-Icon=plasmadiscover
+Name=Centro de Programas
+GenericName=Programas gratis para tu PC
+Comment=Buscá e instalá programas con un solo clic
+Exec=nandios-programas %U
+Icon=system-software-install
 Terminal=false
 Categories=System;PackageManager;
-Keywords=tienda;apps;aplicaciones;instalar;programas;store;play;descargar;discover;flathub;
-StartupWMClass=plasma-discover
+Keywords=tienda;apps;aplicaciones;instalar;programas;software;store;play;descargar;flathub;discover;gratis;
+StartupWMClass=nandios-tienda

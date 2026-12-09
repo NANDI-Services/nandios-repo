@@ -1,7 +1,8 @@
 # 27 · Tienda de apps: KDE Discover
 
-> **Novedad:** el [Centro de Programas](30-centro-de-programas.md) (propio, más
-> simple) está en prueba y va a reemplazar a Discover.
+> **Reemplazada (2026-12-09):** `nandios-tienda.desktop` ahora abre el
+> [Centro de Programas](30-centro-de-programas.md) y `nandios-defaults` 1.6.0 ya
+> no depende de Discover. Lo de abajo es el historial de la etapa Discover.
 
 Pedido: "la tienda no es muy intuitiva… ¿existe una tienda con categorías,
 parecida a Play Store?". UniGetUI es una herramienta técnica (listas, gestores

@@ -7,7 +7,7 @@
 # Starts on login by default (/etc/xdg/autostart); the app's checkbox writes a
 # per-user override in ~/.config/autostart. See docs/16-bienvenida.md.
 pkgname=nandi-welcome
-pkgver=1.4.1
+pkgver=1.5.0
 pkgrel=1
 pkgdesc="NandiOS welcome app: first steps, quick guide and NANDI technical support"
 arch=('any')
@@ -31,7 +31,7 @@ source=("nandi-welcome.py"
         "nandi-welcome-autostart.desktop"
         "nandi-welcome-apps-autostart.desktop"
         "LICENSE")
-sha256sums=('c58610202b3487cf99217b24b98b88448c706ce38655f7441f7cbff75f8f21db'
+sha256sums=('e45459c8984a6c3923defbd28fa109f13c2c6385a2d6b18d282eaf22bb35ab66'
             '388deed1eee776c0839dc0d1e5949e7b3a896cf817977c435c2752c122556116'
             '0eb45cddcb42abda22d51fb432d4ca3205f673531f2df52987bac88cd0881eb0'
             '5b31ed93e2b3d50bb8654967db37fee2591a1a46598d670757c04d140ff9a0ec'

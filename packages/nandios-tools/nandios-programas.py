@@ -4,7 +4,11 @@
 Un buscador, categorías en criollo y un solo botón por programa (Instalar /
 Abrir / Quitar). Nadie ve las palabras "Flatpak" ni "repositorio".
 
-V1: los programas salen de Flathub. Los datos (nombre, resumen, ícono,
+V1: los programas salen de Flathub. V2: también salen los programas de los
+repositorios de NandiOS/Arch (catálogo AppStream de archlinux-appstream-data) y
+los de NANDI; se instalan con un ayudante de polkit que solo hace
+`pacman -S --needed` y `pacman -Rns` (nunca `-Sy`). Si un programa está en los
+dos lados, se muestra una sola vez. Los datos (nombre, resumen, ícono,
 categoría, licencia, capturas) se leen del AppStream que Flatpak ya bajó a esta
 PC: no se consulta ninguna API en cada búsqueda, y las capturas se cargan desde
 el servidor de Flathub solo al abrir la ficha (nunca se copian). El programa en
@@ -24,43 +28,46 @@ from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/nandios")
 from nandiui import (  # noqa: E402
-    GOLD, NAVY_BORDER, NAVY_MEDIUM, STEEL, WARN_AMBER, button, card, header, label, make_app, scrollable,
+    GOLD, NAVY_BORDER, NAVY_MEDIUM, STEEL, WARN_AMBER, WHITE, button, card, header, label, make_app, scrollable,
 )
-from PySide6.QtCore import QObject, QProcess, Qt, QThread, QTimer, QUrl, Signal  # noqa: E402
+from PySide6.QtCore import QObject, QProcess, QSize, Qt, QThread, QTimer, QUrl, Signal  # noqa: E402
 from PySide6.QtGui import QIcon, QPixmap  # noqa: E402
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
-    QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QStackedWidget, QVBoxLayout,
-    QWidget,
+    QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QStackedWidget,
+    QVBoxLayout, QWidget,
 )
 
 APP_ID = "nandios-programas"
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "nandios" / "programas-index-v1.json"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "nandios" / "programas-index-v2.json"
+HELPER = "/usr/lib/nandios/nandios-programas-helper"
 REMOTE_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 PAGE = 40                                   # programs shown at a time
 
 STYLE = f"""
 QLineEdit {{ background: #0F1A25; border: 1px solid {NAVY_BORDER}; border-radius: 10px; padding: 12px 16px; font-size: 16px; }}
 QLineEdit:focus {{ border-color: {GOLD}; }}
-QPushButton#chip {{ background: transparent; border: 1px solid {NAVY_BORDER}; border-radius: 16px; padding: 6px 14px; color: {STEEL}; }}
-QPushButton#chip:checked {{ background: {GOLD}; color: #152331; border-color: {GOLD}; font-weight: 600; }}
-QPushButton#chip:hover {{ border-color: {GOLD}; }}
+QPushButton#side {{ background: transparent; border: none; border-radius: 8px; padding: 10px 12px; text-align: left; color: {WHITE}; font-weight: 500; }}
+QPushButton#side:hover {{ background: {NAVY_MEDIUM}; }}
+QPushButton#side:checked {{ background: {NAVY_MEDIUM}; color: {GOLD}; font-weight: 600; }}
+QFrame#sidebar {{ background: transparent; border: none; border-right: 1px solid {NAVY_BORDER}; }}
 QPushButton#remove {{ color: {STEEL}; }}
 QLabel#tag {{ background: {NAVY_MEDIUM}; border: 1px solid {NAVY_BORDER}; border-radius: 8px; padding: 2px 8px; color: {STEEL}; font-size: 12px; }}
 QLabel#tagwarn {{ background: {NAVY_MEDIUM}; border: 1px solid {WARN_AMBER}; border-radius: 8px; padding: 2px 8px; color: {WARN_AMBER}; font-size: 12px; }}
 """
 
-# (nombre en criollo, categorías freedesktop que entran)
+# (nombre en criollo, categorías freedesktop que entran, nombres de ícono del tema)
 CATEGORIES = [
-    ("Internet", {"Network"}),
-    ("Música y video", {"AudioVideo", "Audio", "Video"}),
-    ("Fotos y diseño", {"Graphics"}),
-    ("Oficina", {"Office"}),
-    ("Juegos", {"Game"}),
-    ("Estudio", {"Education", "Science"}),
-    ("Programación", {"Development"}),
-    ("Herramientas", {"Utility", "System"}),
+    ("Internet", {"Network"}, ("applications-internet", "internet-web-browser", "network-workgroup")),
+    ("Música y video", {"AudioVideo", "Audio", "Video"}, ("applications-multimedia", "applications-music", "video-x-generic")),
+    ("Fotos y diseño", {"Graphics"}, ("applications-graphics", "applications-other", "image-x-generic")),
+    ("Oficina", {"Office"}, ("applications-office", "x-office-document")),
+    ("Juegos", {"Game"}, ("applications-games", "input-gaming")),
+    ("Estudio", {"Education", "Science"}, ("applications-education", "applications-science", "accessories-dictionary")),
+    ("Programación", {"Development"}, ("applications-development", "utilities-terminal")),
+    ("Herramientas", {"Utility", "System"}, ("applications-utilities", "preferences-system", "configure")),
 ]
+HOME, MINE = 100, 101                         # vistas especiales de la barra lateral (QButtonGroup no admite ids negativos)
 
 # Recomendados por NANDI (solo salen los que existen en el catálogo)
 RECOMMENDED = [
@@ -70,6 +77,34 @@ RECOMMENDED = [
     "org.inkscape.Inkscape", "org.kde.krita", "org.mozilla.thunderbird", "org.qbittorrent.qBittorrent",
     "com.bitwarden.desktop", "org.blender.Blender", "us.zoom.Zoom", "com.heroicgameslauncher.hgl",
 ]
+
+# Programas de NANDI y su equipo: salen del repo [nandios], que no trae AppStream.
+# (paquete, nombre, resumen, categoría freedesktop, id del .desktop, licencia, ícono del tema)
+NANDI_APPS = [
+    ("wordcraft-bin", "Wordcraft", "Procesador de textos, abre y guarda archivos de Word", "Office",
+     "ai.storyteller.wordcraft", "Código abierto", "x-office-document"),
+    ("gridcraft-bin", "Gridcraft", "Planillas de cálculo, compatibles con Excel", "Office",
+     "ai.storyteller.gridcraft", "Código abierto", "x-office-spreadsheet"),
+    ("deckcraft-bin", "Deckcraft", "Presentaciones, compatibles con PowerPoint", "Office",
+     "ai.storyteller.deckcraft", "Código abierto", "x-office-presentation"),
+    ("pdfcraft-bin", "PDFcraft", "Leer, firmar, completar y ordenar PDFs", "Office",
+     "ai.storyteller.pdfcraft", "Código abierto", "application-pdf"),
+    ("mailcraft-bin", "Mailcraft", "Correo, calendario y contactos", "Office",
+     "io.github.billsecond.mailcraft", "Código abierto", "mail-message"),
+    ("localsend-bin", "LocalSend", "Pasá archivos entre tu PC y tu celular, sin cables ni internet", "Network",
+     "localsend", "Apache-2.0", "network-wireless"),
+    ("rustdesk-bin", "RustDesk", "Control remoto: dejá que soporte técnico vea tu pantalla", "Network",
+     "rustdesk", "AGPL-3.0", "preferences-desktop-remote-desktop"),
+]
+NANDI_ORDER = [f"pkg:{p[0]}" for p in NANDI_APPS]
+
+
+def nandi_entries() -> list[dict]:
+    return [{
+        "id": f"pkg:{pkg}", "src": "pacman", "pkg": pkg, "name": name, "summary": summ, "dev": "NANDI",
+        "license": lic, "cats": [cat], "kw": [], "icon": "", "icon_dir": "", "stock": theme, "desktop": desk,
+        "desc": "", "shot": "", "twin": "", "cid": pkg, "nandi": True,
+    } for pkg, name, summ, cat, desk, lic, theme in NANDI_APPS]
 
 
 # ------------------------------------------------------------- catálogo (AppStream local)
@@ -86,6 +121,17 @@ def appstream_file() -> Path | None:
         if (d / "appstream.xml.gz").is_file():
             return d / "appstream.xml.gz"
     return None
+
+
+def arch_files() -> list[Path]:
+    """Catálogo AppStream de los repos de Arch (paquete archlinux-appstream-data)."""
+    env = os.environ.get("NANDIOS_ARCH_DIR")
+    bases = [Path(env)] if env else [Path("/usr/share/swcatalog"), Path("/usr/share/app-info")]
+    files: list[Path] = []
+    for b in bases:
+        for sub in ("xml", "xmls"):
+            files += sorted((b / sub).glob("*.xml.gz"))
+    return files
 
 
 def plain(text: str) -> str:
@@ -127,67 +173,125 @@ def description(comp) -> str:
     return "\n\n".join(parts)[:1800]
 
 
-def parse_component(comp) -> dict | None:
+def parse_component(comp, origin: str = "", base: Path | None = None) -> dict | None:
+    """Un programa del catálogo. `origin`/`base` solo vienen del catálogo de Arch."""
     if comp.get("type") not in ("desktop-application", "desktop"):
         return None
-    cid = (comp.findtext("id") or "").strip()
-    for b in comp.findall("bundle"):                   # the real Flatpak id: "app/ID/x86_64/stable"
-        parts = (b.text or "").strip().split("/")
-        if b.get("type") == "flatpak" and len(parts) == 4 and parts[0] == "app":
-            cid = parts[1]
-            break
+    raw_id = (comp.findtext("id") or "").strip()
+    cid = raw_id
+    pkg = ""
+    if origin:                                         # repos de Arch: se instala con pacman
+        pkg = (comp.findtext("pkgname") or "").strip()
+        if not pkg or pkg.startswith(("nandios-", "nandi-")):
+            return None
+    else:
+        for b in comp.findall("bundle"):               # the real Flatpak id: "app/ID/x86_64/stable"
+            parts = (b.text or "").strip().split("/")
+            if b.get("type") == "flatpak" and len(parts) == 4 and parts[0] == "app":
+                cid = parts[1]
+                break
     name = pick(comp.findall("name"))
     if not cid or not name:
         return None
-    icon = ""
+    icon, stock = "", ""
     for ic in comp.findall("icon"):
-        if ic.get("type") == "cached" and (ic.text or "").strip():
+        if ic.get("type") == "cached" and (ic.text or "").strip() and not icon:
             icon = ic.text.strip()
-            break
+        elif ic.get("type") == "stock" and (ic.text or "").strip():
+            stock = ic.text.strip()
     dev = pick(comp.findall("developer_name") or comp.findall("developer/name"))
     shots = [(int(i.get("width") or 0), (i.text or "").strip())
              for i in comp.findall("screenshots/screenshot/image") if i.get("type") == "thumbnail" and i.text]
+    if not shots:
+        shots = [(752, (i.text or "").strip())
+                 for i in comp.findall("screenshots/screenshot/image") if i.get("type") == "source" and i.text]
     shot = ""
     if shots:
         shots.sort(key=lambda s: abs(s[0] - 752))
         shot = shots[0][1]
     kws = [(k.text or "").strip() for k in comp.findall("keywords/keyword") if k.get(XML_LANG) in (None, *ES)]
+    desktop = ""
+    for l in comp.findall("launchable"):
+        if l.get("type") == "desktop-id" and (l.text or "").strip():
+            desktop = l.text.strip().removesuffix(".desktop")
+            break
     return {
-        "id": cid, "name": name, "summary": pick(comp.findall("summary")), "dev": dev,
+        "id": f"pkg:{pkg}" if pkg else cid, "src": "pacman" if pkg else "flatpak", "pkg": pkg,
+        "name": name, "summary": pick(comp.findall("summary")), "dev": dev,
         "license": (comp.findtext("project_license") or "").strip(),
         "cats": [(c.text or "").strip() for c in comp.findall("categories/category")],
-        "kw": kws[:12], "icon": icon, "desc": description(comp), "shot": shot,
+        "kw": kws[:12], "icon": icon, "stock": stock, "desktop": desktop,
+        "icon_dir": str(base / "icons" / origin) if origin and base else "",
+        "desc": description(comp), "shot": shot, "twin": "",
+        "cid": (raw_id or cid).removesuffix(".desktop").lower(),
     }
 
 
-def build_index(path: Path) -> list[dict]:
-    apps, seen = [], set()
+def read_components(path: Path, arch: bool) -> list[dict]:
+    apps: list[dict] = []
+    origin = ""
+    base = path.parent.parent
     with gzip.open(path, "rb") as fh:
-        for _ev, el in ET.iterparse(fh, events=("end",)):
+        for ev, el in ET.iterparse(fh, events=("start", "end")):
+            if ev == "start":
+                if el.tag == "components":
+                    origin = el.get("origin") or ""
+                continue
             if el.tag != "component":
                 continue
-            app = parse_component(el)
+            app = parse_component(el, origin, base) if arch else parse_component(el)
             el.clear()
-            if app and app["id"] not in seen:
-                seen.add(app["id"])
+            if app:
                 apps.append(app)
+    return apps
+
+
+def build_index(flathub: Path | None, arch: list[Path]) -> list[dict]:
+    flat: list[dict] = []
+    seen: set[str] = set()
+    for a in (read_components(flathub, False) if flathub else []):
+        if a["id"] not in seen:
+            seen.add(a["id"])
+            flat.append(a)
+    by_cid = {a["id"].lower(): a for a in flat}
+    by_name = {plain(a["name"]): a for a in flat if len(a["name"]) >= 4}
+    pac: list[dict] = []
+    seen_pkg: set[str] = set()
+    for f in arch:
+        for a in read_components(f, True):
+            if a["pkg"] in seen_pkg:
+                continue
+            seen_pkg.add(a["pkg"])
+            twin = by_cid.get(a["cid"]) or by_name.get(plain(a["name"]))
+            if twin and not twin["twin"]:              # the same program on both sides
+                twin["twin"], a["twin"] = a["id"], twin["id"]
+            pac.append(a)
+    apps = flat + pac
     apps.sort(key=lambda a: plain(a["name"]))
     return apps
 
 
+def source_key() -> str:
+    flathub = appstream_file()
+    parts = []
+    for p in ([flathub] if flathub else []) + arch_files():
+        st = p.stat()
+        parts.append(f"{p}:{int(st.st_mtime)}:{st.st_size}")
+    return "|".join(parts)
+
+
 def load_index() -> list[dict]:
-    path = appstream_file()
-    if path is None:
+    flathub, arch = appstream_file(), arch_files()
+    if flathub is None and not arch:
         return []
-    st = path.stat()
-    key = f"{path}:{int(st.st_mtime)}:{st.st_size}"
+    key = source_key()
     try:
         data = json.loads(CACHE.read_text(encoding="utf-8"))
         if data.get("key") == key:
             return data["apps"]
     except (OSError, ValueError, KeyError):
         pass
-    apps = build_index(path)
+    apps = build_index(flathub, arch)
     try:
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         CACHE.write_text(json.dumps({"key": key, "apps": apps}, ensure_ascii=False), encoding="utf-8")
@@ -197,23 +301,47 @@ def load_index() -> list[dict]:
 
 
 def icon_path(app: dict) -> str:
-    path = appstream_file()
-    if path and app["icon"]:
-        for size in ("128x128", "64x64"):
-            p = path.parent / "icons" / size / app["icon"]
-            if p.is_file():
-                return str(p)
+    if not app["icon"]:
+        return ""
+    if app.get("icon_dir"):
+        base, sizes = Path(app["icon_dir"]), ("128x128", "64x64", "48x48")
+    else:
+        path = appstream_file()
+        if not path:
+            return ""
+        base, sizes = path.parent / "icons", ("128x128", "64x64")
+    for size in sizes:
+        p = base / size / app["icon"]
+        if p.is_file():
+            return str(p)
     return ""
 
 
 def is_proprietary(app: dict) -> bool:
     lic = app["license"].lower()
-    return "proprietary" in lic or "commercial" in lic or lic == ""
+    return "proprietary" in lic or "commercial" in lic or (lic == "" and app["src"] == "flatpak")
+
+
+def hidden_twins(apps: list[dict], installed: set[str]) -> set[str]:
+    """Un programa que está en Flathub y en Arch se muestra una sola vez: el de Flathub,
+    salvo que ya tengas instalado el de Arch (así nunca dice «Instalar» sobre algo instalado)."""
+    by_id = {a["id"]: a for a in apps}
+    hide: set[str] = set()
+    for a in apps:
+        t = a["twin"]
+        if not t or t not in by_id:
+            continue
+        if a["src"] == "pacman":
+            if not (a["id"] in installed and t not in installed):
+                hide.add(a["id"])
+        elif t in installed and a["id"] not in installed:
+            hide.add(a["id"])
+    return hide
 
 
 def search(apps: list[dict], query: str, cat: int) -> list[dict]:
     q = plain(query.strip())
-    wanted = CATEGORIES[cat][1] if cat >= 0 else None
+    wanted = CATEGORIES[cat][1] if 0 <= cat < len(CATEGORIES) else None
     scored = []
     for a in apps:
         if wanted and not wanted & set(a["cats"]):
@@ -232,13 +360,36 @@ def search(apps: list[dict], query: str, cat: int) -> list[dict]:
     return [a for _s, a in scored]
 
 
-# ------------------------------------------------------------- Flatpak
+def find_app(apps: list[dict], ref: str) -> dict | None:
+    """`appstream://ID`, `ID`, `ID.desktop` o nombre del paquete."""
+    r = ref.strip().removeprefix("appstream://").removeprefix("appstream:").strip("/").removesuffix(".desktop").lower()
+    if not r:
+        return None
+    for a in apps:
+        if r in (a["id"].lower(), a["cid"], a["pkg"].lower()):
+            return a
+    return None
+
+
+# ------------------------------------------------------------- instalar y quitar
 def friendly(out: str) -> str:
     t = out.lower()
+    if "err:lock" in t:
+        return "NandiOS se está actualizando o instalando otra cosa. Esperá un momento y probá de nuevo."
+    if "err:update" in t:
+        return "Este programa necesita que actualices NandiOS primero. Abrí «NandiOS Update», actualizá y probá de nuevo."
+    if "err:deps" in t or "err:system" in t:
+        return "Este programa es parte de NandiOS y otros programas lo necesitan, así que no se puede quitar."
+    if "err:conflict" in t:
+        return "Este programa choca con otro que ya tenés instalado."
+    if "err:notfound" in t or "err:bad" in t:
+        return "Este programa ya no está disponible. Actualizá NandiOS e intentá de nuevo."
+    if "dismissed" in t:
+        return "No se pudo autorizar. Para instalar o quitar este programa hay que poner tu contraseña."
     if any(s in t for s in ("could not resolve", "unable to load summary", "network", "timeout", "timed out",
                             "no se pudo conectar", "temporary failure")):
-        return "No hay conexión con internet (o Flathub no responde). Revisá tu conexión y probá de nuevo."
-    if "no space left" in t:
+        return "No hay conexión con internet (o el servidor no responde). Revisá tu conexión y probá de nuevo."
+    if "no space left" in t or "err:space" in t:
         return "No queda espacio en el disco. Liberá espacio y probá de nuevo."
     if "not authorized" in t or "permission denied" in t:
         return "El sistema no te dejó instalar esto. Pedí asistencia técnica."
@@ -258,7 +409,7 @@ class Index(QThread):
 
 
 class Worker(QObject):
-    """One Flatpak job at a time: installed list, install, remove, catalog refresh."""
+    """One job at a time: installed list, install, remove (Flatpak or pacman), catalog refresh."""
     installed_changed = Signal(set)
     job_done = Signal(str, str, bool, str)    # app id, "install"|"remove"|"refresh", ok, output
     busy_changed = Signal()
@@ -268,22 +419,38 @@ class Worker(QObject):
         self.queue: list[tuple[str, str]] = []
         self.current: tuple[str, str] | None = None
         self.proc: QProcess | None = None
+        self.flat_ids: set[str] = set()
 
     def state(self) -> dict[str, str]:
         return {i: k for i, k in ([self.current] if self.current else []) + self.queue}
 
     def installed(self) -> None:
+        """Flatpak first, then pacman; emits the union (pacman ids are «pkg:NAME»)."""
         if not shutil.which("flatpak"):
-            self.installed_changed.emit(set())
+            self._flat_done(None)
             return
         p = QProcess(self)
-        p.finished.connect(lambda *_a, p=p: self._installed_done(p))
+        p.finished.connect(lambda *_a, p=p: self._flat_done(p))
         p.start("flatpak", ["list", "--app", "--columns=application"])
 
-    def _installed_done(self, p: QProcess) -> None:
-        out = bytes(p.readAllStandardOutput()).decode(errors="replace")
-        p.deleteLater()
-        self.installed_changed.emit({l.strip() for l in out.splitlines() if l.strip() and l.strip() != "Application ID"})
+    def _flat_done(self, p: QProcess | None) -> None:
+        ids: set[str] = set()
+        if p is not None:
+            out = bytes(p.readAllStandardOutput()).decode(errors="replace")
+            p.deleteLater()
+            ids = {l.strip() for l in out.splitlines() if l.strip() and l.strip() != "Application ID"}
+        self.flat_ids = ids
+        if not shutil.which("pacman"):
+            self.installed_changed.emit(set(ids))
+            return
+        q = QProcess(self)
+        q.finished.connect(lambda *_a, q=q: self._pac_done(q))
+        q.start("pacman", ["-Qq"])
+
+    def _pac_done(self, q: QProcess) -> None:
+        out = bytes(q.readAllStandardOutput()).decode(errors="replace")
+        q.deleteLater()
+        self.installed_changed.emit(self.flat_ids | {f"pkg:{l.strip()}" for l in out.splitlines() if l.strip()})
 
     def add(self, app_id: str, kind: str) -> None:
         if any(i == app_id for i, _k in ([self.current] if self.current else []) + self.queue):
@@ -297,7 +464,10 @@ class Worker(QObject):
             return
         self.current = self.queue.pop(0)
         app_id, kind = self.current
-        if kind == "install":
+        prog = "flatpak"
+        if app_id.startswith("pkg:"):                  # programa de los repos: ayudante con contraseña (polkit)
+            prog, args = "pkexec", [HELPER, kind, app_id[4:]]
+        elif kind == "install":
             args = ["install", "--system", "-y", "--noninteractive", "flathub", app_id]
         elif kind == "remove":
             args = ["uninstall", "--system", "-y", "--noninteractive", app_id]
@@ -307,7 +477,7 @@ class Worker(QObject):
         self.proc.setProcessChannelMode(QProcess.MergedChannels)
         self.proc.finished.connect(self._finished)
         self.proc.errorOccurred.connect(lambda _e: self._finished(127, QProcess.NormalExit))
-        self.proc.start("flatpak", args)
+        self.proc.start(prog, args)
 
     def _finished(self, code: int, _status) -> None:
         if not self.current or not self.proc:
@@ -316,6 +486,8 @@ class Worker(QObject):
         out = bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
         self.proc.deleteLater()
         self.proc = None
+        if app_id.startswith("pkg:") and code in (126, 127):   # cancelled the password / no pkexec
+            out += "\ndismissed"
         if kind == "refresh" and code == 0:            # second step: pull the catalog itself
             q = QProcess(self)
             q.setProcessChannelMode(QProcess.MergedChannels)
@@ -339,18 +511,26 @@ class Worker(QObject):
         self._next()
 
 
+def theme_icon(*names: str) -> QIcon:
+    for n in names:
+        if n and QIcon.hasThemeIcon(n):
+            return QIcon.fromTheme(n)
+    return QIcon()
+
+
 # ------------------------------------------------------------- pantalla
 class Window(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, start: dict | None = None) -> None:
         super().__init__()
         self.setStyleSheet(STYLE)
         self.setWindowTitle("Centro de Programas")
         self.setWindowIcon(QIcon.fromTheme("system-software-install", QIcon.fromTheme("nandios-logo")))
-        self.resize(1040, 720)
+        self.resize(1180, 740)
+        self.start = start or {}
         self.apps: list[dict] = []
         self.by_id: dict[str, dict] = {}
         self.installed: set[str] = set()
-        self.cat = -1
+        self.cat = HOME
         self.limit = PAGE
         self.detail_id = ""
         self.message = ""
@@ -374,21 +554,34 @@ class Window(QWidget):
         self.search.textChanged.connect(lambda _t: self.timer.start())
         root.addWidget(self.search)
 
-        chips = QHBoxLayout()
-        chips.setSpacing(8)
+        body = QHBoxLayout()
+        body.setSpacing(16)
+        side = QFrame()
+        side.setObjectName("sidebar")
+        side.setFixedWidth(210)
+        sl = QVBoxLayout(side)
+        sl.setContentsMargins(0, 0, 12, 0)
+        sl.setSpacing(2)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
-        for i, name in enumerate(["Todos"] + [c[0] for c in CATEGORIES]):
+        entries = [("Inicio", HOME, ("go-home", "user-home")),
+                   ("Mis programas", MINE, ("applications-all", "view-list-icons", "folder-download"))]
+        entries += [(c[0], i, c[2]) for i, c in enumerate(CATEGORIES)]
+        for n, (name, ident, icons) in enumerate(entries):
             b = QPushButton(name)
-            b.setObjectName("chip")
+            b.setObjectName("side")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
-            b.setChecked(i == 0)
-            self.group.addButton(b, i - 1)
-            chips.addWidget(b)
-        chips.addStretch(1)
+            b.setIcon(theme_icon(*icons))
+            b.setIconSize(QSize(22, 22))
+            b.setChecked(ident == HOME)
+            self.group.addButton(b, ident)
+            sl.addWidget(b)
+            if n == 1:                                 # a thin gap between the shortcuts and the categories
+                sl.addSpacing(10)
+        sl.addStretch(1)
         self.group.idClicked.connect(self.on_cat)
-        root.addLayout(chips)
+        body.addWidget(side)
 
         self.pages = QStackedWidget()
         self.list_body = QWidget()
@@ -401,7 +594,8 @@ class Window(QWidget):
         self.detail_lay.setContentsMargins(0, 0, 8, 0)
         self.detail_lay.setSpacing(10)
         self.pages.addWidget(scrollable(self.detail_body))
-        root.addWidget(self.pages, 1)
+        body.addWidget(self.pages, 1)
+        root.addLayout(body, 1)
 
         foot = QHBoxLayout()
         self.foot = label("", css_class="muted")
@@ -422,13 +616,28 @@ class Window(QWidget):
 
     def on_index(self, apps: list) -> None:
         self.loading = False
-        self.apps = apps
-        self.by_id = {a["id"]: a for a in apps}
-        if not apps and shutil.which("flatpak") and not getattr(self, "tried_refresh", False):
-            self.tried_refresh = True           # first run: the catalog is not on this PC yet
+        have = {a["id"] for a in apps}
+        self.apps = sorted(apps + [n for n in nandi_entries() if n["id"] not in have], key=lambda a: plain(a["name"]))
+        self.by_id = {a["id"]: a for a in self.apps}
+        if not any(a["src"] == "flatpak" for a in apps) and shutil.which("flatpak") \
+                and not getattr(self, "tried_refresh", False):
+            self.tried_refresh = True           # first run: the Flathub catalog is not on this PC yet
             self.message = "Preparando el catálogo por primera vez… puede tardar un minuto."
             self.worker.add("catalogo", "refresh")
+        self.apply_start()
         self.render()
+
+    def apply_start(self) -> None:
+        """Lo que pidió quien nos abrió: `--search texto` o `--open ID` (ayudante de .exe, bienvenida)."""
+        st, self.start = self.start, {}
+        if st.get("search"):
+            self.search.setText(st["search"])
+        elif st.get("open"):
+            app = find_app(self.apps, st["open"])
+            if app:
+                self.detail_id = app["id"]
+            else:
+                self.search.setText(st["open"].removeprefix("appstream://").removesuffix(".desktop"))
 
     def on_installed(self, ids: set) -> None:
         self.installed = ids
@@ -458,6 +667,9 @@ class Window(QWidget):
     # --- navegación
     def on_cat(self, cat: int) -> None:
         self.cat = cat
+        self.search.blockSignals(True)                 # choosing a section leaves the search
+        self.search.clear()
+        self.search.blockSignals(False)
         self.new_query()
 
     def new_query(self) -> None:
@@ -483,6 +695,10 @@ class Window(QWidget):
             elif item.layout():
                 Window.clear(item.layout())
 
+    def visible_apps(self) -> list[dict]:
+        hide = hidden_twins(self.apps, self.installed)
+        return [a for a in self.apps if a["id"] not in hide]
+
     def render(self) -> None:
         if self.detail_id and self.detail_id in self.by_id:
             self.pages.setCurrentIndex(1)
@@ -490,7 +706,7 @@ class Window(QWidget):
         else:
             self.pages.setCurrentIndex(0)
             self.render_list()
-        self.foot.setText(self.message or (f"{len(self.apps)} programas disponibles." if self.apps else ""))
+        self.foot.setText(self.message or (f"{len(self.visible_apps())} programas disponibles." if self.apps else ""))
 
     def render_list(self) -> None:
         self.clear(self.list_lay)
@@ -507,20 +723,38 @@ class Window(QWidget):
             lay.addWidget(fr)
             lay.addStretch(1)
             return
+        apps = self.visible_apps()
         q = self.search.text()
-        if not q.strip() and self.cat < 0:
-            rec = [self.by_id[i] for i in RECOMMENDED if i in self.by_id]
-            lay.addWidget(label("Recomendados por NANDI", "big"))
-            self.add_grid(lay, rec)
-            lay.addWidget(label("Todos los programas", "big"))
-            self.add_grid(lay, [a for a in self.apps if a not in rec][: self.limit], more_of=len(self.apps) - len(rec))
-        else:
-            found = search(self.apps, q, self.cat)
-            title = "Resultados" if q.strip() else CATEGORIES[self.cat][0]
-            lay.addWidget(label(f"{title} · {len(found)}", "big"))
+        if q.strip():
+            found = search(apps, q, -1)
+            lay.addWidget(label(f"Resultados · {len(found)}", "big"))
             if not found:
                 lay.addWidget(label("No encontré nada con eso. Probá con otra palabra, por ejemplo «fotos» o «música».",
                                     css_class="muted"))
+            self.add_grid(lay, found[: self.limit], more_of=len(found))
+        elif self.cat == MINE:
+            mine = [a for a in apps if a["id"] in self.installed]
+            lay.addWidget(label(f"Mis programas · {len(mine)}", "big"))
+            if not mine:
+                lay.addWidget(label("Todavía no instalaste nada desde acá. Los que instales aparecen en esta lista.",
+                                    css_class="muted"))
+            self.add_grid(lay, mine[: self.limit], more_of=len(mine))
+        elif self.cat == HOME:
+            by = {a["id"]: a for a in apps}
+            rec = [by[i] for i in RECOMMENDED if i in by]
+            nandi = [by[i] for i in NANDI_ORDER if i in by]
+            lay.addWidget(label("Recomendados por NANDI", "big"))
+            self.add_grid(lay, rec)
+            if nandi:
+                lay.addWidget(label("Programas de NANDI", "big"))
+                self.add_grid(lay, nandi)
+            shown = {a["id"] for a in rec + nandi}
+            rest = [a for a in apps if a["id"] not in shown]
+            lay.addWidget(label("Todos los programas", "big"))
+            self.add_grid(lay, rest[: self.limit], more_of=len(rest))
+        else:
+            found = search(apps, "", self.cat)
+            lay.addWidget(label(f"{CATEGORIES[self.cat][0]} · {len(found)}", "big"))
             self.add_grid(lay, found[: self.limit], more_of=len(found))
         lay.addStretch(1)
 
@@ -541,9 +775,10 @@ class Window(QWidget):
 
     def pixmap(self, app: dict, size: int) -> QPixmap:
         p = icon_path(app)
-        pm = QPixmap(p) if p else QPixmap()
+        pm = QPixmap(p) if p else QPixmap()               # JPEG XL needs qt6-imageformats; else the theme icon
         if pm.isNull():
-            pm = QIcon.fromTheme("application-x-executable").pixmap(size, size)
+            ic = theme_icon(app.get("stock", ""), "application-x-executable")
+            pm = ic.pixmap(size, size)
         return pm.scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
     def actions(self, app: dict) -> QHBoxLayout:
@@ -555,14 +790,23 @@ class Window(QWidget):
             b.setEnabled(False)
             row.addWidget(b)
         elif app["id"] in self.installed:
-            row.addWidget(button("Abrir", lambda _=False, i=app["id"]: self.run(i), "primary"))
+            row.addWidget(button("Abrir", lambda _=False, a=app: self.run(a), "primary"))
             row.addWidget(button("Quitar", lambda _=False, i=app["id"]: self.worker.add(i, "remove"), "remove"))
         else:
             row.addWidget(button("Instalar", lambda _=False, i=app["id"]: self.worker.add(i, "install"), "primary"))
         return row
 
-    def run(self, app_id: str) -> None:
-        QProcess.startDetached("flatpak", ["run", app_id])
+    def run(self, app: dict) -> None:
+        if app["src"] == "flatpak":
+            QProcess.startDetached("flatpak", ["run", app["id"]])
+            return
+        desk = app.get("desktop") or app["pkg"]
+        if shutil.which("gtk-launch"):
+            QProcess.startDetached("gtk-launch", [desk])
+        elif shutil.which("kioclient"):
+            QProcess.startDetached("kioclient", ["exec", f"{desk}.desktop"])
+        else:
+            QProcess.startDetached(app["pkg"], [])
 
     def card(self, app: dict) -> QFrame:
         fr = QFrame()
@@ -580,7 +824,7 @@ class Window(QWidget):
         text.setSpacing(2)
         t = label(app["name"], "cardTitle", wrap=False)
         s = label(app["summary"], css_class="muted", wrap=False)
-        s.setText(s.fontMetrics().elidedText(app["summary"], Qt.ElideRight, 280))
+        s.setText(s.fontMetrics().elidedText(app["summary"], Qt.ElideRight, 190))
         text.addWidget(t)
         text.addWidget(s)
         lay.addLayout(text, 1)
@@ -614,7 +858,7 @@ class Window(QWidget):
         text.addLayout(tags)
         top.addLayout(text, 1)
         lay.addLayout(top)
-        acts = self.actions(app, True)
+        acts = self.actions(app)
         acts.addStretch(1)
         lay.addLayout(acts)
         if app["shot"]:
@@ -625,8 +869,12 @@ class Window(QWidget):
             self.load_shot(app, shot)
         if app["desc"]:
             lay.addWidget(label(app["desc"].replace("\n", "<br>")))
-        lay.addWidget(label("Se instala desde Flathub, sin costo. Las capturas se cargan desde internet.",
-                            css_class="muted"))
+        if app["src"] == "pacman":
+            lay.addWidget(label("Viene de los repositorios de NandiOS, sin costo. Al instalar o quitar te pide tu "
+                                "contraseña. Se actualiza junto con el sistema (NandiOS Update).", css_class="muted"))
+        else:
+            lay.addWidget(label("Se instala desde Flathub, sin costo. Las capturas se cargan desde internet.",
+                                css_class="muted"))
         lay.addStretch(1)
 
     def load_shot(self, app: dict, target: QLabel) -> None:
@@ -648,9 +896,24 @@ class Window(QWidget):
         reply.finished.connect(done)
 
 
+def parse_args(argv: list[str]) -> dict:
+    """`--search TEXTO`, `--open ID`, o lo que mande el escritorio (`appstream://ID`)."""
+    out: dict = {}
+    it = iter(argv)
+    for a in it:
+        if a == "--search":
+            out["search"] = next(it, "")
+        elif a == "--open":
+            out["open"] = next(it, "")
+        elif a.startswith("appstream:") or ("." in a and not a.startswith("-")):
+            out["open"] = a
+    return out
+
+
 def main() -> int:
     app = make_app(APP_ID, sys.argv)
-    w = Window()
+    app.setDesktopFileName("nandios-tienda")            # same name as the launcher pinned in the taskbar
+    w = Window(parse_args(sys.argv[1:]))
     w.show()
     return app.exec()
 

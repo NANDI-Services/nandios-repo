@@ -57,8 +57,8 @@ KNOWN = [
     (("office", "word", "microsoft365"),
      "Microsoft Office no funciona en Linux. Tus archivos de Word, Excel y PowerPoint se abren con el paquete de "
      "oficina de NandiOS. También podés usar office.com en el navegador.", "office:writer"),
-    (("outlook",), "Para correo y calendario podés usar el navegador (outlook.com) o un programa de correo de la "
-     "Tienda de apps.", "office:mail"),
+    (("outlook",), "Para correo y calendario podés usar el navegador (outlook.com) o un programa de correo del "
+     "Centro de Programas.", "office:mail"),
     (("photoshop",), "Photoshop no funciona en Linux. Alternativas libres: GIMP o Krita.", "flatpak:org.gimp.GIMP"),
     (("illustrator", "coreldraw", "corel"), "Alternativa: Inkscape (dibujo vectorial).", "flatpak:org.inkscape.Inkscape"),
     (("premiere", "vegas", "filmora", "capcut"), "Alternativa: Kdenlive (edición de video).", "pacman:kdenlive"),
@@ -246,9 +246,9 @@ class ExeWindow(QWidget):
         self.log.hide()
         root.addWidget(self.log)
         footer = QHBoxLayout()
-        footer.addWidget(label("En NandiOS los programas se instalan desde la <b>Tienda de apps</b>, sin "
+        footer.addWidget(label("En NandiOS los programas se instalan desde el <b>Centro de Programas</b>, sin "
                                "archivos .exe.", css_class="muted"), 1)
-        footer.addWidget(button("Abrir la Tienda", lambda: self.store_search(self.name)))
+        footer.addWidget(button("Abrir el Centro de Programas", lambda: self.store_search(self.name)))
         footer.addWidget(button("Cerrar", self.close))
         root.addLayout(footer)
 
@@ -279,7 +279,7 @@ class ExeWindow(QWidget):
         elif kind == "flatpak":
             row.addWidget(button("Instalar", lambda: self.install(["flatpak", "install", "-y", "--noninteractive",
                                                                   "flathub", target]), "primary"))
-            row.addWidget(button("Ver en la Tienda", lambda: self.store_page(target)))
+            row.addWidget(button("Ver en el Centro", lambda: self.store_page(target)))
         elif kind == "pacman":
             row.addWidget(button("Instalar", lambda: self.install(["pkexec", "pacman", "-S", "--needed",
                                                                   "--noconfirm", target]), "primary"))
@@ -291,7 +291,7 @@ class ExeWindow(QWidget):
     def search_card(self) -> None:
         frame, c = card("hero")
         c.setContentsMargins(26, 22, 26, 22)
-        c.addWidget(label("Buscando la versión para NandiOS en la Tienda y en los programas de NandiOS…",
+        c.addWidget(label("Buscando la versión para NandiOS en el Centro de Programas y en los programas de NandiOS…",
                           "cardTitle"))
         self.results = QVBoxLayout()
         c.addLayout(self.results)
@@ -307,20 +307,20 @@ class ExeWindow(QWidget):
         if not flat and not repo:
             self.search_title.setText("No encontramos una versión para NandiOS")
             self.results.addWidget(label(
-                f"Buscamos «{term}» en la Tienda (Flathub) y en los programas de Arch y NandiOS. Probá "
-                "buscarlo con otro nombre en la Tienda, o abrirlo con la opción de abajo.", css_class="muted"))
+                f"Buscamos «{term}» en el Centro de Programas y en los programas de Arch y NandiOS. Probá "
+                "buscarlo con otro nombre en el Centro de Programas, o abrirlo con la opción de abajo.", css_class="muted"))
             row = QHBoxLayout()
-            row.addWidget(button("Buscar en la Tienda", lambda: self.store_search(term), "primary"))
+            row.addWidget(button("Buscar en el Centro", lambda: self.store_search(term), "primary"))
             row.addStretch(1)
             self.results.addLayout(row)
             return
         self.search_title.setText("Encontramos esto para NandiOS")
         if flat:
-            self.results.addWidget(label("En la Tienda de apps (Flathub)", css_class="muted"))
+            self.results.addWidget(label("En el Centro de Programas", css_class="muted"))
             for name, app_id, desc in flat:
                 row = QHBoxLayout()
                 row.addWidget(label(f"<b>{name}</b><br><span style='color:{STEEL}'>{desc}</span>"), 1)
-                row.addWidget(button("Ver en la Tienda", lambda _=False, a=app_id: self.store_page(a)))
+                row.addWidget(button("Ver en el Centro", lambda _=False, a=app_id: self.store_page(a)))
                 row.addWidget(button("Instalar", lambda _=False, a=app_id: self.install(
                     ["flatpak", "install", "-y", "--noninteractive", "flathub", a]), "primary"))
                 self.results.addLayout(row)
@@ -357,11 +357,11 @@ class ExeWindow(QWidget):
 
     # ---------------------------------------------------------- actions
     def store_page(self, app_id: str) -> None:
-        """The app's page in the Tienda de apps (Discover)."""
-        launch(self, ["plasma-discover", f"appstream://{app_id}"], ["unigetui"])
+        """The app's page in the Centro de Programas."""
+        launch(self, ["nandios-programas", "--open", app_id], ["plasma-discover", f"appstream://{app_id}"])
 
     def store_search(self, term: str) -> None:
-        launch(self, ["plasma-discover", "--search", term], ["unigetui"])
+        launch(self, ["nandios-programas", "--search", term], ["plasma-discover", "--search", term])
 
     def open_cmd(self, cmd: str) -> None:
         parts = cmd.split()

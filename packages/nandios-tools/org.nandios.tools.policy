@@ -82,4 +82,21 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-vpn-helper</annotate>
   </action>
+
+  <!-- Centro de Programas: install/remove programs from the repositories.
+       Password once. The helper only runs pacman -S --needed / -Rs on a
+       validated package name, never -Sy. -->
+  <action id="org.nandios.programas">
+    <description>Install or remove programs</description>
+    <description xml:lang="es">Instalar o quitar programas</description>
+    <message>Authentication is required to install or remove programs</message>
+    <message xml:lang="es">Se necesita tu contraseña para instalar o quitar programas</message>
+    <icon_name>system-software-install</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-programas-helper</annotate>
+  </action>
 </policyconfig>

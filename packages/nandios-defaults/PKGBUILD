@@ -4,7 +4,7 @@
 # Shipping them as a package means every fix here also reaches installed
 # PCs through a normal update. See docs/12-ajustes-de-fabrica.md.
 pkgname=nandios-defaults
-pkgver=1.5.1
+pkgver=1.6.0
 pkgrel=1
 pkgdesc="NandiOS factory defaults: audio firmware, zram, cache cleanup, power profiles, screen sharing, Num Lock, dual-boot clock, Ctrl+Shift+Esc, printers, Office file defaults, graphics driver, gaming setup, fallback browser"
 arch=('any')
@@ -32,10 +32,9 @@ depends=(
   'nandios-tools'
   # 8. Task manager (Ctrl+Shift+Esc), with per-program network use and sensors
   'mission-center' 'nethogs' 'lm_sensors'
-  # 17. Tienda de apps like a phone's: KDE Discover, Flathub only. Never with
-  #     packagekit-qt6 (its pacman backend, "not recommended" by Arch: partial
-  #     upgrades); system updates stay with NandiOS Update.
-  'discover' 'flatpak-kcm'
+  # 17. Centro de Programas (nandios-tools) replaced KDE Discover in 1.6.0; its
+  #     launcher is nandios-tienda.desktop. Per-app Flatpak permissions stay.
+  'flatpak-kcm'
   # 16. Seguridad de NandiOS: firewall, antivirus, protected browsing (docs/24)
   'nandios-security'
   # 15. Apps chosen in the installer, installed on the first boot with internet
@@ -83,7 +82,7 @@ sha256sums=('a6c85ccdf696da7976e8e3fac2af1330d04c0e4ee7ebaa26a63cae6362888edb'
             '589edb8427c349864ba4be13a92cfb50412405f4ee7bed0917bd6b5b74dbb71b'
             '63a1cb406e7015520408abb5ee0e82c75700ce476d518d8750d6ba41e8d14f8d'
             'c8f28022777c72deae18463d15f5f25fd5b86bed312c80b4bac6edf71ee7e00a'
-            'ffcdf47b1694906ceef8cb8d01a30fb29391eca8ca48b981e6d85c5c9cb665d7'
+            'a9e39332445d557b521686194b1cb953e7982da1e92574f79d6f99ef91fd1f90'
             'd1a5c544751ee88f3c359485dfa998924a0c14e27ae51488fdfc4d3627d2b80f')
 
 package() {

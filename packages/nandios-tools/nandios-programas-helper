@@ -1,0 +1,52 @@
+#!/bin/bash
+# Centro de Programas: instalar y quitar programas de los repositorios, como root (pkexec).
+#
+# Solo dos operaciones, con el nombre del paquete validado:
+#   install PAQUETE   -> pacman -S --needed --noconfirm PAQUETE   (nunca -Sy ni -Syu)
+#   remove  PAQUETE   -> pacman -Rs --noconfirm PAQUETE           (nunca -Rc, -d ni -Rdd)
+# Quitar solo vale para paquetes que tienen un programa con ícono en el menú.
+# Si falla, imprime una línea «ERR:codigo» que el Centro traduce a un mensaje claro.
+set -u
+export LC_ALL=C
+
+verb=${1:-}
+pkg=${2:-}
+
+err() { echo "ERR:$1"; exit 1; }
+
+[[ $pkg =~ ^[a-z0-9][a-z0-9@._+-]*$ ]] || err bad
+case $pkg in nandios-*|nandi-*) err system ;; esac
+[ -e /var/lib/pacman/db.lck ] && err lock
+
+# Mapea la salida de pacman a un código; si no reconoce nada, deja el texto crudo.
+classify() {
+  local out=$1
+  case $out in
+    *"unable to lock database"*)                                  err lock ;;
+    *"target not found"*)                                         err notfound ;;
+    *"breaks dependency"*|*"required by"*|*"is required"*)        err deps ;;
+    *"are in conflict"*|*"conflicting files"*|*"exists in filesystem"*) err conflict ;;
+    *"No space left"*)                                            err space ;;
+    *"failed retrieving file"*|*"error: failed to commit"*|*"unresolvable"*|*"could not satisfy dependencies"*|*"error: failed to prepare transaction"*)
+                                                                  err update ;;
+  esac
+  echo "$out" | tail -n 5
+  exit 1
+}
+
+case $verb in
+  install)
+    repo=$(pacman -Si "$pkg" 2>/dev/null | awk '/^Repository/ {print $3; exit}')
+    case $repo in core|extra|multilib|nandios) ;; *) err notfound ;; esac
+    out=$(pacman -S --needed --noconfirm "$pkg" 2>&1) || classify "$out"
+    ;;
+  remove)
+    pacman -Qq "$pkg" >/dev/null 2>&1 || exit 0
+    pacman -Qlq "$pkg" 2>/dev/null | grep -q '^/usr/share/applications/.*\.desktop$' || err system
+    out=$(pacman -Rs --noconfirm "$pkg" 2>&1) || classify "$out"
+    ;;
+  *)
+    err bad
+    ;;
+esac
+echo "OK"

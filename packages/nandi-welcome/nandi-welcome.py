@@ -90,7 +90,7 @@ def launch(parent: QWidget, *commands: list[str]) -> None:
             QProcess.startDetached(cmd[0], cmd[1:])
             return
     QMessageBox.information(parent, "No disponible",
-                            f"No se encontró «{commands[0][0]}». Podés instalarlo desde la Tienda de apps.")
+                            f"No se encontró «{commands[0][0]}». Podés instalarlo desde el Centro de Programas.")
 
 
 def current_scheme() -> str:
@@ -180,9 +180,9 @@ class FirstSteps(QWidget):
         grid.setContentsMargins(4, 20, 16, 4)
         grid.setSpacing(16)
         cards = [
-            card("Tienda de apps",
-                 "Como en el celular: buscá por nombre o mirá las categorías y tocá Instalar. Sin contraseñas.",
-                 [button("Abrir la tienda", lambda: launch(self, ["plasma-discover"], ["unigetui"]), primary=True)]),
+            card("Centro de Programas",
+                 "Como en el celular: buscá por nombre o mirá las categorías de la izquierda y tocá Instalar.",
+                 [button("Abrir el Centro de Programas", lambda: launch(self, ["nandios-programas"], ["plasma-discover"]), primary=True)]),
             card("Impresoras y escáner",
                  "Agregá una impresora o escaneá documentos. La mayoría se detectan solas por USB o red.",
                  [button("Impresoras", lambda: launch(self, ["systemsettings", "kcm_printer_manager"])),
@@ -299,13 +299,13 @@ GUIDE = [
         ("system-software-install", "Instalar programas",
          "Como el celular: se instalan desde una tienda, sin bajar instaladores de páginas web.",
          "<ul>"
-         "<li>Abrí la <b>Tienda de apps</b>: como Play Store, con categorías (Juegos, Internet, Oficina, "
-         "Multimedia…), capturas y reseñas. Buscá por nombre y tocá <b>Instalar</b>.</li>"
+         "<li>Abrí el <b>Centro de Programas</b>: como Play Store, con categorías a la izquierda (Juegos, Internet, Oficina, "
+         "Música y video…) y capturas. Buscá por nombre y tocá <b>Instalar</b>.</li>"
          "<li>En <b>Instalado</b> ves lo que tenés y lo podés quitar. Las actualizaciones las hace solo "
          "NandiOS Update.</li>"
          "<li>¿Te llegó un archivo <b>.exe</b>? Hacele doble clic: NandiOS te dice si ya tenés algo "
          "parecido, si existe para NandiOS o si se puede abrir igual.</li></ul>",
-         "Abrir la Tienda", ["plasma-discover"]),
+         "Abrir el Centro de Programas", ["nandios-programas"]),
     ]),
     ("Tu día a día", "Trabajo, celular, impresora y juegos.", [
         ("x-office-document", "Word, Excel y PowerPoint",
@@ -314,8 +314,8 @@ GUIDE = [
          "<li>Se abren con el <b>paquete de oficina que elegiste al instalar</b>: LibreOffice (Writer, "
          "Calc, Impress) o las apps Craft (WordCraft, GridCraft, DeckCraft).</li>"
          "<li>Abren y guardan archivos de Word (.docx), Excel (.xlsx) y PowerPoint (.pptx).</li>"
-         "<li>¿No elegiste ninguno? Instalalo cuando quieras desde la <b>Tienda de apps</b>.</li></ul>",
-         "Abrir mi procesador de textos", [["libreoffice", "--writer"], ["wordcraft"], ["plasma-discover"]]),
+         "<li>¿No elegiste ninguno? Instalalo cuando quieras desde el <b>Centro de Programas</b>.</li></ul>",
+         "Abrir mi procesador de textos", [["libreoffice", "--writer"], ["wordcraft"], ["nandios-programas"]]),
         ("smartphone", "Mi celular",
          "Mirá y manejá tu Android desde la computadora, como en una Mac con un iPhone.",
          "<ol>"

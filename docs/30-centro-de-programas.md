@@ -1,4 +1,4 @@
-# 30 · Centro de Programas (`nandios-tools` 1.8.0)
+# 30 · Centro de Programas (`nandios-tools` 1.9.0)
 
 Pedido: una tienda **propia y simple**, no para vender nada: un lugar donde
 encontrar programas, con la estética de NandiOS. Por eso **no se llama
@@ -60,20 +60,63 @@ programas, como Spotify, son gratis de instalar pero tienen planes pagos).
 - **Errores en criollo:** sin internet, sin espacio, sin permiso, programa que
   ya no existe.
 
-## Dónde está
+## V2 (`nandios-tools` 1.9.0, `nandios-defaults` 1.6.0)
 
-Menú de aplicaciones: **Centro de Programas** (palabras clave: tienda, store,
-play, apps, instalar, descargar, gratis…), así que se encuentra buscando
-«tienda». **Todavía no reemplaza a Discover**: la «Tienda de apps» sigue
-anclada donde estaba hasta que se pruebe. Cuando se decida, el cambio es en
-`nandios-tienda.desktop` (`Exec` y `Name`), que es a lo que apuntan el
-escritorio, la barra, el menú de inicio y la bienvenida.
+Pedido: sumar los programas de Arch y de NANDI, reemplazar a Discover y poner
+las categorías en una **barra lateral con íconos**.
 
-## Pendiente (V2 y V3)
+- **Barra lateral** (a la izquierda): *Inicio*, *Mis programas* (lo instalado,
+  de las dos fuentes, para poder quitarlo) y las 8 categorías, cada una con su
+  ícono del tema (`applications-internet`, `-multimedia`, `-graphics`, `-office`,
+  `-games`, `-education`, `-development`, `-utilities`). Elegir una sección
+  limpia el buscador; buscar busca en todo. *Inicio* muestra **Recomendados por
+  NANDI**, **Programas de NANDI** y todos los demás.
+- **Tres fuentes, una sola lista:**
+  1. **Flathub** (como en V1, sin contraseña para administradores).
+  2. **Repos de Arch**: catálogo de `archlinux-appstream-data`
+     (`/usr/share/swcatalog/xml/*.xml.gz`, ~1.400 programas con escritorio, ya
+     traducidos al español en gran parte). Cada uno trae su `<pkgname>`.
+  3. **Programas de NANDI** (Wordcraft, Gridcraft, Deckcraft, PDFcraft,
+     Mailcraft, LocalSend, RustDesk): el repo `[nandios]` no trae AppStream, así
+     que son una lista fija en `NANDI_APPS`.
+- **Sin repetidos:** si un programa está en Flathub y en Arch (mismo id de
+  AppStream o mismo nombre) se muestra **una sola vez**, el de Flathub, salvo
+  que ya lo tengas instalado desde Arch (entonces se ve ese, para que nunca diga
+  «Instalar» sobre algo instalado, como VLC o Chromium).
+- **Instalar/quitar de los repos:** `pkexec /usr/lib/nandios/nandios-programas-helper
+  install|remove PAQUETE`. **Pide la contraseña una vez** (polkit
+  `org.nandios.programas`, `auth_admin_keep`). El ayudante valida el nombre,
+  rechaza `nandios-*`/`nandi-*`, exige que el paquete esté en `core`, `extra`,
+  `multilib` o `nandios`, y solo ejecuta `pacman -S --needed --noconfirm` o
+  `pacman -Rs --noconfirm`: **nunca `-Sy`** (evita actualizaciones a medias;
+  el sistema lo actualiza NandiOS Update). Quitar solo vale para paquetes con
+  programa en el menú; si otro paquete lo necesita, pacman se niega y se avisa
+  («es parte de NandiOS»).
+- **Errores en criollo** (`ERR:lock|update|deps|conflict|notfound|space`):
+  *NandiOS se está actualizando*, *actualizá NandiOS primero*, etc.
+- **Abrir** (Arch/NANDI): `gtk-launch ID` (o `kioclient exec`); Flathub:
+  `flatpak run`.
+- **Íconos de Arch:** vienen en **JPEG XL** (`.jxl`); Qt los lee con
+  `qt6-imageformats` (ahora dependencia de `nandios-tools`). Si no se puede, se
+  usa el ícono del tema y, al final, uno genérico.
+- **Caché** `programas-index-v2.json`, con clave = fecha y tamaño de **todos**
+  los catálogos.
+- **Se abre con pedidos:** `nandios-programas --search TEXTO`, `--open ID`
+  o `appstream://ID` (con o sin `.desktop`, o nombre de paquete). Lo usan el
+  ayudante de `.exe` («Ver en el Centro») y la bienvenida.
+- **Reemplazo de Discover:** `nandios-tienda.desktop` (en `nandios-defaults`) ahora
+  se llama **Centro de Programas** y ejecuta `nandios-programas`. Conserva el
+  nombre de archivo, así el ícono del escritorio, el anclado de la barra y el
+  favorito del menú de inicio se migran solos. La ventana usa el nombre de
+  escritorio `nandios-tienda` para no duplicar el ícono en la barra. Se sacó
+  el `.desktop` propio de `nandios-tools` (evita dos entradas en el menú).
+  `nandios-defaults` ya **no depende de `discover`** (queda `flatpak-kcm`);
+  en las PCs que ya lo tienen sigue instalado y se abre buscándolo por nombre.
+- **Actualizaciones:** los programas de Arch y de Flathub ya los actualiza
+  NandiOS Update (`pacman -Syu` + Flatpak): no hay que hacer nada más.
 
-- **Programas de Arch y de `[nandios]`** (con AppStream de Arch y un ayudante de
-  polkit: solo `pacman -S --needed`, nunca `-Sy`), una sola tarjeta por programa
-  aunque esté en dos fuentes.
-- Actualizaciones de los programas dentro de NandiOS Update.
-- Que el ayudante de `.exe` abra directo la ficha del programa equivalente.
-- "Instalado" no detecta lo instalado con pacman, solo lo de Flatpak.
+## Pendiente
+
+- Probar en una PC real: instalar y quitar un programa de Arch, los íconos
+  `.jxl`, el ícono único en la barra de tareas.
+- Programas de AUR o de otras fuentes: no previsto.
