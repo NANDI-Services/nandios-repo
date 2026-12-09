@@ -22,7 +22,7 @@ from PySide6.QtGui import (
     QPixmap,
 )
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
+    QApplication, QCheckBox, QDialog, QMenu, QSystemTrayIcon, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
     QLineEdit, QMessageBox, QProgressBar, QPushButton, QScrollArea, QTabWidget, QVBoxLayout,
     QWidget,
 )
@@ -1603,6 +1603,40 @@ class Centro(QWidget):
         root.addLayout(foot)
 
 
+class CentroTray(QObject):
+    """The NANDI icon next to the clock (like Windows Security): click opens the
+    Centro de control, right click has the everyday shortcuts. Runs from the
+    login autostart (`nandi-welcome --tray`); the window is built on demand and
+    destroyed on close, so nothing keeps working in the background."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.win: Centro | None = None
+        self.tray = QSystemTrayIcon(QIcon.fromTheme("nandios-logo", QIcon.fromTheme("preferences-system")))
+        self.tray.setToolTip("NandiOS · Centro de control")
+        menu = QMenu()
+        menu.addAction("Abrir el Centro de control", self.open)
+        menu.addSeparator()
+        for text, cmd in (("Mi celular", ["nandi-celular"]), ("Seguridad", ["nandios-seguridad"]),
+                          ("Actualizaciones", ["nandios-update"]), ("Programas", ["nandios-programas"]),
+                          ("¿Algo no anda?", ["nandios-ayuda"])):
+            menu.addAction(text, lambda c=cmd: launch(None, c))
+        self.menu = menu
+        self.tray.setContextMenu(menu)
+        self.tray.activated.connect(lambda r: self.open() if r in (QSystemTrayIcon.Trigger,
+                                                                     QSystemTrayIcon.DoubleClick) else None)
+        self.tray.show()
+
+    def open(self) -> None:
+        if self.win is None:
+            self.win = Centro()
+            self.win.setAttribute(Qt.WA_DeleteOnClose)
+            self.win.destroyed.connect(lambda: setattr(self, "win", None))
+        self.win.show()
+        self.win.raise_()
+        self.win.activateWindow()
+
+
 # ---------------------------------------------------------------- window
 class Welcome(QWidget):
     def __init__(self) -> None:
@@ -1694,10 +1728,16 @@ def main() -> int:
         return 0
     app = QApplication(sys.argv)
     app.setApplicationName(APP_ID)
-    app.setDesktopFileName("nandios-centro" if "--centro" in sys.argv else APP_ID)
+    app.setDesktopFileName("nandios-centro" if "--centro" in sys.argv or "--tray" in sys.argv else APP_ID)
     families = set(QFontDatabase.families())
     app.setFont(QFont(BODY_FONT if BODY_FONT in families else app.font().family(), 10))
     app.setStyleSheet(STYLE)
+    if "--tray" in sys.argv:
+        if not QSystemTrayIcon.isSystemTrayAvailable() and not os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+            return 0
+        app.setQuitOnLastWindowClosed(False)
+        tray = CentroTray()                              # noqa: F841 (kept alive by the event loop)
+        return app.exec()
     w = Centro() if "--centro" in sys.argv else AppsWindow() if "--apps" in sys.argv else Welcome()
     w.show()
     return app.exec()

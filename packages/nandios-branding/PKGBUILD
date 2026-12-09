@@ -5,7 +5,7 @@
 # the nandios-logo icon and the GRUB theme. System defaults only: users' own
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
-pkgver=1.5.0
+pkgver=1.5.1
 pkgrel=1
 # Papirus folder colour: paleorange = muted amber (goes with Warm Gold).
 # For dark slate instead: bluegrey or nordic.
@@ -100,7 +100,7 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
             '59ad4b6ffaa6e173be151098d29886e50ce930651365eeddbe5b44cdc6519c02'
             '0ca2e7930e8c669467b2c77c7640c40b676981a6049298a18f4ae4c1283b9396'
             'c68df3c8cb95ec37045c82541c893139bb13b267555ef54f5eb5fe58f0ed174d'
-            'b1d53609b89031b983a3989b71fecc09ca19da3e19303e39e8b49a18575dbf8b'
+            'b752869133d35ad4ae75b56702c7ff07954175026f1ab8672bc0c954fc510e5b'
             '0545d05a4172272e4a943d77414f70f1ce65af714cfeae40b7c792a615dbc4bd')
 
 build() {

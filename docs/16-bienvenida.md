@@ -248,3 +248,14 @@ día a día la Bienvenida era demasiado: hacía falta un lugar aparte.
   a la Bienvenida. Es la misma app con otra ventana (ícono propio en la barra).
   La Bienvenida tiene un botón dorado **Centro de control** arriba.
 
+
+### Ícono junto al reloj y en el escritorio (`nandi-welcome` 1.7.0, `nandios-branding` 1.5.1)
+
+Como Seguridad de Windows: el **isotipo de NANDI** aparece junto al reloj. Clic
+abre el Centro de control; clic derecho trae atajos (Mi celular, Seguridad,
+Actualizaciones, Programas, «¿Algo no anda?»). Arranca con
+`/etc/xdg/autostart/nandi-welcome-tray.desktop` (`nandi-welcome --tray`), sin
+servicio ni `.install`, así que llega con un update normal. La ventana se crea al
+abrirla y se destruye al cerrarla: no queda nada trabajando en segundo plano
+(solo el ícono). Además, `nandios-desktop-setup` copia **«Centro de control»** al
+escritorio (una vez por usuario, como los demás íconos).

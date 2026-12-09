@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Centro de control (ícono junto al reloj)
+Comment=Acceso rápido al Centro de control de NandiOS
+Exec=nandi-welcome --tray
+Icon=nandios-logo
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
