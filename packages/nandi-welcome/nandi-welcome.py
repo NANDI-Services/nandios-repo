@@ -31,6 +31,7 @@ APP_ID = "nandi-welcome"
 SUPPORT_URL = "https://nandi.com.ar"
 AUTOSTART_FILE = Path.home() / ".config" / "autostart" / f"{APP_ID}.desktop"
 LIVE_SESSION = Path("/run/archiso").exists()
+STATE_FILE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "nandios" / "welcome.json"
 
 DEEP_NAVY, NAVY_LIFTED, NAVY_MEDIUM, NAVY_BORDER = "#152331", "#1A2B3C", "#1E3347", "#2B3B4B"
 GOLD, DEEP_GOLD, WHITE, STEEL, SLATE = "#C18E3A", "#9E732E", "#FFFFFF", "#A0AEC0", "#64748B"
@@ -73,6 +74,8 @@ QPushButton[choice="true"] {{ padding: 10px 14px; }}
 QPushButton[choice="true"]:checked {{ border: 2px solid {GOLD}; background: {NAVY_LIFTED}; }}
 QLineEdit {{ background: {NAVY_LIFTED}; border: 1px solid {NAVY_BORDER}; border-radius: 6px; padding: 9px 12px; }}
 QLineEdit:focus {{ border-color: {GOLD}; }}
+QPushButton#ghost {{ background: transparent; border: none; color: {STEEL}; padding: 6px 10px; font-weight: 400; }}
+QPushButton#ghost:hover {{ color: {GOLD}; }}
 QWidget#plain {{ background: transparent; }}
 QFrame#row {{ background: transparent; border: none; border-bottom: 1px solid {NAVY_BORDER}; }}
 QFrame#tile {{ background: {NAVY_LIFTED}; border: 2px solid transparent; border-radius: 10px; }}
@@ -108,6 +111,31 @@ def apply_mode(dark: bool) -> None:
     changeicons = "/usr/lib/plasma-changeicons"
     if os.access(changeicons, os.X_OK):
         subprocess.run([changeicons, icons], capture_output=True)
+
+
+def load_state() -> dict:
+    """What the person chose in the checklist (skipped steps) and one-time flags."""
+    try:
+        data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(data: dict) -> None:
+    try:
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_text(json.dumps(data), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def set_skipped(key: str, skipped: bool) -> None:
+    st = load_state()
+    keys = set(st.get("skipped", []))
+    keys.add(key) if skipped else keys.discard(key)
+    st["skipped"] = sorted(keys)
+    save_state(st)
 
 
 def autostart_enabled() -> bool:
@@ -189,7 +217,10 @@ class FirstSteps(QWidget):
                   button("Escáner", lambda: launch(self, ["skanpage"]))]),
             card("Mi celular",
                  "Mirá y manejá tu Android desde la computadora, o mostrá la pantalla de tu iPhone.",
-                 [button("Abrir Mi celular", lambda: launch(self, ["nandi-celular"], ["kdeconnect-app"]))]),
+                 [button("Abrir Mi celular", lambda: launch(self, ["nandi-celular"], ["kdeconnect-app"]), primary=True)]),
+            card("Mis VPN",
+                 "Mirá y prendé tus VPN (WireGuard, OpenVPN, Cloudflare WARP). También están junto al reloj.",
+                 [button("Abrir Mis VPN", lambda: launch(self, ["nandios-vpn"]))]),
             self.games_card(),
             card("Cámara y micrófono",
                  "Antes de una videollamada (Meet, Zoom, Teams, WhatsApp): fijate que te vean y te escuchen.",
@@ -846,7 +877,10 @@ def pc_checks() -> dict[str, bool]:
 
 
 class Checklist(QFrame):
-    """Ticks itself as each thing gets done; a button next to what is missing."""
+    """Ticks itself as each thing gets done; a button next to what is missing.
+    Every step can be skipped (it counts as done, with «Deshacer»). When all are
+    done or skipped it folds into one line and the Bienvenida stops opening by
+    itself: the everyday things live in the Centro de control."""
 
     def __init__(self, page: QWidget, on_wifi) -> None:
         super().__init__()
@@ -855,14 +889,28 @@ class Checklist(QFrame):
         lay.setContentsMargins(22, 18, 22, 18)
         lay.setSpacing(8)
         head = QHBoxLayout()
-        head.addWidget(label("Tu PC está lista", "cardTitle"))
+        self.title = label("Tu PC está lista", "cardTitle")
+        head.addWidget(self.title)
         head.addStretch(1)
         self.count = label("", css_class="muted", wrap=False)
         head.addWidget(self.count)
+        self.fold = button("Ver pasos", self.toggle_fold)
+        self.fold.setObjectName("ghost")
+        self.fold.hide()
+        head.addWidget(self.fold)
         lay.addLayout(head)
+        self.note = label("", css_class="muted")
+        self.note.hide()
+        lay.addWidget(self.note)
+        self.body = QWidget()
+        self.body.setObjectName("plain")
+        body = QVBoxLayout(self.body)
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(8)
+        lay.addWidget(self.body)
         self.total = bar()
-        lay.addWidget(self.total)
-        lay.addSpacing(4)
+        body.addWidget(self.total)
+        body.addSpacing(4)
         items = [
             ("internet", "Conectada a internet", "Para descargar tus apps y las actualizaciones.",
              "Conectar a Wi-Fi", on_wifi),
@@ -877,6 +925,8 @@ class Checklist(QFrame):
              "Agregar impresora", lambda: launch(page, ["systemsettings", "kcm_printer_manager"])),
         ]
         self.items = {}
+        self.unfolded = False
+        self.last: dict = {}
         for key, title, todo, action, fn in items:
             row = QHBoxLayout()
             row.setSpacing(12)
@@ -892,8 +942,17 @@ class Checklist(QFrame):
             b = button(action, fn) if action else None
             if b:
                 row.addWidget(b, alignment=Qt.AlignVCenter)
-            lay.addLayout(row)
-            self.items[key] = (mark, hint, b, todo)
+            skip = undo = None
+            if key != "apps":                       # the apps arrive by themselves: nothing to skip
+                skip = button("Saltear", lambda _=False, k=key: self.skip(k, True))
+                skip.setObjectName("ghost")
+                undo = button("Salteado · Deshacer", lambda _=False, k=key: self.skip(k, False))
+                undo.setObjectName("ghost")
+                undo.hide()
+                row.addWidget(skip, alignment=Qt.AlignVCenter)
+                row.addWidget(undo, alignment=Qt.AlignVCenter)
+            body.addLayout(row)
+            self.items[key] = (mark, hint, b, skip, undo)
         self.relay = Relay()
         self.relay.result.connect(self.show_checks)
         self.check()
@@ -904,18 +963,58 @@ class Checklist(QFrame):
     def check(self) -> None:
         in_background(pc_checks, self.relay.result)
 
+    def skip(self, key: str, skipped: bool) -> None:
+        set_skipped(key, skipped)
+        self.show_checks(self.last)
+
+    def toggle_fold(self) -> None:
+        self.unfolded = not self.unfolded
+        self.show_checks(self.last)
+
     def show_checks(self, res: dict) -> None:
+        self.last = res
+        skipped = set(load_state().get("skipped", []))
         done = 0
-        for key, (mark, hint, b, todo) in self.items.items():
+        for key, (mark, hint, b, skip, undo) in self.items.items():
             ok = res.get(key, False)
-            done += ok
+            sk = key in skipped and not ok
+            done += ok or sk
             mark.setText(f"<span style='color:{OK_GREEN}; font-size:18px'>✔</span>" if ok
+                         else f"<span style='color:{STEEL}; font-size:18px'>–</span>" if sk
                          else f"<span style='color:{STEEL}; font-size:18px'>○</span>")
-            hint.setVisible(not ok)
+            hint.setVisible(not ok and not sk)
             if b:
-                b.setVisible(not ok)
-        self.count.setText(f"{done} de {len(self.items)} listos")
-        self.total.setValue(int(1000 * done / len(self.items)))
+                b.setVisible(not ok and not sk)
+            if skip:
+                skip.setVisible(not ok and not sk)
+                undo.setVisible(sk)
+        total = len(self.items)
+        complete = bool(res) and done == total
+        self.count.setText("" if complete else f"{done} de {total} listos")
+        self.total.setValue(int(1000 * done / total))
+        self.title.setText("✔ Tu PC está lista" if complete else "Tu PC está lista")
+        self.fold.setVisible(complete)
+        self.fold.setText("Ocultar pasos" if self.unfolded else "Ver pasos")
+        self.body.setVisible(not complete or self.unfolded)
+        self.total.setVisible(not complete)
+        if complete and not LIVE_SESSION:
+            st = load_state()
+            if not st.get("autostart_off"):          # one time: the Bienvenida stops opening by itself
+                set_autostart(False)
+                st["autostart_off"] = True
+                save_state(st)
+            self.note.setText("Listo. Esta ventana ya no se abre sola al encender. Lo de todos los días "
+                              "(celular, seguridad, impresoras, copias) está en el <b>Centro de control</b>.")
+            self.note.show()
+        else:
+            self.note.hide()
+
+
+def checklist_complete() -> bool:
+    """Everything ticked or skipped (used to not open the Bienvenida at login anymore)."""
+    res = pc_checks()
+    skipped = set(load_state().get("skipped", []))
+    return all(ok or k in skipped for k, ok in res.items())
 
 
 # --- Wi-Fi --------------------------------------------------------------
@@ -1477,6 +1576,33 @@ class AppsWindow(QWidget):
         self.wifi.setVisible(self.apps.state == "waiting")
 
 
+# ---------------------------------------------------------------- Centro de control
+class Centro(QWidget):
+    """Everyday things in one place (phone, security, printers, backups, updates,
+    VPN, programs, "algo no anda"), apart from the first-boot Bienvenida."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Centro de control")
+        self.setWindowIcon(QIcon.fromTheme("preferences-system", QIcon.fromTheme("nandios-logo")))
+        self.resize(900, 680)
+        self.setMinimumSize(700, 520)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(32, 26, 32, 20)
+        root.setSpacing(10)
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        titles.addWidget(label("Centro de control", "title", wrap=False))
+        titles.addWidget(label("Lo que usás todos los días, en un solo lugar.", "subtitle", wrap=False))
+        root.addLayout(titles)
+        root.addWidget(FirstSteps(), 1)
+        foot = QHBoxLayout()
+        foot.addWidget(button("Abrir la Bienvenida", lambda: launch(self, [APP_ID])))
+        foot.addStretch(1)
+        foot.addWidget(button("Cerrar", self.close))
+        root.addLayout(foot)
+
+
 # ---------------------------------------------------------------- window
 class Welcome(QWidget):
     def __init__(self) -> None:
@@ -1498,12 +1624,14 @@ class Welcome(QWidget):
         titles = QVBoxLayout()
         titles.setSpacing(2)
         titles.addWidget(label("Bienvenido a NandiOS", "title", wrap=False))
-        titles.addWidget(label("Tu sistema está listo. Estos son los primeros pasos.", "subtitle", wrap=False))
+        titles.addWidget(label("Tu sistema está listo. Personalizalo a tu gusto.", "subtitle", wrap=False))
         header.addLayout(titles)
         header.addStretch(1)
         self.dark = current_scheme() != "NandiLight"
         self.mode_button = button("", self.toggle_mode)
         self.update_mode_button()
+        header.addWidget(button("Centro de control", lambda: launch(self, [APP_ID, "--centro"]), primary=True),
+                         alignment=Qt.AlignTop)
         header.addWidget(self.mode_button, alignment=Qt.AlignTop)
         root.addLayout(header)
 
@@ -1519,7 +1647,6 @@ class Welcome(QWidget):
         self.personalize = Personalize(self.set_mode)
         self.personalize.mode.set_current(self.dark)
         tabs.addTab(self.personalize, "Personalizá tu PC")
-        tabs.addTab(FirstSteps(), "Primeros pasos")
         tabs.addTab(QuickGuide(), "Guía rápida")
         tabs.addTab(Support(), "Soporte técnico NANDI")
         tabs.addTab(About(), "Quiénes somos")
@@ -1562,13 +1689,16 @@ def main() -> int:
         if LIVE_SESSION or not apps_pending() or autostart_enabled():
             return 0
         sys.argv.append("--apps")
+    # Login: once every step is done or skipped the Bienvenida stays closed.
+    if "--autostart" in sys.argv and not LIVE_SESSION and checklist_complete():
+        return 0
     app = QApplication(sys.argv)
     app.setApplicationName(APP_ID)
-    app.setDesktopFileName(APP_ID)
+    app.setDesktopFileName("nandios-centro" if "--centro" in sys.argv else APP_ID)
     families = set(QFontDatabase.families())
     app.setFont(QFont(BODY_FONT if BODY_FONT in families else app.font().family(), 10))
     app.setStyleSheet(STYLE)
-    w = AppsWindow() if "--apps" in sys.argv else Welcome()
+    w = Centro() if "--centro" in sys.argv else AppsWindow() if "--apps" in sys.argv else Welcome()
     w.show()
     return app.exec()
 

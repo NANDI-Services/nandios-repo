@@ -1,13 +1,13 @@
 # Maintainer: NandiOS <repo@rettercorp.com>
 #
-# NandiOS welcome app (Python 3 + PySide6): Personalizá tu PC (the apps chosen
+# NandiOS welcome app and Centro de control (Python 3 + PySide6): Personalizá tu PC (the apps chosen
 # in the installer arriving, a self-ticking checklist, Wi-Fi, size, light/dark,
 # wallpapers), first steps, quick guide for people
 # coming from Windows, paid remote support from NANDI Services, light/dark mode.
 # Starts on login by default (/etc/xdg/autostart); the app's checkbox writes a
 # per-user override in ~/.config/autostart. See docs/16-bienvenida.md.
 pkgname=nandi-welcome
-pkgver=1.5.0
+pkgver=1.6.0
 pkgrel=1
 pkgdesc="NandiOS welcome app: first steps, quick guide and NANDI technical support"
 arch=('any')
@@ -30,6 +30,7 @@ source=("nandi-welcome.py"
         "nandi-welcome.desktop"
         "nandi-welcome-autostart.desktop"
         "nandi-welcome-apps-autostart.desktop"
+        "nandios-centro.desktop"
         "LICENSE")
 sha256sums=('e45459c8984a6c3923defbd28fa109f13c2c6385a2d6b18d282eaf22bb35ab66'
             '388deed1eee776c0839dc0d1e5949e7b3a896cf817977c435c2752c122556116'
@@ -42,5 +43,6 @@ package() {
   install -Dm644 nandi-welcome.desktop "$pkgdir/usr/share/applications/nandi-welcome.desktop"
   install -Dm644 nandi-welcome-autostart.desktop "$pkgdir/etc/xdg/autostart/nandi-welcome.desktop"
   install -Dm644 nandi-welcome-apps-autostart.desktop "$pkgdir/etc/xdg/autostart/nandi-welcome-apps.desktop"
+  install -Dm644 nandios-centro.desktop "$pkgdir/usr/share/applications/nandios-centro.desktop"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

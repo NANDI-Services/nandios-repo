@@ -224,3 +224,27 @@ los mismos estilos (tarjetas Navy Lifted, Warm Gold como único acento).
 **Probado en la VM (2026-12-04):** barras de pacman y Flatpak, espera sin
 red y arranque solo al reconectar, escala 125 % y vuelta a 100 %, fondo
 *NANDI Circuito* aplicado, galería con los fondos de Arch.
+
+## Saltear pasos y Centro de control (`nandi-welcome` 1.6.0)
+
+Pedido (2026-12-09): los pasos de «Tu PC está lista» que no aplican (sin
+impresora, sin vincular el celular) quedaban incompletos para siempre, y para el
+día a día la Bienvenida era demasiado: hacía falta un lugar aparte.
+
+- **Saltear:** cada paso pendiente (menos *apps*, que llegan solas) tiene un
+  botón **Saltear**. Un paso salteado cuenta como hecho (marca «–») y se puede
+  **Deshacer**. Se guarda en `~/.local/state/nandios/welcome.json`.
+- **Se pliega solo:** con todo hecho o salteado, la tarjeta queda en una línea
+  («✔ Tu PC está lista», con *Ver pasos*) y apaga **una vez** el inicio
+  automático de la Bienvenida, avisándolo. En el próximo arranque, si todo está
+  hecho o salteado, `nandi-welcome --autostart` ni se abre (el checkbox del pie
+  sigue mandando).
+- **La Bienvenida queda liviana:** *Personalizá tu PC*, *Guía rápida*, *Soporte
+  técnico NANDI* y *Quiénes somos*. La pestaña «Primeros pasos» salió de acá.
+- **Centro de control** (`nandi-welcome --centro`, entrada de menú
+  `nandios-centro.desktop`): las tarjetas de uso diario —Centro de Programas, Mi
+  celular, Mis VPN, Impresoras y escáner, Juegos, Cámara y micrófono, Seguridad,
+  Actualizaciones, Copias de seguridad y «¿Algo no anda?»—, con botón para volver
+  a la Bienvenida. Es la misma app con otra ventana (ícono propio en la barra).
+  La Bienvenida tiene un botón dorado **Centro de control** arriba.
+

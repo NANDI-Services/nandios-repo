@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Centro de control
+GenericName=Celular, seguridad, impresoras y más
+Comment=Lo que usás todos los días en un solo lugar
+Exec=nandi-welcome --centro
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+Keywords=centro;control;celular;seguridad;impresora;copias;vpn;ayuda;configuracion;ajustes;panel;
+StartupWMClass=nandios-centro
