@@ -18,6 +18,48 @@ y en la bienvenida (tarjeta *Mi celular*).
 **Límite de iPhone:** Apple solo permite controlar un iPhone desde una Mac. La
 app lo dice tal cual; no se promete lo que no se puede hacer.
 
+## Android: dos formas de conectar (`nandi-celular` 1.5.0)
+
+Antes la pestaña **Android** abría directo la vinculación por depuración, y
+KDE Connect solo aparecía **después**, como un botón escondido
+("Activar notificaciones") que además pedía tener ya el celular conectado. No
+se entendía que eran **dos conexiones distintas**. Ahora la pestaña abre en un
+**inicio con las dos formas, una al lado de la otra**:
+
+| | 1 · Ver y manejar el celular | 2 · Notificaciones, mensajes y archivos |
+|---|---|---|
+| Con qué | Depuración inalámbrica (`adb` + `scrcpy`) | KDE Connect |
+| Qué permite | Ver la pantalla y manejarla con mouse y teclado, pasar fotos y archivos; Wi-Fi o cable | Notificaciones en la PC, responder mensajes, mandar archivos y hacer sonar el celular, por Wi-Fi |
+| En el celular | Nada que instalar (Android 11+) | Instalar la app gratuita KDE Connect |
+| Botón | *Conectar mi celular* (o *Abrir* si ya está conectado) | *Configurar KDE Connect* (o *Abrir* si ya está vinculado) |
+
+Cada tarjeta muestra su **estado** (● Conectado: nombre / No conectado,
+● Vinculado: nombre / No vinculado) y abajo dice **cuál conviene**. Se pueden
+usar las dos.
+
+### Página de KDE Connect (tres pasos)
+
+1. **Instalá KDE Connect en el celular:** Play Store o F-Droid; un **QR** lleva
+   directo a la página de Play Store
+   (`play.google.com/store/apps/details?id=org.kde.kdeconnect_tp`). Si el
+   celular ya está conectado por depuración aparece el **atajo «Hacerlo por mí»**
+   (el de antes: instala, da los permisos y vincula solo).
+2. **Abrila y revisá la Wi-Fi:** misma red, y la red tiene que ser de confianza
+   en Seguridad de NandiOS (el firewall de las redes públicas bloquea KDE
+   Connect; ver [24](24-seguridad.md)).
+3. **Vinculalos:** la lista sale de `kdeconnect-cli -l` (se actualiza cada 4 s y
+   con *Buscar de nuevo*). Un celular encontrado muestra **Vincular**
+   (`--pair`; el celular pide *Aceptar*). Uno vinculado muestra **Mensajes**
+   (`kdeconnect-sms`), **Enviar archivo** (`--share`) y **Hacer sonar** (`--ring`).
+
+### Navegación
+
+Inicio → *Conectar mi celular* → vinculación (código de 6 dígitos / QR) → cuando
+el celular se conecta, la app pasa sola a la pantalla de **Ver y manejar**; si el
+celular se desconecta, vuelve al inicio. En cada pantalla hay un *← Inicio* /
+*← Elegir otra forma*. En **Ver y manejar**, el botón *Notificaciones y
+mensajes (KDE Connect)* lleva a la página de KDE Connect.
+
 ## Android: vincular
 
 Hay dos formas. **La principal es el código de 6 dígitos**: en la prueba con

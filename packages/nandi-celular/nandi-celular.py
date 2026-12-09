@@ -24,7 +24,7 @@ import threading
 import time
 from dataclasses import dataclass
 
-from PySide6.QtCore import QObject, QProcess, QRegularExpression, QSize, QStandardPaths, Qt, QUrl, Signal
+from PySide6.QtCore import QObject, QProcess, QRegularExpression, QSize, QStandardPaths, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QPainter, QPixmap,
                            QRegularExpressionValidator)
 from PySide6.QtWidgets import (
@@ -235,6 +235,25 @@ def kde_devices(available: bool) -> list[tuple[str, str]]:
     """(id, name). available=True: paired and reachable; False: every known one."""
     out = kdeconnect("-a" if available else "-l", "--id-name-only")
     return [tuple(line.split(" ", 1)) for line in out.splitlines() if " " in line]
+
+
+PLAY_URL = f"https://play.google.com/store/apps/details?id={KDECONNECT_PKG}"
+
+
+def kde_list() -> list[dict]:
+    """Every phone KDE Connect knows or sees: id, name, paired, reachable.
+    `kdeconnect-cli -l` prints "- Name: id (paired and reachable)"."""
+    kdeconnect("--refresh", timeout=6)
+    out = kdeconnect("-l")
+    found = []
+    for line in out.splitlines():
+        m = re.match(r"^- (.*): ([0-9a-fA-F_]+) \((.*)\)\s*$", line.strip())
+        if m:
+            state = m.group(3)
+            found.append({"id": m.group(2), "name": m.group(1),
+                          "paired": "paired" in state and "not paired" not in state,
+                          "reachable": "reachable" in state and "not reachable" not in state})
+    return found
 
 
 def _norm(text: str) -> str:
@@ -549,9 +568,15 @@ STEPS = [
 
 
 class AndroidPage(QWidget):
+    kde_ready = Signal(list)
+    PAIR, CONTROL, HUB, KDE = 0, 1, 2, 3     # pages of the stack
+
     def __init__(self, worker: AdbWorker) -> None:
         super().__init__()
         self.worker = worker
+        self.view = self.HUB                 # the two ways to connect come first
+        self.kde_phones: list[dict] = []
+        self.kde_busy = False
         self.forced_pairing = False
         self.devices: list[Device] = []
         self.processes: list[QProcess] = []
@@ -563,6 +588,9 @@ class AndroidPage(QWidget):
         self.stack = QStackedWidget()
         self.stack.addWidget(self._pair_page())
         self.stack.addWidget(self._connected_page())
+        self.stack.addWidget(self._hub_page())
+        self.stack.addWidget(self._kde_page())
+        self.stack.setCurrentIndex(self.HUB)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 20, 4, 4)
         # scrolls on small screens (1366x768) instead of clipping the steps
@@ -572,7 +600,253 @@ class AndroidPage(QWidget):
         area.setWidget(self.stack)
         lay.addWidget(area)
         worker.changed.connect(self.update_state)
+        self.kde_ready.connect(self.on_kde)
+        self.kde_timer = QTimer(self)
+        self.kde_timer.timeout.connect(self.refresh_kde)
+        self.kde_timer.start(4000)
         self.refresh_qr()
+        self.refresh_kde()
+
+    # ---- home: the two ways to connect an Android, side by side
+    def _hub_page(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(14)
+        lay.addWidget(label(
+            "Tu Android se puede conectar de <b>dos maneras</b>. Elegí la que necesites, o usá las dos: "
+            "se complementan.", css_class="muted"))
+        row = QHBoxLayout()
+        row.setSpacing(16)
+
+        a, ac = card("qrCard")
+        ac.addWidget(label("1 · Ver y manejar el celular", "cardTitle"))
+        ac.addWidget(label("Depuración inalámbrica", css_class="muted"))
+        ac.addWidget(label(
+            "Ves la pantalla del celular en la computadora y la manejás con el mouse y el teclado. También "
+            "pasás fotos y archivos. Por Wi-Fi o con cable.<br><br>"
+            "<i>Necesita Android 11 o más. No hay que instalar nada en el celular.</i>", css_class="muted"))
+        ac.addStretch(1)
+        self.hub_control_status = label("", "status")
+        ac.addWidget(self.hub_control_status)
+        self.hub_control_button = button("Conectar mi celular", self.go_control, "primary")
+        ac.addWidget(self.hub_control_button, alignment=Qt.AlignLeft)
+        row.addWidget(a, 1)
+
+        b, bc = card("qrCard")
+        bc.addWidget(label("2 · Notificaciones, mensajes y archivos", "cardTitle"))
+        bc.addWidget(label("KDE Connect", css_class="muted"))
+        bc.addWidget(label(
+            "Las notificaciones del celular aparecen en la computadora, respondés mensajes y mandás archivos "
+            "por Wi-Fi, sin cables.<br><br>"
+            "<i>Hay que instalar la app gratuita «KDE Connect» en el celular. Acá te explicamos cómo.</i>",
+            css_class="muted"))
+        bc.addStretch(1)
+        self.hub_kde_status = label("", "status")
+        bc.addWidget(self.hub_kde_status)
+        self.hub_kde_button = button("Configurar KDE Connect", self.go_kde, "primary")
+        bc.addWidget(self.hub_kde_button, alignment=Qt.AlignLeft)
+        row.addWidget(b, 1)
+        lay.addLayout(row)
+        lay.addWidget(label(
+            "<b>¿Cuál me conviene?</b> Si querés <i>ver y manejar</i> el celular o pasar fotos, la 1. Si solo "
+            "querés <i>ver las notificaciones y los mensajes</i> en la computadora, la 2. Con las dos tenés todo.",
+            css_class="muted"))
+        lay.addStretch(1)
+        return page
+
+    # ---- KDE Connect: how to set it up, step by step
+    def _kde_page(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(12)
+        top = QHBoxLayout()
+        top.addWidget(button("← Elegir otra forma", self.go_hub))
+        top.addStretch(1)
+        lay.addLayout(top)
+
+        f1, c1 = card()
+        h = QHBoxLayout()
+        h.addWidget(label("1", "stepNumber", wrap=False))
+        h.addWidget(label("Instalá KDE Connect en el celular", "cardTitle"), 1)
+        c1.addLayout(h)
+        body = QHBoxLayout()
+        text = QVBoxLayout()
+        text.addWidget(label(
+            "Es gratis. Buscá <b>KDE Connect</b> en <b>Play Store</b> (o en <b>F-Droid</b>) y tocá Instalar. "
+            "O escaneá este código con la cámara del celular y te lleva directo.", css_class="muted"))
+        self.kde_auto = QWidget()
+        ka = QVBoxLayout(self.kde_auto)
+        ka.setContentsMargins(0, 6, 0, 0)
+        ka.addWidget(label("<b>Atajo:</b> como tu celular ya está conectado con la depuración, puedo instalarlo, "
+                           "darle los permisos y vincularlo solo.", css_class="muted"))
+        ka.addWidget(button("Hacerlo por mí", self.setup_notifications, "primary"), alignment=Qt.AlignLeft)
+        self.kde_auto.hide()
+        text.addWidget(self.kde_auto)
+        text.addStretch(1)
+        body.addLayout(text, 1)
+        qr = QLabel()
+        qr.setPixmap(qr_pixmap(PLAY_URL, 170))
+        body.addWidget(qr, alignment=Qt.AlignTop)
+        c1.addLayout(body)
+        lay.addWidget(f1)
+
+        f2, c2 = card()
+        h = QHBoxLayout()
+        h.addWidget(label("2", "stepNumber", wrap=False))
+        h.addWidget(label("Abrila y revisá la Wi-Fi", "cardTitle"), 1)
+        c2.addLayout(h)
+        c2.addWidget(label(
+            "Abrí <b>KDE Connect</b> en el celular. El celular y la computadora tienen que estar en la "
+            "<b>misma red Wi-Fi</b>, y la red tiene que ser de <b>confianza</b> en Seguridad de NandiOS "
+            "(las redes públicas bloquean este tipo de conexión).", css_class="muted"))
+        lay.addWidget(f2)
+
+        f3, c3 = card("qrCard")
+        h = QHBoxLayout()
+        h.addWidget(label("3", "stepNumber", wrap=False))
+        h.addWidget(label("Vinculalos", "cardTitle"), 1)
+        h.addWidget(button("Buscar de nuevo", self.refresh_kde))
+        c3.addLayout(h)
+        self.kde_list_box = QVBoxLayout()
+        self.kde_list_box.setSpacing(8)
+        c3.addLayout(self.kde_list_box)
+        self.kde_status = label("", "status")
+        self.kde_status.hide()
+        c3.addWidget(self.kde_status)
+        c3.addWidget(label(
+            "Cuando te lo pida el celular, tocá <b>Aceptar</b> y aceptá también los permisos (notificaciones y "
+            "mensajes): solo se usan para mostrarlos en esta computadora.", css_class="muted"))
+        lay.addWidget(f3)
+        lay.addStretch(1)
+        return page
+
+    # navigation
+    def go(self, view: int) -> None:
+        self.view = view
+        self.stack.setCurrentIndex(view)
+        self.update_hub()
+        if view == self.KDE:
+            self.refresh_kde()
+
+    def go_hub(self) -> None:
+        self.forced_pairing = False
+        self.go(self.HUB)
+
+    def go_control(self) -> None:
+        if self.online():
+            self.go(self.CONTROL)
+        else:
+            self.worker.new_code()
+            self.refresh_qr()
+            self.go(self.PAIR)
+
+    def go_kde(self) -> None:
+        self.go(self.KDE)
+
+    # KDE Connect state
+    def refresh_kde(self) -> None:
+        if self.kde_busy or self.view not in (self.HUB, self.KDE) or not shutil.which("kdeconnect-cli"):
+            return
+        self.kde_busy = True
+
+        def body() -> None:
+            try:
+                self.kde_ready.emit(kde_list())
+            finally:
+                self.kde_busy = False
+        threading.Thread(target=body, daemon=True).start()
+
+    def on_kde(self, phones: list) -> None:
+        changed = phones != self.kde_phones
+        self.kde_phones = phones
+        self.update_hub()
+        if changed:
+            self.render_kde()
+
+    def render_kde(self) -> None:
+        box = self.kde_list_box
+        while box.count():
+            item = box.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                while item.layout().count():
+                    w = item.layout().takeAt(0).widget()
+                    if w:
+                        w.deleteLater()
+                item.layout().deleteLater()
+        if not shutil.which("kdeconnect-cli"):
+            box.addWidget(label("Falta KDE Connect en la computadora. Actualizá NandiOS y probá de nuevo.", css_class="muted"))
+            return
+        if not self.kde_phones:
+            box.addWidget(label("Todavía no encontré ningún celular. Abrí KDE Connect en el celular, revisá la "
+                                "Wi-Fi y tocá «Buscar de nuevo».", css_class="muted"))
+            return
+        for ph in self.kde_phones:
+            row = QHBoxLayout()
+            state = ("<span style='color:#5FB37A'>●</span> Vinculado" if ph["paired"] and ph["reachable"]
+                     else "Vinculado, pero el celular no responde ahora" if ph["paired"]
+                     else "Encontrado, falta vincular")
+            names = QVBoxLayout()
+            names.setSpacing(0)
+            names.addWidget(label(ph["name"], "cardTitle", wrap=False))
+            names.addWidget(label(state, css_class="muted", wrap=False))
+            row.addLayout(names, 1)
+            if not ph["paired"]:
+                row.addWidget(button("Vincular", lambda _=False, i=ph["id"]: self.kde_pair(i), "primary"))
+            elif ph["reachable"]:
+                row.addWidget(button("Mensajes", lambda _=False, i=ph["id"]: self.kde_messages(i)))
+                row.addWidget(button("Enviar archivo", lambda _=False, i=ph["id"]: self.kde_send(i)))
+                row.addWidget(button("Hacer sonar", lambda _=False, i=ph["id"]: self.kde_ring(i)))
+            box.addLayout(row)
+
+    def kde_say(self, text: str) -> None:
+        self.kde_status.setText(text)
+        self.kde_status.show()
+
+    def kde_pair(self, dev_id: str) -> None:
+        QProcess.startDetached("kdeconnect-cli", ["--pair", "-d", dev_id])
+        self.kde_say("Mirá el celular y tocá <b>Aceptar</b> para terminar de vincular.")
+
+    def kde_messages(self, dev_id: str) -> None:
+        if shutil.which("kdeconnect-sms"):
+            QProcess.startDetached("kdeconnect-sms", ["--device", dev_id])
+        else:
+            self.open_messages()
+
+    def kde_send(self, dev_id: str) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(self, "Elegí los archivos para mandar al celular",
+                                                os.path.expanduser("~"))
+        for path in paths:
+            QProcess.startDetached("kdeconnect-cli", ["--share", path, "-d", dev_id])
+        if paths:
+            self.kde_say("Enviando… el celular te avisa cuando llega.")
+
+    def kde_ring(self, dev_id: str) -> None:
+        QProcess.startDetached("kdeconnect-cli", ["--ring", "-d", dev_id])
+        self.kde_say("El celular está sonando.")
+
+    def update_hub(self) -> None:
+        online = self.online()
+        if online:
+            self.hub_control_status.setText(f"<span style='color:#5FB37A'>●</span> Conectado: {online[0].name}")
+            self.hub_control_button.setText("Abrir")
+        else:
+            self.hub_control_status.setText("No conectado")
+            self.hub_control_button.setText("Conectar mi celular")
+        ready = [p for p in self.kde_phones if p["paired"] and p["reachable"]]
+        if not shutil.which("kdeconnect-cli"):
+            self.hub_kde_status.setText("Falta KDE Connect en la computadora")
+        elif ready:
+            self.hub_kde_status.setText(f"<span style='color:#5FB37A'>●</span> Vinculado: {ready[0]['name']}")
+        elif self.kde_phones:
+            self.hub_kde_status.setText("Celular encontrado: falta vincular")
+        else:
+            self.hub_kde_status.setText("No vinculado")
+        self.hub_kde_button.setText("Abrir" if ready else "Configurar KDE Connect")
+        self.kde_auto.setVisible(bool(online) and not ready)
 
     # pairing: steps on the left, QR on the right
     def _pair_page(self) -> QWidget:
@@ -644,6 +918,7 @@ class AndroidPage(QWidget):
         self.back = button("Volver a mi celular", self.leave_pairing)
         self.back.hide()
         q.addWidget(self.back, alignment=Qt.AlignHCenter)
+        q.addWidget(button("← Elegir otra forma de conectar", self.go_hub, "link"), alignment=Qt.AlignHCenter)
         q.addStretch(1)
         row.addWidget(frame, 2, alignment=Qt.AlignTop)
         return page
@@ -657,6 +932,7 @@ class AndroidPage(QWidget):
         frame, c = card("qrCard")
         c.setContentsMargins(28, 24, 28, 24)
         c.setSpacing(6)
+        c.addWidget(button("← Inicio", self.go_hub, "link"), alignment=Qt.AlignLeft)
         top = QHBoxLayout()
         icon = QLabel()
         icon.setPixmap(QIcon.fromTheme("smartphone", QIcon.fromTheme("phone")).pixmap(64, 64))
@@ -678,7 +954,7 @@ class AndroidPage(QWidget):
         more.setSpacing(10)
         self.photos_button = button("Ver y pasar fotos", self.open_photos)
         self.send_button = button("Enviar archivos al celular", self.send_files)
-        self.notify_button = button("Activar notificaciones en la computadora", self.setup_notifications)
+        self.notify_button = button("Notificaciones y mensajes (KDE Connect)", self.go_kde)
         self.messages_button = button("Mensajes", self.open_messages)
         for b in (self.photos_button, self.send_button, self.notify_button, self.messages_button):
             more.addWidget(b)
@@ -700,8 +976,8 @@ class AndroidPage(QWidget):
             "• Arrastrá un archivo a la ventana del celular para copiarlo a <i>Descargas</i>.<br>"
             "• Si ves la pantalla pero no responde a los clics (pasa en Xiaomi), activá "
             "<i>Depuración USB (ajustes de seguridad)</i> en Opciones de desarrollador.<br>"
-            "• <b>Activar notificaciones</b> instala KDE Connect en el celular (desde Play Store) y le "
-            "da permiso para leer notificaciones y SMS, solo para mostrarlos en esta computadora.",
+            "• <b>Notificaciones y mensajes</b> usa KDE Connect: te explica cómo instalarlo en el celular y, "
+            "como ya estás conectado, puede hacerlo por vos.",
             css_class="muted"))
         lay.addWidget(tips)
 
@@ -726,7 +1002,7 @@ class AndroidPage(QWidget):
         self.devices = state.get("devices", [])
         self.refresh_qr()
         online = self.online()
-        if online and not self.forced_pairing:
+        if online:
             d = online[0]
             self.device_name.setText(d.name)
             info = ["Conectado por Wi-Fi" if d.wireless else "Conectado por cable"]
@@ -740,9 +1016,12 @@ class AndroidPage(QWidget):
             busy = self.worker.job_running
             for b in (self.photos_button, self.send_button, self.notify_button):
                 b.setEnabled(not busy)
-            self.stack.setCurrentIndex(1)
-            return
-        self.stack.setCurrentIndex(0)
+        # moves by themselves: connected while pairing -> control; lost while controlling -> home
+        if self.view == self.PAIR and online and not self.forced_pairing:
+            self.view = self.CONTROL
+        elif self.view == self.CONTROL and not online:
+            self.view = self.HUB
+        self.stack.setCurrentIndex(self.view)
         self.back.setVisible(bool(online))
         if state.get("ask_address") and self.code_mode:
             self.address_edit.show()
@@ -751,6 +1030,7 @@ class AndroidPage(QWidget):
         else:
             text = state.get("status") or self.waiting_text()
         self.status.setText(text)
+        self.update_hub()
 
     def waiting_text(self) -> str:
         return "Esperando el código…" if self.code_mode else "Esperando que escanees el código…"
@@ -789,11 +1069,11 @@ class AndroidPage(QWidget):
         self.forced_pairing = True
         self.worker.new_code()
         self.refresh_qr()
-        self.update_state({"devices": self.devices})
+        self.go(self.PAIR)
 
     def leave_pairing(self) -> None:
         self.forced_pairing = False
-        self.update_state({"devices": self.devices})
+        self.go(self.CONTROL if self.online() else self.HUB)
 
     # actions
     def open_screen(self) -> None:
@@ -856,9 +1136,12 @@ class AndroidPage(QWidget):
     def job_progress(self, text: str) -> None:
         self.job_status.setText(text)
         self.job_status.show()
+        self.kde_say(text)
 
     def job_done(self, kind: str, message: str) -> None:
         self.job_status.setText(message)
+        self.kde_say(message)
+        self.refresh_kde()
         for b in (self.photos_button, self.send_button, self.notify_button):
             b.setEnabled(True)
 
