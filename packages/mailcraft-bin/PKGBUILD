@@ -5,7 +5,7 @@
 # leaves its updates to pacman ([nandios] + the daily updater).
 pkgname=mailcraft-bin
 _pkgname=mailcraft
-pkgver=0.16.0
+pkgver=0.17.0
 pkgrel=1
 pkgdesc="Open-source native mail, calendar, contacts and tasks, Outlook-style (ArtCraft community app)"
 arch=('x86_64')
@@ -20,7 +20,7 @@ provides=("$_pkgname")
 conflicts=("$_pkgname" "io.github.billsecond.mailcraft")
 options=('!strip' '!debug')
 source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/$_pkgname-$pkgver-linux-x86_64.deb")
-sha256sums=('1aa06cd1d9c51d02960d708cca5ebbb52550b7077858c5922a0230bb27eb933f')
+sha256sums=('9fc30a8754a1f4cd62ceac27f2666ae4821e8993201af71b9d0f50efa18e5b5e')
 
 package() {
   bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
