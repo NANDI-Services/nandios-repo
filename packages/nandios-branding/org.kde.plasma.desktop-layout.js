@@ -46,6 +46,7 @@ var pinned = [
 var favorites = [
     "applications:com.google.Chrome.desktop",
     "applications:org.kde.dolphin.desktop",
+    "applications:nandios-equipo.desktop",
     "applications:nandi-celular.desktop",
     "applications:nandios-tienda.desktop",
     "applications:io.github.billsecond.mailcraft.desktop",

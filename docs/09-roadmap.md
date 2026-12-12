@@ -59,6 +59,8 @@
 - [x] Doble clic en un `.exe`: versión para NandiOS, alternativa o Wine.
 - [x] "Mi PC anda mal": diagnóstico, reparación e informe para soporte.
 - [x] Copias de seguridad diarias a un disco externo (como el Historial de archivos).
+- [x] Este equipo: discos con letras como en Windows ([detalle](31-este-equipo.md)).
+- [ ] Probar Este equipo con pendrives y discos externos reales.
 - [ ] Probar Mi celular con teléfonos reales (Samsung, Motorola, Xiaomi; iPhone).
 - [x] `nandios-branding`: fondo, tema global, isotipo en el botón de inicio,
       acento dorado, SDDM, tema de GRUB ([detalle](14-branding.md)).

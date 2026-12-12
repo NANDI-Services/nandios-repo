@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Este equipo
+Comment=Tus carpetas y discos, con letras como en Windows
+Exec=nandios-equipo
+Icon=computer
+Terminal=false
+Categories=System;FileTools;
+Keywords=mi pc;mi computadora;discos;unidades;usb;explorador;
+X-KDE-Shortcuts=Meta+E
+StartupNotify=true

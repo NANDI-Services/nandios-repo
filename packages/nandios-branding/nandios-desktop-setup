@@ -135,7 +135,31 @@ ctrl_alt_del() {  # Ctrl+Alt+Supr: the Windows-like screen, not Plasma's logout 
 }
 for _ in $(seq 1 12); do ctrl_alt_del && break; sleep 5; done
 
-for id in nandi-welcome nandios-centro nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
+win_e() {  # Win+E opens "Este equipo", like Windows' Explorer (it opened Dolphin)
+  done_before "keys:wine" && return 0
+  [ -e /usr/share/kglobalaccel/nandios-equipo.desktop ] || return 0
+  local kga=(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel setForeignShortcut asai)
+  "${kga[@]}" 4 org.kde.dolphin.desktop _launch org.kde.dolphin.desktop _launch 0 >/dev/null 2>&1 || return 1
+  # 268435525 = Qt's Meta+E
+  "${kga[@]}" 4 nandios-equipo.desktop _launch nandios-equipo.desktop _launch 1 268435525 >/dev/null 2>&1 || return 1
+  mark "keys:wine"
+}
+for _ in $(seq 1 12); do win_e && break; sleep 5; done
+
+files_details_view() {  # Files shows a list with size and date, like Windows. Once.
+  done_before "files:details" && return 0
+  local dir="${XDG_DATA_HOME:-$HOME/.local/share}/dolphin/view_properties/global"
+  if [ ! -e "$dir/.directory" ]; then   # a view the user already chose stays
+    mkdir -p "$dir"
+    printf '[Dolphin]\nTimestamp=%s\nVersion=4\nViewMode=1\n' "$(date +%Y,%-m,%-d,%-H,%-M,%-S)" > "$dir/.directory"
+  fi
+  mark "files:details"
+}
+files_details_view
+# drive letters on the Files side panel (once per disk)
+command -v nandios-equipo >/dev/null && nandios-equipo --panel
+
+for id in nandios-equipo nandi-welcome nandios-centro nandi-celular ai.storyteller.wordcraft ai.storyteller.gridcraft ai.storyteller.deckcraft \
           ai.storyteller.pdfcraft io.github.billsecond.mailcraft libreoffice-writer libreoffice-calc           libreoffice-impress nandios-tienda; do
   place_app "$id"
 done
