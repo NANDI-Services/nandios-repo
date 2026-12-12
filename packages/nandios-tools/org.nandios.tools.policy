@@ -84,8 +84,8 @@
   </action>
 
   <!-- Centro de Programas: install/remove programs from the repositories.
-       Password once. The helper only runs pacman -S --needed / -Rs on a
-       validated package name, never -Sy. -->
+       Password once. The helper only installs (only if needed) or removes a
+       validated package name, and never refreshes the package database. -->
   <action id="org.nandios.programas">
     <description>Install or remove programs</description>
     <description xml:lang="es">Instalar o quitar programas</description>
