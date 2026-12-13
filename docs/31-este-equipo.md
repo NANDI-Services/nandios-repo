@@ -1,4 +1,4 @@
-# 31 · Este equipo (`nandios-tools` 1.12.0, `nandios-equipo-kio` 1.1.0)
+# 31 · Este equipo (`nandios-tools` 1.12.1, `nandios-equipo-kio` 1.1.0)
 
 Pedido: que el explorador se parezca al de Windows, con **letras de unidad**,
 que **abra mostrando las unidades** y que el panel izquierdo tenga un ícono
@@ -31,11 +31,15 @@ montada apunta a su carpeta real (`file://`); una sin montar, a
 
 Como «Este equipo» de Windows: íconos grandes en tres grupos.
 
-- **Discos y unidades**, con su letra y espacio libre.
-- **Herramientas**: *Agregar unidad de red*, *Programas*, *Impresoras* y
-  *Configuración* (son los `.desktop` normales; para sumar otra, `drives()`).
-- **Ubicaciones de red**: tus unidades de red y las computadoras encontradas.
+- **Discos y unidades** (arriba): discos y USB, con letra y espacio libre.
+- **Ubicaciones de red** (abajo): unidades de red y computadoras encontradas.
   Clic en una computadora muestra sus carpetas compartidas.
+- **Utilidades** (al final): *Agregar unidad de red*, *Programas*, *Impresoras*
+  y *Configuración* (los `.desktop` normales; para sumar otra, `drives()`).
+
+Los grupos se ordenan por su nombre: al renombrar uno, cuidar ese orden.
+La vista se aplica al iniciar sesión y al abrir *Este equipo*; si Dolphin ya
+estaba abierto, hay que cerrarlo y abrirlo.
 
 La vista en íconos es solo de `equipo:/`; las carpetas siguen en detalle. Para
 eso Dolphin pasa a recordar la vista de cada carpeta (`GlobalViewProps=false`,

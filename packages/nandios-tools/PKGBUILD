@@ -10,7 +10,7 @@
 #  - Este equipo: drives with letters, network drives and tools (docs/31).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.12.0
+pkgver=1.12.1
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -129,7 +129,7 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'a31ada41b002587b62e9fbcf00729c36dadc246a6b0c9ac62be2e770fc97c14e'
             '65c1000418e12124c0342865608871e5c070f8055d3c99a4e6fadecb05a8456a'
             'edf3e95b5e35abfa30e6bb39133767bbc12335aa6391887db38282e0aca0ca95'
-            '3be1aabaffa1e4ad59180587e6cba05485cdc3c8c1308b65f3c3bb0b8078faf9'
+            'b7dcdc2d4b7fd314409e7f1ad12d8ed51c7d9eb9c7d07381034993cfad5e28a9'
             'd5e217b5b9ac5d366108c2191987dad3a3357fb71be2c7aaf3b5e18b488d3376'
             'fd2b950e62e6deadc6190a16d3a2890663fef45c1581dc0fe3b86f883065525e'
             '31ef05bebf04f49afb502884ffd4e48bcc2a7673fce1e9279e54e7d84c960f4c'

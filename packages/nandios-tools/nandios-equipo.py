@@ -31,7 +31,8 @@ STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") /
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "nandios"
 APPS = Path("/usr/share/applications")
-DISKS, TOOLS, NETWORK = "Discos y unidades", "Herramientas", "Ubicaciones de red"  # shown in this order
+# Dolphin sorts the groups by name: disks on top, the network below, tools last
+DISKS, NETWORK, TOOLS = "Discos y unidades", "Ubicaciones de red", "Utilidades"
 HIDDEN_TYPES = {
     "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "0xef",   # EFI
     "de94bba4-06d1-4d40-a16a-bfd50179d6ac", "0x27",   # Windows recovery
@@ -234,10 +235,10 @@ def sync_panel(vols: list[dict]) -> None:
     styled.touch()
 
 
-def human(size: int) -> str:
+def human(size: int, decimals: int = 1) -> str:
     for unit, step in (("TB", 1024 ** 4), ("GB", GIB), ("MB", 1024 ** 2)):
         if size >= step:
-            return f"{size / step:.1f}".replace(".0", "").replace(".", ",") + f" {unit}"
+            return f"{size / step:.{decimals if size >= 10 * step else 1}f}".removesuffix(".0").replace(".", ",") + f" {unit}"
     return f"{size} B"
 
 
@@ -249,11 +250,12 @@ def drives() -> list[dict]:
     """What equipo:/ (nandios-equipo-kio) shows: disks, tools and the network."""
     out = []
     for v in with_letters(volumes(lsblk())):
-        name = title(v)
+        # two lines under the icon (U+2028 is a line break): name, then space
         if v["mount"] and v["used"] is not None:
-            name += f"  —  {human(max(0, v['size'] - v['used']))} libres de {human(v['size'])}"
+            free = f"{human(max(0, v['size'] - v['used']), 0)} libres de {human(v['size'], 0)}"
         else:
-            name += f"  —  {human(v['size'])}"
+            free = human(v["size"])
+        name = f"{title(v)}\u2028{free}"
         icon = ("drive-removable-media-usb" if v["removable"]
                 else "drive-harddisk-system" if v["root"] else "drive-harddisk")
         url = Path(v["mount"]).as_uri() if v["mount"] else ""
@@ -337,6 +339,10 @@ def set_view() -> None:
 
 def main(args: list[str]) -> int:
     if args[:1] == ["--listar"]:
+        try:  # right after an update nobody has logged in again yet
+            set_view()
+        except (OSError, subprocess.SubprocessError) as error:
+            print(error, file=sys.stderr)
         print(json.dumps(drives()))
         search_network()
         return 0
