@@ -70,15 +70,15 @@ las categorías en una **barra lateral con íconos**.
   ícono del tema (`applications-internet`, `-multimedia`, `-graphics`, `-office`,
   `-games`, `-education`, `-development`, `-utilities`). Elegir una sección
   limpia el buscador; buscar busca en todo. *Inicio* muestra **Recomendados por
-  NANDI**, **Programas de NANDI** y todos los demás.
+  NANDI**, **Oficina y conexión, de otros autores** y todos los demás.
 - **Tres fuentes, una sola lista:**
   1. **Flathub** (como en V1, sin contraseña para administradores).
   2. **Repos de Arch**: catálogo de `archlinux-appstream-data`
      (`/usr/share/swcatalog/xml/*.xml.gz`, ~1.400 programas con escritorio, ya
      traducidos al español en gran parte). Cada uno trae su `<pkgname>`.
-  3. **Programas de NANDI** (Wordcraft, Gridcraft, Deckcraft, PDFcraft,
+  3. **Programas de otros autores que distribuimos** (WordCraft, Gridcraft, Deckcraft, PDFcraft,
      Mailcraft, LocalSend, RustDesk): el repo `[nandios]` no trae AppStream, así
-     que son una lista fija en `NANDI_APPS`.
+     que son una lista fija en `REPO_APPS`, cada uno con su autor real.
 - **Sin repetidos:** si un programa está en Flathub y en Arch (mismo id de
   AppStream o mismo nombre) se muestra **una sola vez**, el de Flathub, salvo
   que ya lo tengas instalado desde Arch (entonces se ve ese, para que nunca diga

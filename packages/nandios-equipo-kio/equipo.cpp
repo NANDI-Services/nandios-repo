@@ -1,4 +1,5 @@
-// "Este equipo" inside Dolphin: equipo:/ lists the drives, with their letters.
+// "Este equipo" inside Dolphin: equipo:/ lists the drives with their letters,
+// the network locations and a few everyday tools, in groups.
 // The list and the mounting come from nandios-equipo (the only place that knows
 // the letters); a mounted drive is its real file:// folder, so Dolphin browses
 // it as usual. See docs/31-este-equipo.md.
@@ -64,11 +65,18 @@ public:
         for (const QJsonValue &value : drives) {
             const QJsonObject d = value.toObject();
             KIO::UDSEntry e = folder(d.value(u"id").toString(), d.value(u"title").toString(), d.value(u"icon").toString());
-            // not "inode/directory": no preview of the files over the disk icon
-            e.replace(KIO::UDSEntry::UDS_MIME_TYPE, QStringLiteral("inode/mount-point"));
-            const QString mount = d.value(u"mount").toString();
-            if (!mount.isEmpty()) {
-                e.fastInsert(KIO::UDSEntry::UDS_URL, QUrl::fromLocalFile(mount).toString());
+            if (d.value(u"kind").toString() == u"tool") { // a program: opening it runs it
+                e.replace(KIO::UDSEntry::UDS_FILE_TYPE, S_IFREG);
+                e.replace(KIO::UDSEntry::UDS_MIME_TYPE, QStringLiteral("application/x-desktop"));
+            } else {
+                // not "inode/directory": no preview of the files over the disk icon
+                e.replace(KIO::UDSEntry::UDS_MIME_TYPE, QStringLiteral("inode/mount-point"));
+            }
+            // Dolphin groups by type: this is the group's header
+            e.fastInsert(KIO::UDSEntry::UDS_DISPLAY_TYPE, d.value(u"group").toString());
+            const QString target = d.value(u"url").toString();
+            if (!target.isEmpty()) {
+                e.fastInsert(KIO::UDSEntry::UDS_URL, target);
             }
             listEntry(e);
         }

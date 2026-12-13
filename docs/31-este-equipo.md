@@ -1,4 +1,4 @@
-# 31 · Este equipo (`nandios-tools` 1.11.0, `nandios-equipo-kio` 1.0.0)
+# 31 · Este equipo (`nandios-tools` 1.12.0, `nandios-equipo-kio` 1.1.0)
 
 Pedido: que el explorador se parezca al de Windows, con **letras de unidad**,
 que **abra mostrando las unidades** y que el panel izquierdo tenga un ícono
@@ -27,6 +27,36 @@ las unidades en JSON y `--montar <uuid>` monta una. El complemento de KIO
 montada apunta a su carpeta real (`file://`); una sin montar, a
 `equipo:/<uuid>`, que la monta y redirige.
 
+## Íconos, herramientas y red (1.12.0)
+
+Como «Este equipo» de Windows: íconos grandes en tres grupos.
+
+- **Discos y unidades**, con su letra y espacio libre.
+- **Herramientas**: *Agregar unidad de red*, *Programas*, *Impresoras* y
+  *Configuración* (son los `.desktop` normales; para sumar otra, `drives()`).
+- **Ubicaciones de red**: tus unidades de red y las computadoras encontradas.
+  Clic en una computadora muestra sus carpetas compartidas.
+
+La vista en íconos es solo de `equipo:/`; las carpetas siguen en detalle. Para
+eso Dolphin pasa a recordar la vista de cada carpeta (`GlobalViewProps=false`,
+una sola vez).
+
+### Unidades de red (`nandios-red`)
+
+1. Busca computadoras: las que se anuncian (Avahi: NAS, Linux, Mac) y, como las
+   PC con Windows no se anuncian, prueba el puerto 445 en la red local (hasta
+   254 direcciones). **No busca solo en redes marcadas como públicas**; el botón
+   *Buscar de nuevo* sí.
+2. Muestra sus carpetas (`smbclient`), pidiendo usuario y contraseña si hace
+   falta. La contraseña no se guarda acá.
+3. Al agregar, queda con letra desde `Z:` hacia abajo, en *Este equipo* y en el
+   panel lateral. *Quitar* está en la misma ventana.
+
+Es una dirección `smb://` que abre Dolphin, no un montaje del sistema: la
+primera vez puede pedir la contraseña (marcar «Recordar»). Los programas que no
+son de KDE entran por `kio-fuse`. Compartir carpetas **de esta PC** todavía no
+está.
+
 ## Las letras
 
 Linux no tiene letras de unidad: son **solo nombres**. Las rutas no cambian y la
@@ -49,12 +79,13 @@ carpetas de la última vez: abre en *Este equipo*.
 
 - Los USB figuran con letra en *Este equipo*, pero en el panel lateral con su
   nombre, sin letra; se expulsan desde ahí (clic derecho).
-- El orden en *Este equipo* es por nombre, no por letra.
+- Dentro de cada grupo el orden es por nombre, no por letra.
 - El panel y el inicio se actualizan al iniciar sesión.
 
 ## Para probar después de actualizar
 
 1. Actualizar, **cerrar sesión y volver a entrar**.
-2. Abrir *Archivos* (o `Win+E`): muestra las unidades.
+2. Abrir *Archivos* (o `Win+E`): muestra los tres grupos en íconos.
+5. Agregar una unidad de red, abrirla y quitarla.
 3. Revisar los íconos del panel izquierdo.
 4. Enchufar un pendrive: aparece en *Este equipo* con letra y se abre.

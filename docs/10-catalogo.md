@@ -74,6 +74,17 @@ Agregar una WebApp: una línea en `_apps` de
 `packages/nandios-webapps/PKGBUILD`, su ícono en `source`/`sha256sums`, subir
 `pkgver` y sumarla al catálogo.
 
+## Autoría: lo ajeno no se presenta como propio
+
+Regla del proyecto. Empaquetar un programa **no lo hace nuestro**.
+
+- «De NANDI» / «de NandiOS» se usa solo para lo que escribimos nosotros
+  (`nandios-*`, `nandi-*`).
+- Todo programa de terceros (apps Craft de ArtCraft, MailCraft de UCSLabs,
+  LocalSend, RustDesk, etc.) muestra **su nombre original, sus autores y su
+  licencia**, en la tienda, el instalador, las actualizaciones y la web.
+- «Recomendados por NANDI» significa que los recomendamos, nada más.
+
 ## Suite ArtCraft
 
 ArtCraft Launcher es el "Creative Cloud" de las Craft Apps. NandiOS trae

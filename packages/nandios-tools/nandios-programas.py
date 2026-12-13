@@ -6,7 +6,7 @@ Abrir / Quitar). Nadie ve las palabras "Flatpak" ni "repositorio".
 
 V1: los programas salen de Flathub. V2: también salen los programas de los
 repositorios de NandiOS/Arch (catálogo AppStream de archlinux-appstream-data) y
-los de NANDI; se instalan con un ayudante de polkit que solo hace
+los que distribuimos en el repo [nandios] (de otros autores); se instalan con un ayudante de polkit que solo hace
 `pacman -S --needed` y `pacman -Rns` (nunca `-Sy`). Si un programa está en los
 dos lados, se muestra una sola vez. Los datos (nombre, resumen, ícono,
 categoría, licencia, capturas) se leen del AppStream que Flatpak ya bajó a esta
@@ -78,33 +78,35 @@ RECOMMENDED = [
     "com.bitwarden.desktop", "org.blender.Blender", "us.zoom.Zoom", "com.heroicgameslauncher.hgl",
 ]
 
-# Programas de NANDI y su equipo: salen del repo [nandios], que no trae AppStream.
-# (paquete, nombre, resumen, categoría freedesktop, id del .desktop, licencia, ícono del tema)
-NANDI_APPS = [
-    ("wordcraft-bin", "Wordcraft", "Procesador de textos, abre y guarda archivos de Word", "Office",
-     "ai.storyteller.wordcraft", "Código abierto", "x-office-document"),
-    ("gridcraft-bin", "Gridcraft", "Planillas de cálculo, compatibles con Excel", "Office",
-     "ai.storyteller.gridcraft", "Código abierto", "x-office-spreadsheet"),
-    ("deckcraft-bin", "Deckcraft", "Presentaciones, compatibles con PowerPoint", "Office",
-     "ai.storyteller.deckcraft", "Código abierto", "x-office-presentation"),
-    ("pdfcraft-bin", "PDFcraft", "Leer, firmar, completar y ordenar PDFs", "Office",
-     "ai.storyteller.pdfcraft", "Código abierto", "application-pdf"),
-    ("mailcraft-bin", "Mailcraft", "Correo, calendario y contactos", "Office",
-     "io.github.billsecond.mailcraft", "Código abierto", "mail-message"),
+# Programas que distribuimos en el repo [nandios] (que no trae AppStream). NO son
+# de NANDI: cada uno muestra a sus verdaderos autores (docs/10, "Autoría").
+# (paquete, nombre, resumen, categoría freedesktop, id del .desktop, autor, licencia, ícono del tema)
+ARTCRAFT = "ArtCraft (proyecto independiente)"
+REPO_APPS = [
+    ("wordcraft-bin", "WordCraft", "Procesador de textos, abre y guarda archivos de Word", "Office",
+     "ai.storyteller.wordcraft", ARTCRAFT, "MIT o Apache-2.0", "x-office-document"),
+    ("gridcraft-bin", "GridCraft", "Planillas de cálculo, compatibles con Excel", "Office",
+     "ai.storyteller.gridcraft", ARTCRAFT, "MIT o Apache-2.0", "x-office-spreadsheet"),
+    ("deckcraft-bin", "DeckCraft", "Presentaciones, compatibles con PowerPoint", "Office",
+     "ai.storyteller.deckcraft", ARTCRAFT, "MIT o Apache-2.0", "x-office-presentation"),
+    ("pdfcraft-bin", "PdfCraft", "Leer, firmar, completar y ordenar PDFs", "Office",
+     "ai.storyteller.pdfcraft", ARTCRAFT, "MIT o Apache-2.0", "application-pdf"),
+    ("mailcraft-bin", "MailCraft", "Correo, calendario y contactos", "Office",
+     "io.github.billsecond.mailcraft", "UCSLabs", "MIT o Apache-2.0", "mail-message"),
     ("localsend-bin", "LocalSend", "Pasá archivos entre tu PC y tu celular, sin cables ni internet", "Network",
-     "localsend", "Apache-2.0", "network-wireless"),
+     "localsend", "Proyecto LocalSend", "Apache-2.0", "network-wireless"),
     ("rustdesk-bin", "RustDesk", "Control remoto: dejá que soporte técnico vea tu pantalla", "Network",
-     "rustdesk", "AGPL-3.0", "preferences-desktop-remote-desktop"),
+     "rustdesk", "Proyecto RustDesk", "AGPL-3.0", "preferences-desktop-remote-desktop"),
 ]
-NANDI_ORDER = [f"pkg:{p[0]}" for p in NANDI_APPS]
+REPO_ORDER = [f"pkg:{p[0]}" for p in REPO_APPS]
 
 
-def nandi_entries() -> list[dict]:
+def repo_entries() -> list[dict]:
     return [{
-        "id": f"pkg:{pkg}", "src": "pacman", "pkg": pkg, "name": name, "summary": summ, "dev": "NANDI",
+        "id": f"pkg:{pkg}", "src": "pacman", "pkg": pkg, "name": name, "summary": summ, "dev": dev,
         "license": lic, "cats": [cat], "kw": [], "icon": "", "icon_dir": "", "stock": theme, "desktop": desk,
         "desc": "", "shot": "", "twin": "", "cid": pkg, "nandi": True,
-    } for pkg, name, summ, cat, desk, lic, theme in NANDI_APPS]
+    } for pkg, name, summ, cat, desk, dev, lic, theme in REPO_APPS]
 
 
 # ------------------------------------------------------------- catálogo (AppStream local)
@@ -617,7 +619,7 @@ class Window(QWidget):
     def on_index(self, apps: list) -> None:
         self.loading = False
         have = {a["id"] for a in apps}
-        self.apps = sorted(apps + [n for n in nandi_entries() if n["id"] not in have], key=lambda a: plain(a["name"]))
+        self.apps = sorted(apps + [n for n in repo_entries() if n["id"] not in have], key=lambda a: plain(a["name"]))
         self.by_id = {a["id"]: a for a in self.apps}
         if not any(a["src"] == "flatpak" for a in apps) and shutil.which("flatpak") \
                 and not getattr(self, "tried_refresh", False):
@@ -742,13 +744,13 @@ class Window(QWidget):
         elif self.cat == HOME:
             by = {a["id"]: a for a in apps}
             rec = [by[i] for i in RECOMMENDED if i in by]
-            nandi = [by[i] for i in NANDI_ORDER if i in by]
+            extra = [by[i] for i in REPO_ORDER if i in by]
             lay.addWidget(label("Recomendados por NANDI", "big"))
             self.add_grid(lay, rec)
-            if nandi:
-                lay.addWidget(label("Programas de NANDI", "big"))
-                self.add_grid(lay, nandi)
-            shown = {a["id"] for a in rec + nandi}
+            if extra:
+                lay.addWidget(label("Oficina y conexión, de otros autores", "big"))
+                self.add_grid(lay, extra)
+            shown = {a["id"] for a in rec + extra}
             rest = [a for a in apps if a["id"] not in shown]
             lay.addWidget(label("Todos los programas", "big"))
             self.add_grid(lay, rest[: self.limit], more_of=len(rest))

@@ -76,9 +76,10 @@ OTHER = ("Componentes del sistema", "package-x-generic")
 # Where an update comes from, shown as three sections with a short
 # explanation so people understand the difference (docs/20).
 SECTIONS = [
-    ("nandios", "De NandiOS",
-     "Programas y mejoras que publica NANDI para NandiOS: el menú de inicio, Mi celular, las "
-     "Craft apps, estas herramientas. Los probamos antes de publicarlos."),
+    ("nandios", "Del repositorio de NandiOS",
+     "Las herramientas propias de NandiOS (menú de inicio, Mi celular, estas ventanas) y programas "
+     "de otros autores que distribuimos desde ahí, como las apps Craft (proyecto ArtCraft), LocalSend "
+     "o RustDesk. Cada programa pertenece a sus autores."),
     ("flathub", "Apps de la Tienda (Flathub)",
      "Apps que instalaste desde la Tienda de apps. Se actualizan aparte y no tocan el sistema."),
     ("arch", "Del sistema (Arch Linux)",
@@ -86,7 +87,7 @@ SECTIONS = [
      "los programas de base. Traen arreglos de seguridad y novedades. Si alguna necesita revisión, "
      "NANDI puede pausarlas en todas las PCs."),
 ]
-SHORT = {"nandios": "de NandiOS", "flathub": "de la Tienda", "arch": "del sistema"}
+SHORT = {"nandios": "del repositorio de NandiOS", "flathub": "de la Tienda", "arch": "del sistema"}
 # [nandios] packages people should recognise by name (the rest: their .desktop name)
 NANDIOS_NAMES = {
     "nandi-celular": ("Mi celular", "smartphone"),
@@ -99,7 +100,7 @@ NANDIOS_NAMES = {
     "nandios-keyring": ("Firmas de seguridad de NandiOS", "security-high"),
     "nandios-release": ("Versión de NandiOS", "nandios-logo"),
     "nandios-calamares": ("Instalador de NandiOS", "system-software-install"),
-    "calamares": ("Instalador de NandiOS", "system-software-install"),
+    "calamares": ("Calamares (motor del instalador)", "system-software-install"),
     "plymouth-theme-nandi-os": ("Pantalla de arranque", "preferences-desktop-theme"),
     "uxplay": ("Pantalla del iPhone (AirPlay)", "smartphone"),
     "artcraft-launcher-bin": ("ArtCraft Launcher", "applications-office"),

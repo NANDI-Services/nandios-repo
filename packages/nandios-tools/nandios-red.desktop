@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Agregar unidad de red
+Comment=Conectarte a una carpeta compartida de otra computadora
+Exec=nandios-red
+Icon=folder-network
+Terminal=false
+Categories=System;Network;
+Keywords=red;carpeta compartida;unidad;servidor;nas;smb;conectar;
+StartupNotify=true
