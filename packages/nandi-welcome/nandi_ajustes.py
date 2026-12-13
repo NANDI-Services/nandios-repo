@@ -5,11 +5,12 @@ Every control writes the normal Plasma setting of this user, only when the user
 changes it, so Preferencias del sistema shows the same thing. No root.
 See docs/32-configuracion-basica.md.
 """
+import json
 import shutil
 import subprocess
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, Qt
+from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
@@ -157,14 +158,86 @@ def times(presets: list[int], current: int, on_pick) -> QComboBox:
     return choice([(minutes_name(m), m) for m in values], current, on_pick)
 
 
+# Letter size: points added to NandiOS's fonts (size, smallest)
+FONTS = (("font", "IBM Plex Sans", 10), ("menuFont", "IBM Plex Sans", 10), ("toolBarFont", "IBM Plex Sans", 9),
+         ("smallestReadableFont", "IBM Plex Sans", 8), ("fixed", "JetBrains Mono", 10))
+
+
+def font_extra() -> int:
+    parts = read("kdeglobals", ("General",), "font", "IBM Plex Sans,10").split(",")
+    return number(parts[1], 10) - 10 if len(parts) > 1 else 0
+
+
+def set_font_extra(extra: int) -> None:
+    for key, family, size in FONTS:
+        parts = read("kdeglobals", ("General",), key, f"{family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1").split(",")
+        if len(parts) > 1:
+            parts[1] = str(size + extra)
+            subprocess.run(["kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "General",
+                            "--key", key, ",".join(parts)], timeout=10)
+
+
+def set_single_click(on: bool) -> None:
+    subprocess.run(["kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE",
+                    "--key", "SingleClick", "true" if on else "false"], timeout=10)
+
+
+# ---- mouse and touchpad: KWin applies and remembers them ----
+
+def busctl(*args: str) -> dict | None:
+    try:
+        r = subprocess.run(["busctl", "--user", "--json=short", *args], capture_output=True, text=True, timeout=10)
+        return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def input_devices() -> list[tuple[str, dict]]:
+    base = "/org/kde/KWin/InputDevice"
+    names = busctl("get-property", "org.kde.KWin", base, "org.kde.KWin.InputDeviceManager", "devicesSysNames")
+    found = []
+    for name in (names or {}).get("data", []):
+        reply = busctl("call", "org.kde.KWin", f"{base}/{name}", "org.freedesktop.DBus.Properties", "GetAll",
+                       "s", "org.kde.KWin.InputDevice")
+        if reply:
+            props = {k: v["data"] for k, v in reply["data"][0].items()}
+            if props.get("pointer") or props.get("touchpad"):
+                found.append((f"{base}/{name}", props))
+    return found
+
+
+def set_input(paths: list[str], key: str, signature: str, value: str) -> None:
+    for path in paths:
+        QProcess.startDetached("busctl", ["--user", "set-property", "org.kde.KWin", path,
+                                          "org.kde.KWin.InputDevice", key, signature, "--", value])
+
+
+def movie_mode_on() -> bool:
+    return bool(shutil.which("nandi-nomolestar")) and \
+        subprocess.run(["nandi-nomolestar", "--estado"], timeout=10).returncode == 0
+
+
 class BasicSettings(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, scale_chooser=None) -> None:
         super().__init__()
         self.setStyleSheet(STYLE)
         inner = QWidget()
         self.page = QVBoxLayout(inner)
         self.page.setContentsMargins(4, 20, 16, 12)
         self.page.setSpacing(14)
+
+        if shutil.which("nandi-nomolestar"):
+            box = self.card("Modo película o presentación",
+                            "Mientras está activado la PC no se suspende, no apaga la pantalla, no se bloquea ni "
+                            "muestra avisos. Se apaga desde acá o desde su ícono junto al reloj.")
+            movie = QCheckBox("Activado")
+            movie.setChecked(movie_mode_on())
+            movie.toggled.connect(lambda on: QProcess.startDetached("nandi-nomolestar", [] if on else ["--apagar"]))
+            self.row(box, "No molestar", movie)
+            watch = QTimer(self)     # it can also be ended from the tray
+            watch.timeout.connect(lambda: (movie.blockSignals(True), movie.setChecked(movie_mode_on()),
+                                           movie.blockSignals(False)))
+            watch.start(2000)
 
         box = self.card("Contraseña y bloqueo",
                         "Si la PC es solo tuya y no sale de casa, podés pedirla menos. En una notebook que "
@@ -200,11 +273,56 @@ class BasicSettings(QWidget):
                 [(names[p], p) for p in available], now,
                 lambda p: QProcess.startDetached("powerprofilesctl", ["set", p])))
 
-        box = self.card("Pantalla", "")
+        if scale_chooser:
+            self.page.addWidget(scale_chooser())
+        box = self.card("Letras y pantalla", "")
+        extra = font_extra()
+        self.row(box, "Tamaño solo de las letras", choice(
+            sorted({("Normal", 0), ("Grande", 2), ("Muy grande", 4), ("Enorme", 6)}
+                   | ({("Como está", extra)} if extra not in (0, 2, 4, 6) else set()), key=lambda o: o[1]),
+            extra, set_font_extra))
         night = QCheckBox("Activada")
         night.setChecked(read("kwinrc", ("NightColor",), "Active", "false") == "true")
         night.toggled.connect(set_night)
         self.row(box, "Luz nocturna (colores cálidos para descansar la vista)", night)
+
+        box = self.card("Mouse y clics", "")
+        self.row(box, "Para abrir carpetas y archivos", choice(
+            [("Doble clic (como Windows)", False), ("Un solo clic", True)],
+            read("kdeglobals", ("KDE",), "SingleClick", "false") == "true", set_single_click))
+        devices = input_devices()
+        mice = [(p, d) for p, d in devices if d.get("pointer") and d.get("supportsPointerAcceleration")]
+        pads = [(p, d) for p, d in devices if d.get("touchpad")]
+        for title, group in (("Velocidad del mouse", mice), ("Velocidad del touchpad", pads)):
+            if not group:
+                continue
+            paths = [p for p, _ in group]
+            now = round(float(group[0][1].get("pointerAcceleration", 0)), 1)
+            speeds = [("Muy lenta", -0.8), ("Lenta", -0.4), ("Normal", 0.0), ("Rápida", 0.4), ("Muy rápida", 0.8)]
+            if now not in [v for _, v in speeds]:
+                speeds.append(("Como está", now))
+            self.row(box, title, choice(sorted(speeds, key=lambda s: s[1]), now,
+                                        lambda v, p=paths: set_input(p, "pointerAcceleration", "d", str(v))))
+        if pads:
+            paths = [p for p, _ in pads]
+            for title, key in (("Hacer clic tocando el touchpad", "tapToClick"),
+                               ("Desplazamiento como en el celular", "naturalScroll")):
+                check = QCheckBox("Activado")
+                check.setChecked(bool(pads[0][1].get(key)))
+                check.toggled.connect(lambda on, p=paths, k=key: set_input(p, k, "b", "true" if on else "false"))
+                self.row(box, title, check)
+
+        box = self.card("Carpetas y espacio", "Si el disco se está llenando, NandiOS te avisa solo.")
+        line = QHBoxLayout()
+        for name, command in (("Compartir una carpeta", ["nandios-compartir"]), ("Unidades de red", ["nandios-red"]),
+                              ("Liberar espacio", ["nandios-ayuda"])):
+            if shutil.which(command[0]):
+                b = QPushButton(name)
+                b.setCursor(Qt.PointingHandCursor)
+                b.clicked.connect(lambda _=False, c=command: QProcess.startDetached(c[0], c[1:]))
+                line.addWidget(b)
+        line.addStretch(1)
+        box.addLayout(line)
 
         box = self.card("Más ajustes", "Se abren en Preferencias del sistema.")
         links = QHBoxLayout()

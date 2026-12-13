@@ -265,6 +265,7 @@ def drives() -> list[dict]:
     for c in read_json(CACHE / "red.json"):
         out.append(entry("pc-" + c["ip"], c["name"], "network-server", NETWORK, f"smb://{c['host']}/"))
     for desktop, name, icon in (("nandios-red", "Agregar unidad de red", "folder-network"),
+                                ("nandios-compartir", "Compartir una carpeta", "folder-publicshare"),
                                 ("nandios-tienda", "Programas", "plasmadiscover"),
                                 ("kcm_printer_manager", "Impresoras", "printer"),
                                 ("systemsettings", "Configuración", "preferences-system")):

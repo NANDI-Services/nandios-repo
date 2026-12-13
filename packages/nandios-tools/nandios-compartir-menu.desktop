@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=compartir;
+X-KDE-Priority=TopLevel
+
+[Desktop Action compartir]
+Name=Compartir esta carpeta…
+Icon=folder-publicshare
+Exec=nandios-compartir %f

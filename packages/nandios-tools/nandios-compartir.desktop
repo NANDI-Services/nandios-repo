@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Compartir una carpeta
+Comment=Abrir una carpeta de esta PC desde tus otras computadoras
+Exec=nandios-compartir
+Icon=folder-publicshare
+Terminal=false
+Categories=System;Network;
+Keywords=compartir;carpeta compartida;red;samba;windows;
+StartupNotify=true

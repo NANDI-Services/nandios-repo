@@ -7,7 +7,7 @@
 # Starts on login by default (/etc/xdg/autostart); the app's checkbox writes a
 # per-user override in ~/.config/autostart. See docs/16-bienvenida.md.
 pkgname=nandi-welcome
-pkgver=1.8.0
+pkgver=1.9.0
 pkgrel=1
 pkgdesc="NandiOS welcome app: first steps, quick guide and NANDI technical support"
 arch=('any')
@@ -28,14 +28,16 @@ optdepends=('unigetui-bin: app store'
             'cups: printer check')
 source=("nandi-welcome.py"
         "nandi_ajustes.py"
+        "nandi-nomolestar.py"
         "nandi-welcome.desktop"
         "nandi-welcome-autostart.desktop"
         "nandi-welcome-apps-autostart.desktop"
         "nandios-centro.desktop"
         "nandi-welcome-tray.desktop"
         "LICENSE")
-sha256sums=('f8ce7a1087781949bd6596ff4bd901a62ef8d17ca79361c72df4fa7aa62aafb5'
-            'ac8532f9112c50cc1228cadeef98a185fc6752fc4ba6286e15d5c0a8a1bcad60'
+sha256sums=('671475e5cddc9de4ed55a571a2fea9701a66d4521cb1f793d58bfd83f7d62125'
+            '9e990e19fbf5d07b090fd49cd3a8f270b56b4acdd7fa0465e49ff63ea68d5ed4'
+            '9f9c332a1bb5fab05ceba3f4e67a628e6acf8e5e7f80f0e390fa4e24849adbc8'
             '388deed1eee776c0839dc0d1e5949e7b3a896cf817977c435c2752c122556116'
             '0eb45cddcb42abda22d51fb432d4ca3205f673531f2df52987bac88cd0881eb0'
             '5b31ed93e2b3d50bb8654967db37fee2591a1a46598d670757c04d140ff9a0ec'
@@ -45,6 +47,7 @@ sha256sums=('f8ce7a1087781949bd6596ff4bd901a62ef8d17ca79361c72df4fa7aa62aafb5'
 
 package() {
   install -Dm755 nandi-welcome.py "$pkgdir/usr/bin/nandi-welcome"
+  install -Dm755 nandi-nomolestar.py "$pkgdir/usr/bin/nandi-nomolestar"
   install -Dm644 nandi_ajustes.py "$pkgdir/usr/lib/nandi-welcome/nandi_ajustes.py"
   install -Dm644 nandi-welcome.desktop "$pkgdir/usr/share/applications/nandi-welcome.desktop"
   install -Dm644 nandi-welcome-autostart.desktop "$pkgdir/etc/xdg/autostart/nandi-welcome.desktop"

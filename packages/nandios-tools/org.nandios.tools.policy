@@ -99,4 +99,20 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-programas-helper</annotate>
   </action>
+
+  <!-- Compartir una carpeta: password (kept a few minutes); the helper only
+       adds or removes folders for the person who asks. -->
+  <action id="org.nandios.compartir">
+    <description>Share a folder on the network</description>
+    <description xml:lang="es">Compartir una carpeta en la red</description>
+    <message>Authentication is required to share a folder</message>
+    <message xml:lang="es">Se necesita tu contraseña para compartir una carpeta</message>
+    <icon_name>folder-publicshare</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-compartir-helper</annotate>
+  </action>
 </policyconfig>

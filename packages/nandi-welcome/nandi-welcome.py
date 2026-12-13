@@ -1604,7 +1604,7 @@ class Centro(QWidget):
         tabs = QTabWidget()
         tabs.addTab(FirstSteps(), "Día a día")
         if BasicSettings:
-            tabs.addTab(BasicSettings(), "Configuración básica")
+            tabs.addTab(BasicSettings(ScaleChooser), "Configuración básica")
             if "--ajustes" in sys.argv:
                 tabs.setCurrentIndex(1)
         root.addWidget(tabs, 1)
@@ -1629,6 +1629,9 @@ class CentroTray(QObject):
         self.tray.setToolTip("NandiOS · Centro de control")
         menu = QMenu()
         menu.addAction("Abrir el Centro de control", self.open)
+        if shutil.which("nandi-nomolestar"):
+            menu.addAction("Modo película (no molestar): sí / no",
+                           lambda: launch(None, ["nandi-nomolestar", "--alternar"]))
         menu.addSeparator()
         for text, cmd in (("Mi celular", ["nandi-celular"]), ("Seguridad", ["nandios-seguridad"]),
                           ("Actualizaciones", ["nandios-update"]), ("Programas", ["nandios-programas"]),

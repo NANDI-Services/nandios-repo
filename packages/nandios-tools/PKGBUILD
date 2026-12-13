@@ -8,9 +8,10 @@
 #  - Centro de Programas: simple search/install of programs, Flathub (docs/30).
 #  - Mis VPN: tray icon to see and switch WireGuard/OpenVPN/WARP (docs/29).
 #  - Este equipo: drives with letters, network drives and tools (docs/31).
+#  - Compartir una carpeta with the other computers of the home (docs/33).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.12.1
+pkgver=1.13.0
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -20,7 +21,7 @@ depends=('python' 'pyside6' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'appstream'
          'rsync' 'udisks2' 'xdg-user-dirs' 'util-linux'   # backups
          'pacman-contrib' 'fakeroot'   # checkupdates (needs fakeroot), paccache
          'libnotify'        # notify-send
-         'nandios-equipo-kio>=1.1.0' 'dolphin' 'kio-extras' 'smbclient' 'avahi' 'iproute2' 'curl' 'networkmanager' 'networkmanager-openvpn' 'wireguard-tools' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
+         'nandios-equipo-kio>=1.1.0' 'dolphin' 'kio-extras' 'smbclient' 'samba' 'avahi' 'iproute2' 'curl' 'networkmanager' 'networkmanager-openvpn' 'wireguard-tools' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
 optdepends=('wine-staging: open Windows programs'
             'cups: printer repairs')
 backup=('etc/xdg/kded_device_automounterrc')
@@ -73,6 +74,10 @@ source=("nandiui.py"
         "nandios-equipo.desktop"
         "nandios-red.py"
         "nandios-red.desktop"
+        "nandios-compartir.py"
+        "nandios-compartir-helper"
+        "nandios-compartir.desktop"
+        "nandios-compartir-menu.desktop"
         "nandios-lugar-equipo.svg"
         "nandios-lugar-inicio.svg"
         "nandios-lugar-escritorio.svg"
@@ -115,7 +120,7 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '46b2a014ef437148b5b78598e175160e71a04a1ed1112b96e7be7342b87c26cd'
             '4b7c1f5b41a1e74c2c3dd304dc620c581064bed903f8ebb191e0dfb2972c4b19'
             'f1d39c541075763d43843cee285df3a2532844a57d680358a313d3ba1d589a7e'
-            '65d6500aa60272c46172adec3dfc9d7d3dc35575c48c19cbb352292542c41cd9'
+            '49a79e233b788a92a5d747198efb478f9c8640cced46071f799be928663b7ea1'
             '72c4e0d05c0f0052f921b34a06fd2ee59ab033eb6dbe0847ac3626354a0b6cf0'
             'a458f8257f7c63ae33c068f9e4c60972f81b98b526a150cd4c92d62d862559ea'
             '8bddb301aef260b03760940743863b36fead80013c0ab3f18c845704304dc350'
@@ -129,10 +134,14 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'a31ada41b002587b62e9fbcf00729c36dadc246a6b0c9ac62be2e770fc97c14e'
             '65c1000418e12124c0342865608871e5c070f8055d3c99a4e6fadecb05a8456a'
             'edf3e95b5e35abfa30e6bb39133767bbc12335aa6391887db38282e0aca0ca95'
-            'b7dcdc2d4b7fd314409e7f1ad12d8ed51c7d9eb9c7d07381034993cfad5e28a9'
+            '50f04f59616de77086a167b87d7ca40e067e7d94364079410d0139232ad50026'
             'd5e217b5b9ac5d366108c2191987dad3a3357fb71be2c7aaf3b5e18b488d3376'
             'fd2b950e62e6deadc6190a16d3a2890663fef45c1581dc0fe3b86f883065525e'
             '31ef05bebf04f49afb502884ffd4e48bcc2a7673fce1e9279e54e7d84c960f4c'
+            '11815f0884bc308b5583567417e1c07c879eb4450128f7e043ff3dfb5bfcb887'
+            '33d45282860e3bbc469548cc34a311be0a50c2b5c36cbacd8bc5155ca276ec9c'
+            '3a3ad7a21b38fb6f23eab3aea657bdf7d87c3c55fc5c1024ab03e8b6fc987699'
+            '42005e68139e70dfcccab58ad3e939ee277d4a1e65fd00a32f96c2876c254adb'
             '3e152010c648077e2577691238528bafdb6d525eb92eda93fbf3f0f1a8d17d02'
             '55bdfeeb55aacda205040e63f3f57c3c16c43a2986cf7084096f16648b945d47'
             '3baa222f8e4822a4b9bfdc77a240af180d3c49c92fcd7502587f041f272e3fda'
@@ -216,6 +225,12 @@ package() {
   # Unidades de red: find shared folders and add them with a letter
   install -Dm755 nandios-red.py "$pkgdir/usr/bin/nandios-red"
   install -Dm644 nandios-red.desktop "$pkgdir/usr/share/applications/nandios-red.desktop"
+  # Compartir una carpeta (Samba, only on private networks)
+  install -Dm755 nandios-compartir.py "$pkgdir/usr/bin/nandios-compartir"
+  install -Dm755 nandios-compartir-helper "$lib/nandios-compartir-helper"
+  install -Dm644 nandios-compartir.desktop "$pkgdir/usr/share/applications/nandios-compartir.desktop"
+  # right click on a folder in Files (must be executable to be trusted)
+  install -Dm755 nandios-compartir-menu.desktop "$pkgdir/usr/share/kio/servicemenus/nandios-compartir.desktop"
   # own icons for the side panel
   install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/places" nandios-lugar-*.svg
   # polkit: updates without a password (like Windows Update), repairs with one

@@ -1,0 +1,177 @@
+#!/usr/bin/python3 -I
+"""Root side of "Compartir una carpeta" (pkexec). Only two operations:
+
+  add FOLDER rw|ro    (password on stdin, may be empty if already set)
+  remove NAME
+
+The only account that can get in is the person who asked, with their own
+password, and only on networks marked as private. Answers "OK" or "ERR:code".
+"""
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+CONF = Path("/etc/samba/smb.conf")
+SHARES = Path("/etc/samba/nandios-shares.conf")
+ZONE_COPY = Path("/etc/firewalld/zones/nandios-privada.xml")
+OWN_ZONE = Path("/etc/samba/nandios-zona-propia")  # the zone copy is ours to delete
+MARK = "# NandiOS: Compartir una carpeta"
+GLOBAL = f"""{MARK}. Se administra desde esa ventana (docs/33).
+[global]
+   workgroup = WORKGROUP
+   server string = NandiOS
+   server min protocol = SMB2
+   map to guest = Never
+   load printers = no
+   printing = bsd
+   printcap name = /dev/null
+   disable spoolss = yes
+   include = {SHARES}
+"""
+
+
+class Refused(Exception):
+    pass
+
+
+def read_shares() -> dict[str, dict[str, str]]:
+    found: dict[str, dict[str, str]] = {}
+    name = ""
+    for line in SHARES.read_text().splitlines() if SHARES.is_file() else []:
+        line = line.strip()
+        if line.startswith("[") and line.endswith("]"):
+            name = line[1:-1]
+            found[name] = {}
+        elif name and "=" in line:
+            key, value = line.split("=", 1)
+            found[name][key.strip()] = value.strip()
+    return found
+
+
+def write_shares(shares: dict) -> None:
+    body = "".join(f"[{n}]\n" + "".join(f"   {k} = {v}\n" for k, v in s.items()) for n, s in shares.items())
+    tmp = SHARES.with_suffix(".tmp")
+    tmp.write_text(body)
+    tmp.chmod(0o644)
+    tmp.replace(SHARES)
+
+
+def allowed_folder(folder: str, home: str) -> str:
+    """A folder inside the person's home or on another disk; never a whole home or a hidden one."""
+    real = os.path.realpath(folder)
+    if not os.path.isdir(real):
+        raise Refused("carpeta")
+    # these characters mean something else inside smb.conf
+    if any(c in real for c in "%\n\r") or real.endswith("\\") or real != real.strip():
+        raise Refused("nombre")
+    inside = [os.path.realpath(home), "/mnt", "/run/media"]
+    if not any(real.startswith(base.rstrip("/") + "/") for base in inside):
+        raise Refused("lugar")
+    if any(part.startswith(".") for part in Path(real).parts):
+        raise Refused("lugar")
+    return real
+
+
+def share_name(folder: str, shares: dict) -> str:
+    base = re.sub(r"[^\w \-]", "", Path(folder).name).strip()[:40] or "Carpeta"
+    if base.lower() in ("global", "homes", "printers", "print"):
+        base += " compartida"
+    taken = {n.lower() for n, s in shares.items() if s.get("path") != folder}
+    name, n = base, 2
+    while name.lower() in taken:
+        name, n = f"{base} {n}", n + 1
+    return name
+
+
+def run(*cmd: str, stdin: str = "") -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=60)
+
+
+def open_door(on: bool) -> None:
+    """The server and the firewall (private networks only) follow the list."""
+    if on:
+        run("systemctl", "enable", "--now", "smb.service").check_returncode()
+        run("smbcontrol", "all", "reload-config")
+    else:
+        run("systemctl", "disable", "--now", "smb.service")
+    if not shutil.which("firewall-cmd") or run("systemctl", "is-active", "--quiet", "firewalld").returncode:
+        return
+    had_copy = ZONE_COPY.is_file()
+    verb = "--add-service=samba" if on else "--remove-service=samba"
+    run("firewall-cmd", "--zone=nandios-privada", verb)
+    run("firewall-cmd", "--permanent", "--zone=nandios-privada", verb)
+    if on and not had_copy and ZONE_COPY.is_file():
+        OWN_ZONE.touch()
+    if not on and OWN_ZONE.is_file():  # back to the packaged zone, so updates reach it
+        ZONE_COPY.unlink(missing_ok=True)
+        OWN_ZONE.unlink()
+
+
+def add(folder: str, mode: str, password: str, uid: int) -> None:
+    person = pwd.getpwuid(uid)
+    if uid < 1000 or mode not in ("rw", "ro"):
+        raise Refused("pedido")
+    if CONF.is_file() and not CONF.read_text().startswith(MARK):
+        raise Refused("propio")  # someone set Samba up by hand: not ours to change
+    real = allowed_folder(folder, person.pw_dir)
+    CONF.parent.mkdir(parents=True, exist_ok=True)  # smbpasswd needs the configuration
+    CONF.write_text(GLOBAL)
+    shares = read_shares()
+    write_shares(shares)
+    known = run("pdbedit", "-L", "-u", person.pw_name).returncode == 0
+    if password:
+        if len(password) < 4:
+            raise Refused("corta")
+        run("smbpasswd", "-s", "-a", person.pw_name, stdin=f"{password}\n{password}\n").check_returncode()
+    elif not known:
+        raise Refused("clave")
+    name = share_name(real, shares)
+    shares = {n: s for n, s in shares.items() if s.get("path") != real}
+    shares[name] = {"path": real, "valid users": person.pw_name, "read only": "no" if mode == "rw" else "yes",
+                    "browseable": "yes", "guest ok": "no"}
+    write_shares(shares)
+    open_door(True)
+
+
+def remove(name: str, uid: int) -> None:
+    shares = read_shares()
+    share = shares.get(name)
+    if share is None:
+        return
+    if share.get("valid users") != pwd.getpwuid(uid).pw_name:
+        raise Refused("ajena")
+    del shares[name]
+    write_shares(shares)
+    if shares:
+        run("smbcontrol", "all", "close-share", name)
+        run("smbcontrol", "all", "reload-config")
+    else:
+        open_door(False)
+
+
+def main(args: list[str]) -> int:
+    try:
+        uid = int(os.environ["PKEXEC_UID"])
+        os.environ["PATH"] = "/usr/bin"
+        if len(args) == 3 and args[0] == "add":
+            add(args[1], args[2], sys.stdin.readline().rstrip("\n"), uid)
+        elif len(args) == 2 and args[0] == "remove":
+            remove(args[1], uid)
+        else:
+            raise Refused("pedido")
+    except Refused as why:
+        print(f"ERR:{why}")
+        return 1
+    except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
+        print(f"ERR:fallo {error}")
+        return 1
+    print("OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
