@@ -1,3 +1,7 @@
-# NandiOS: lock screen wallpaper.
+# NandiOS: lock screen wallpaper, and lock after 15 minutes without use
+# (Plasma: 5). Each user changes it in Centro de control.
+[Daemon]
+Timeout=15
+
 [Greeter][Wallpaper][org.kde.image][General]
 Image=/usr/share/wallpapers/NandiOS/contents/images/2752x1536.jpg

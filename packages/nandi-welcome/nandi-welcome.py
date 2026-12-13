@@ -27,6 +27,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+sys.path.insert(0, "/usr/lib/nandi-welcome")
+try:
+    from nandi_ajustes import BasicSettings  # noqa: E402
+except ImportError:
+    BasicSettings = None
+
 APP_ID = "nandi-welcome"
 SUPPORT_URL = "https://nandi.com.ar"
 AUTOSTART_FILE = Path.home() / ".config" / "autostart" / f"{APP_ID}.desktop"
@@ -1595,7 +1601,13 @@ class Centro(QWidget):
         titles.addWidget(label("Centro de control", "title", wrap=False))
         titles.addWidget(label("Lo que usás todos los días, en un solo lugar.", "subtitle", wrap=False))
         root.addLayout(titles)
-        root.addWidget(FirstSteps(), 1)
+        tabs = QTabWidget()
+        tabs.addTab(FirstSteps(), "Día a día")
+        if BasicSettings:
+            tabs.addTab(BasicSettings(), "Configuración básica")
+            if "--ajustes" in sys.argv:
+                tabs.setCurrentIndex(1)
+        root.addWidget(tabs, 1)
         foot = QHBoxLayout()
         foot.addWidget(button("Abrir la Bienvenida", lambda: launch(self, [APP_ID])))
         foot.addStretch(1)
@@ -1612,6 +1624,7 @@ class CentroTray(QObject):
     def __init__(self) -> None:
         super().__init__()
         self.win: Centro | None = None
+        self.code = os.path.getmtime(__file__)
         self.tray = QSystemTrayIcon(QIcon.fromTheme("nandios-logo", QIcon.fromTheme("preferences-system")))
         self.tray.setToolTip("NandiOS · Centro de control")
         menu = QMenu()
@@ -1628,6 +1641,11 @@ class CentroTray(QObject):
         self.tray.show()
 
     def open(self) -> None:
+        # updated since login: start over, so the window is the new one
+        if self.win is None and os.path.getmtime(__file__) != self.code:
+            QProcess.startDetached(sys.executable, [__file__, "--tray", "--abrir"])
+            QApplication.quit()
+            return
         if self.win is None:
             self.win = Centro()
             self.win.setAttribute(Qt.WA_DeleteOnClose)
@@ -1737,6 +1755,8 @@ def main() -> int:
             return 0
         app.setQuitOnLastWindowClosed(False)
         tray = CentroTray()                              # noqa: F841 (kept alive by the event loop)
+        if "--abrir" in sys.argv:
+            tray.open()
         return app.exec()
     w = Centro() if "--centro" in sys.argv else AppsWindow() if "--apps" in sys.argv else Welcome()
     w.show()
