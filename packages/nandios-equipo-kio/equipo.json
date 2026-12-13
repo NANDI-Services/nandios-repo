@@ -1,0 +1,13 @@
+{
+    "KDE-KIO-Protocols": {
+        "equipo": {
+            "Class": ":local",
+            "Icon": "nandios-lugar-equipo",
+            "input": "none",
+            "output": "filesystem",
+            "protocol": "equipo",
+            "listing": ["Name", "Type"],
+            "reading": false
+        }
+    }
+}

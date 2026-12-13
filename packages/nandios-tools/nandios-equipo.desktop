@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Este equipo
-Comment=Tus carpetas y discos, con letras como en Windows
+Comment=Tus discos y unidades, con letras como en Windows
 Exec=nandios-equipo
 Icon=computer
 Terminal=false

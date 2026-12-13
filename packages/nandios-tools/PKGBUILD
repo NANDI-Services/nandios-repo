@@ -10,7 +10,7 @@
 #  - Este equipo: folders and drives with letters, like Windows (docs/31).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.10.1
+pkgver=1.11.0
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -20,7 +20,7 @@ depends=('python' 'pyside6' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'appstream'
          'rsync' 'udisks2' 'xdg-user-dirs' 'util-linux'   # backups
          'pacman-contrib' 'fakeroot'   # checkupdates (needs fakeroot), paccache
          'libnotify'        # notify-send
-         'curl' 'networkmanager' 'networkmanager-openvpn' 'wireguard-tools' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
+         'nandios-equipo-kio' 'dolphin' 'curl' 'networkmanager' 'networkmanager-openvpn' 'wireguard-tools' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
 optdepends=('wine-staging: open Windows programs'
             'cups: printer repairs')
 backup=('etc/xdg/kded_device_automounterrc')
@@ -70,7 +70,19 @@ source=("nandiui.py"
         "nandios-programas.py"
         "nandios-programas-helper"
         "nandios-equipo.py"
-        "nandios-equipo.desktop")
+        "nandios-equipo.desktop"
+        "nandios-lugar-equipo.svg"
+        "nandios-lugar-inicio.svg"
+        "nandios-lugar-escritorio.svg"
+        "nandios-lugar-documentos.svg"
+        "nandios-lugar-descargas.svg"
+        "nandios-lugar-imagenes.svg"
+        "nandios-lugar-musica.svg"
+        "nandios-lugar-videos.svg"
+        "nandios-lugar-red.svg"
+        "nandios-lugar-papelera.svg"
+        "nandios-lugar-disco.svg"
+        "nandios-lugar-sistema.svg")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '630c9ff1c8dda24b356d523983c63fc4502c648b45d0b7a468f2f4eedcfb0a58'
             'd67323563d05c8289967cf4772333d461982c84a6132048b9a3c8a8449440e70'
@@ -115,8 +127,20 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'a31ada41b002587b62e9fbcf00729c36dadc246a6b0c9ac62be2e770fc97c14e'
             '2f59603bd8b4c870e4cc00442cbcb2ca66cdf3d86102d92a04e967fbd9ce62fa'
             'edf3e95b5e35abfa30e6bb39133767bbc12335aa6391887db38282e0aca0ca95'
-            '86b1f57705d639263b4915024231ac0d006b67159baf5791d986bafe1835594e'
-            '2aa9f73576e4763b29e18d74e6267e66a00eddbd04fce0fe8a57f0d222dbe85f')
+            'bfa0030ebe675b07249a022fa7461e986c3fbd5d047cea67842d376678847b38'
+            'd5e217b5b9ac5d366108c2191987dad3a3357fb71be2c7aaf3b5e18b488d3376'
+            '3e152010c648077e2577691238528bafdb6d525eb92eda93fbf3f0f1a8d17d02'
+            '55bdfeeb55aacda205040e63f3f57c3c16c43a2986cf7084096f16648b945d47'
+            '3baa222f8e4822a4b9bfdc77a240af180d3c49c92fcd7502587f041f272e3fda'
+            'fc8a7b18e3202903711353c0a649d1479835c28e289f7162aaa32d652d9df8f4'
+            '2f6a6369a4f9a2a251e665b6c0d0a75e22e3444691fed8cb501d65291325d0a0'
+            'a34a23cce658278078500d50b8c28c09bbc17d03ba152fc7a1fbe16d38fa4ab1'
+            'cd4c243363543188dc9046e7b5f04b142d79804e32ae7232e533a5bc188bf051'
+            '2c5e20b623c0e6adc625a48b53482fd57db92c5d5377cc53830c58c32ce8ed99'
+            '5fffdf750ba0830eef6f1663db9f8ccf194ea8e453057d60b109d9aac2d784b8'
+            '6105464273c774049476a805e5fab3edb9af3483aaa98a58061bdeb9651ca180'
+            '5226c9cef5f8cac0f3f4ba9c68c82d26155b0b3553b49d61ecca1492ac251adb'
+            '56b9722c70c3e8d85832cb7f77dc138f733a17e977c1df349e48f27c8de425ba')
 
 package() {
   local lib="$pkgdir/usr/lib/nandios"
@@ -185,6 +209,8 @@ package() {
   install -Dm755 nandios-equipo.py "$pkgdir/usr/bin/nandios-equipo"
   install -Dm644 nandios-equipo.desktop "$pkgdir/usr/share/applications/nandios-equipo.desktop"
   ln -s /usr/share/applications/nandios-equipo.desktop "$pkgdir/usr/share/kglobalaccel/nandios-equipo.desktop"
+  # own icons for the side panel
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/places" nandios-lugar-*.svg
   # polkit: updates without a password (like Windows Update), repairs with one
   install -Dm644 org.nandios.tools.policy "$pkgdir/usr/share/polkit-1/actions/org.nandios.tools.policy"
 }

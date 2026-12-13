@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Este equipo: the Windows-like view of folders and drives, with drive letters.
+"""Este equipo: the drives with their letters, like Windows, inside Dolphin.
 
 Linux has no drive letters; these are names only, paths do not change. C: is
 the disk with NandiOS; every other disk gets the next free letter and keeps it
-(by filesystem UUID). Folders open in Dolphin, which does all the file work.
+(by filesystem UUID).
 
-`nandios-equipo --panel` puts the same letters on Dolphin's side panel: for
-each mounted internal disk, a bookmark "Name (X:)" replaces the device entry.
-Once per disk, so what the user changes afterwards stays. See
-docs/31-este-equipo.md.
+  nandios-equipo          open Files on equipo:/ (nandios-equipo-kio)
+  nandios-equipo --panel  icons, "Este equipo" and letters on the side panel
+  --listar / --montar ID  used by equipo:/
+
+The side panel and Files' home are changed once, so what the user changes
+afterwards stays. See docs/31-este-equipo.md.
 """
 import json
 import os
@@ -101,15 +103,58 @@ def title(v: dict) -> str:
     return f"{v['name']} ({v['letter']}:)"
 
 
+# system entry (href, or XDG folder) -> own icon, only on the side panel
+XDG_ICONS = {"DESKTOP": "escritorio", "DOCUMENTS": "documentos", "DOWNLOAD": "descargas",
+             "PICTURES": "imagenes", "MUSIC": "musica", "VIDEOS": "videos"}
+
+
+def place_icons() -> dict[str, str]:
+    icons = {Path.home().as_uri(): "inicio", "remote:/": "red", "trash:/": "papelera"}
+    for key, name in XDG_ICONS.items():
+        path = subprocess.run(["xdg-user-dir", key], capture_output=True, text=True, check=True).stdout.strip()
+        if path and Path(path) != Path.home():
+            icons[Path(path).as_uri()] = name
+    return icons
+
+
+def bookmark(href: str, text: str, image: str, ident: str, ns: str) -> ET.Element:
+    mark = ET.Element("bookmark", href=href)
+    ET.SubElement(mark, "title").text = text
+    info = ET.SubElement(mark, "info")
+    icon = ET.SubElement(info, "metadata", owner="http://freedesktop.org")
+    ET.SubElement(icon, f"{{{ns}}}icon", name=image)
+    kde = ET.SubElement(info, "metadata", owner="http://www.kde.org")
+    ET.SubElement(kde, "ID").text = ident
+    return mark
+
+
+def restyle(root: ET.Element, ns: str) -> None:
+    """Own icons for the usual places and "Este equipo" on top."""
+    icons = place_icons()
+    for b in root.findall("bookmark"):
+        href = b.get("href", "").rstrip("/")
+        icon = b.find(f"info/metadata/{{{ns}}}icon")
+        name = icons.get(href) or icons.get(href + "/")
+        if icon is not None and name:
+            icon.set("name", f"nandios-lugar-{name}")
+        elif icon is not None and (b.findtext("info/metadata/ID") or "").startswith("nandios/"):
+            icon.set("name", "nandios-lugar-sistema" if href == "file:" else "nandios-lugar-disco")
+    if not any(b.get("href") == "equipo:/" for b in root.findall("bookmark")):
+        first = next((i for i, k in enumerate(root) if k.tag == "bookmark"), len(root))
+        root.insert(first, bookmark("equipo:/", "Este equipo", "nandios-lugar-equipo", "nandios/equipo", ns))
+
+
 def sync_panel(vols: list[dict]) -> None:
-    """Dolphin's side panel: letters for the internal disks, once per disk."""
+    """Dolphin's side panel: letters for the internal disks, once per disk, and
+    (once) our icons and the "Este equipo" entry."""
     places = DATA / "user-places.xbel"
     if not places.is_file():
         return  # Dolphin/Plasma creates it; next time
     done_file = STATE / "panel-discos"
     done = set(done_file.read_text().split()) if done_file.is_file() else set()
     todo = [v for v in vols if not v["removable"] and v["mount"] and v["uuid"] not in done]
-    if not todo:
+    styled = STATE / "panel-iconos"
+    if not todo and styled.is_file():
         return
     ns = "http://www.freedesktop.org/standards/desktop-bookmarks"
     ET.register_namespace("bookmark", ns)
@@ -120,13 +165,8 @@ def sync_panel(vols: list[dict]) -> None:
     for v in todo:
         href = Path(v["mount"]).as_uri()
         if not any(b.get("href") == href for b in root.findall("bookmark")):
-            mark = ET.Element("bookmark", href=href)
-            ET.SubElement(mark, "title").text = title(v)
-            info = ET.SubElement(mark, "info")
-            icon = ET.SubElement(info, "metadata", owner="http://freedesktop.org")
-            ET.SubElement(icon, f"{{{ns}}}icon", name="drive-harddisk")
-            kde = ET.SubElement(info, "metadata", owner="http://www.kde.org")
-            ET.SubElement(kde, "ID").text = f"nandios/{v['uuid']}"
+            image = "nandios-lugar-sistema" if v["root"] else "nandios-lugar-disco"
+            mark = bookmark(href, title(v), image, f"nandios/{v['uuid']}", ns)
             # before the first device entry, so disks stay with the places
             kids = list(root)
             at = next((i for i, k in enumerate(kids) if k.tag == "separator"), len(kids))
@@ -140,12 +180,15 @@ def sync_panel(vols: list[dict]) -> None:
                 hidden = ET.SubElement(meta, "IsHidden")
             hidden.text = "true"
         done.add(v["uuid"])
+    if not styled.is_file():
+        restyle(root, ns)
     body = ET.tostring(root, encoding="unicode")
     tmp = places.with_suffix(".xbel.nandios")
     tmp.write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n{body}\n', encoding="utf-8")
     tmp.replace(places)
     STATE.mkdir(parents=True, exist_ok=True)
     done_file.write_text("\n".join(sorted(done)) + "\n")
+    styled.touch()
 
 
 def human(size: int) -> str:
@@ -155,168 +198,64 @@ def human(size: int) -> str:
     return f"{size} B"
 
 
-def window() -> int:
-    sys.path.insert(0, "/usr/lib/nandios")
-    from nandiui import BAD_RED, GOLD, NAVY_BORDER, button, card, header, label, make_app, scrollable
-    from PySide6.QtCore import QProcess, QStandardPaths, Qt, QTimer
-    from PySide6.QtGui import QIcon
-    from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QVBoxLayout, QWidget
+def drives() -> list[dict]:
+    """What equipo:/ (nandios-equipo-kio) shows: one folder per drive."""
+    out = []
+    for v in with_letters(volumes(lsblk())):
+        name = title(v)
+        if v["mount"] and v["used"] is not None:
+            name += f"  —  {human(max(0, v['size'] - v['used']))} libres de {human(v['size'])}"
+        else:
+            name += f"  —  {human(v['size'])}"
+        icon = ("drive-removable-media-usb" if v["removable"]
+                else "nandios-lugar-sistema" if v["root"] else "nandios-lugar-disco")
+        out.append({"id": v["uuid"], "title": name, "icon": icon, "mount": v["mount"]})
+    return out
 
-    app = make_app("nandios-equipo", sys.argv)
 
-    def icon(name: str, size: int) -> QLabel:
-        w = QLabel()
-        w.setPixmap(QIcon.fromTheme(name).pixmap(size, size))
-        w.setStyleSheet("background: transparent;")
-        return w
+def mount(uuid: str) -> str:
+    """Where the drive is, mounting it first if needed."""
+    def find() -> dict:
+        return next(v for v in volumes(lsblk()) if v["uuid"] == uuid)
 
-    def open_path(path: str) -> None:
-        QProcess.startDetached("dolphin", ["--new-window", path])
+    v = find()
+    if not v["mount"]:
+        subprocess.run(["udisksctl", "mount", "-b", v["path"]], check=True, stdout=sys.stderr)
+        v = find()
+    return v["mount"]
 
-    class Window(QWidget):
-        def __init__(self) -> None:
-            super().__init__()
-            self.setWindowTitle("Este equipo")
-            self.setWindowIcon(QIcon.fromTheme("computer"))
-            self.resize(900, 620)
-            self.shown: list | None = None
-            self.busy: list[QProcess] = []
-            root = QVBoxLayout(self)
-            root.setContentsMargins(28, 24, 28, 20)
-            root.setSpacing(14)
-            root.addLayout(header("Este equipo", "Tus carpetas y tus discos.", "computer"))
-            inner = QWidget()
-            body = QVBoxLayout(inner)
-            body.setSpacing(12)
-            body.addWidget(label("Carpetas", "cardTitle"))
-            folders = QGridLayout()
-            folders.setSpacing(10)
-            places = QStandardPaths.StandardLocation
-            for i, (text, where, image) in enumerate((
-                    ("Escritorio", places.DesktopLocation, "user-desktop"),
-                    ("Descargas", places.DownloadLocation, "folder-download"),
-                    ("Documentos", places.DocumentsLocation, "folder-documents"),
-                    ("Imágenes", places.PicturesLocation, "folder-pictures"),
-                    ("Música", places.MusicLocation, "folder-music"),
-                    ("Videos", places.MoviesLocation, "folder-videos"))):
-                path = QStandardPaths.writableLocation(where)
-                b = button(f"  {text}", lambda _=False, p=path: open_path(p))
-                b.setIcon(QIcon.fromTheme(image))
-                b.setStyleSheet("text-align: left; padding: 12px 14px;")
-                folders.addWidget(b, i // 3, i % 3)
-            body.addLayout(folders)
-            body.addSpacing(8)
-            body.addWidget(label("Discos y unidades", "cardTitle"))
-            self.drives = QVBoxLayout()
-            self.drives.setSpacing(10)
-            body.addLayout(self.drives)
-            body.addStretch(1)
-            root.addWidget(scrollable(inner), 1)
-            timer = QTimer(self)
-            timer.timeout.connect(self.refresh)
-            timer.start(3000)
-            self.refresh()
 
-        def refresh(self) -> None:
-            try:
-                vols = with_letters(volumes(lsblk()))
-            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-                return
-            if vols == self.shown:
-                return
-            self.shown = vols
-            while self.drives.count():
-                old = self.drives.takeAt(0).widget()
-                old.hide()
-                old.deleteLater()
-            for v in vols:
-                self.drives.addWidget(self.drive(v))
-            try:
-                sync_panel(vols)
-            except (OSError, ET.ParseError):
-                pass
+def set_home() -> None:
+    """Files opens on Este equipo, like Windows. Once; a home already chosen stays."""
+    done = STATE / "inicio-equipo"
+    if done.is_file():
+        return
+    conf = ["--file", "dolphinrc", "--group", "General", "--key"]
+    current = subprocess.run(["kreadconfig6", *conf, "HomeUrl"], capture_output=True, text=True, check=True).stdout
+    if not current.strip():
+        subprocess.run(["kwriteconfig6", *conf, "HomeUrl", "equipo:/"], check=True)
+        # otherwise Dolphin reopens the last folders instead of the home
+        subprocess.run(["kwriteconfig6", *conf, "RememberOpenedTabs", "--type", "bool", "false"], check=True)
+    STATE.mkdir(parents=True, exist_ok=True)
+    done.touch()
 
-        def drive(self, v: dict) -> QWidget:
-            frame, lay = card()
-            row = QHBoxLayout()
-            row.setSpacing(14)
-            row.addWidget(icon("drive-removable-media-usb" if v["removable"] else "drive-harddisk", 48))
-            middle = QVBoxLayout()
-            middle.addWidget(label(title(v).replace("&", "&amp;").replace("<", "&lt;"), "cardTitle"))
-            if v["mount"] and v["used"] is not None and v["size"]:
-                percent = min(100, round(v["used"] * 100 / v["size"]))
-                bar = QProgressBar()
-                bar.setRange(0, 100)
-                bar.setValue(percent)
-                bar.setTextVisible(False)
-                bar.setFixedHeight(12)
-                color = BAD_RED if percent >= 90 else GOLD
-                bar.setStyleSheet(
-                    f"QProgressBar {{ background: #0F1A25; border: 1px solid {NAVY_BORDER}; border-radius: 6px; }}"
-                    f"QProgressBar::chunk {{ background: {color}; border-radius: 5px; }}")
-                middle.addWidget(bar)
-                middle.addWidget(label(f"{human(max(0, v['size'] - v['used']))} libres de {human(v['size'])}",
-                                       css_class="muted"))
-            else:
-                middle.addWidget(label(f"{human(v['size'])} · se abre con «Abrir»", css_class="muted"))
-            row.addLayout(middle, 1)
-            row.addWidget(button("Abrir", lambda _=False, v=v: self.open_drive(v), "primary"))
-            if v["removable"] and v["mount"]:
-                row.addWidget(button("Expulsar", lambda _=False, v=v: self.eject(v)))
-            lay.addLayout(row)
-            return frame
 
-        def udisks(self, args: list[str], then) -> None:
-            proc = QProcess(self)
-            self.busy.append(proc)
-
-            def finished(code: int, _status) -> None:
-                self.busy.remove(proc)
-                error = bytes(proc.readAllStandardError()).decode(errors="replace").strip()
-                then(code == 0, error)
-                self.shown = None
-                self.refresh()
-
-            proc.finished.connect(finished)
-            proc.start("udisksctl", args)
-
-        def open_drive(self, v: dict) -> None:
-            if v["mount"]:
-                open_path(v["mount"])
-                return
-
-            def mounted(ok: bool, error: str) -> None:
-                if not ok:
-                    QMessageBox.warning(self, "Este equipo", f"No se pudo abrir {title(v)}.\n\n{error}")
-                    return
-                now = next((x for x in volumes(lsblk()) if x["uuid"] == v["uuid"]), None)
-                if now and now["mount"]:
-                    open_path(now["mount"])
-
-            self.udisks(["mount", "-b", v["path"]], mounted)
-
-        def eject(self, v: dict) -> None:
-            def unmounted(ok: bool, error: str) -> None:
-                if not ok:
-                    QMessageBox.warning(self, "Este equipo",
-                                        f"No se pudo expulsar {title(v)}. Cerrá lo que tengas abierto de esa "
-                                        f"unidad y probá de nuevo.\n\n{error}")
-                    return
-                others = [x for x in volumes(lsblk()) if x["disk"] == v["disk"] and x["mount"]]
-                if not others:
-                    self.udisks(["power-off", "-b", v["disk"]], lambda *_: None)
-                QMessageBox.information(self, "Este equipo", f"Ya podés desenchufar {title(v)}.")
-
-            self.udisks(["unmount", "-b", v["path"]], unmounted)
-
-    w = Window()
-    w.setAttribute(Qt.WA_DeleteOnClose, False)
-    w.show()
-    return app.exec()
+def main(args: list[str]) -> int:
+    if args[:1] == ["--listar"]:
+        print(json.dumps(drives()))
+        return 0
+    if len(args) == 2 and args[0] == "--montar":
+        print(mount(args[1]))
+        return 0
+    for step in (set_home, lambda: sync_panel(with_letters(volumes(lsblk())))):
+        try:
+            step()
+        except (OSError, ValueError, ET.ParseError, subprocess.SubprocessError) as error:
+            print(error, file=sys.stderr)
+    if args[:1] == ["--panel"]:
+        return 0
+    os.execvp("dolphin", ["dolphin", "--new-window", "equipo:/"])
 
 
 if __name__ == "__main__":
-    if "--panel" in sys.argv:
-        sync_panel(with_letters(volumes(lsblk())))
-    else:
-        sys.exit(window())
+    sys.exit(main(sys.argv[1:]))

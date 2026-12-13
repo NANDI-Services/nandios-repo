@@ -1,19 +1,31 @@
-# 31 · Este equipo (`nandios-tools` 1.10.0, `nandios-branding` 1.6.0)
+# 31 · Este equipo (`nandios-tools` 1.11.0, `nandios-equipo-kio` 1.0.0)
 
-Pedido: que el explorador se parezca al de Windows, con **letras de unidad**.
+Pedido: que el explorador se parezca al de Windows, con **letras de unidad**,
+que **abra mostrando las unidades** y que el panel izquierdo tenga un ícono
+propio para cada lugar.
 
-## Qué se hizo (y qué no)
+## Qué se hizo
 
-Se sigue usando **Dolphin** para todo el trabajo con archivos (copiar, mover,
-borrar): es un programa probado y un error ahí cuesta archivos. Encima se suma:
+Todo pasa dentro de **Dolphin** (copiar, mover, borrar: un programa probado).
 
-- **Este equipo** (`nandios-equipo`): carpetas (Escritorio, Descargas,
-  Documentos, Imágenes, Música, Videos) y *Discos y unidades* con letra, barra
-  de espacio usado, **Abrir** y, en los USB, **Expulsar**. Se abre con
-  **Win+E**, desde el ícono del escritorio o desde el menú.
-- **Panel lateral de Dolphin**: cada disco interno montado figura como
-  `Nombre (X:)` en lugar de la entrada del dispositivo.
+- **`equipo:/`** (`nandios-equipo-kio`): vista *Este equipo* dentro de Dolphin,
+  un elemento por unidad con letra y espacio libre. Es la carpeta de inicio de
+  Dolphin; `Win+E`, el escritorio y el menú abren lo mismo.
+- **Panel lateral**: *Este equipo* arriba, íconos propios
+  (`nandios-lugar-*.svg`: casa, monitor, hoja, flecha, nota, paisaje, película,
+  red, papelera, disco) y cada disco interno como `Nombre (X:)`. Las carpetas
+  en la vista de archivos no cambian.
 - **Vista de detalles** por defecto (nombre, tamaño, fecha).
+
+Reemplaza a la ventana aparte *Este equipo* de la 1.10.
+
+### Cómo está armado
+
+`nandios-equipo` (Python) es el único que sabe de letras: `--listar` devuelve
+las unidades en JSON y `--montar <uuid>` monta una. El complemento de KIO
+(`equipo.cpp`, compilado con `moc` + `g++`) solo muestra esa lista. Una unidad
+montada apunta a su carpeta real (`file://`); una sin montar, a
+`equipo:/<uuid>`, que la monta y redirige.
 
 ## Las letras
 
@@ -28,20 +40,21 @@ barra de direcciones nunca muestra `D:\`.
 
 ## Lo del usuario se respeta
 
-Los cambios al panel, a `Win+E` y a la vista se aplican **una sola vez**: si
-después la persona los cambia, quedan como los dejó. Si ya había elegido una
-vista global en Dolphin, no se toca.
+Los cambios al panel (íconos, *Este equipo*), al inicio de Dolphin, a `Win+E` y
+a la vista se aplican **una sola vez**. Si ya había elegido otra carpeta de
+inicio o una vista global en Dolphin, no se tocan. Dolphin ya no reabre las
+carpetas de la última vez: abre en *Este equipo*.
 
 ## Límites conocidos
 
-- Los USB tienen letra en *Este equipo*, pero en el panel de Dolphin figuran
-  con su nombre, sin letra.
-- El panel se actualiza al iniciar sesión o al abrir *Este equipo*.
-- El ícono anclado "Archivos" de la barra sigue abriendo Dolphin.
-- El acceso en los favoritos del menú de inicio llega solo a usuarios nuevos.
+- Los USB figuran con letra en *Este equipo*, pero en el panel lateral con su
+  nombre, sin letra; se expulsan desde ahí (clic derecho).
+- El orden en *Este equipo* es por nombre, no por letra.
+- El panel y el inicio se actualizan al iniciar sesión.
 
 ## Para probar después de actualizar
 
-1. Actualizar y **cerrar sesión y volver a entrar**.
-2. `Win+E` abre *Este equipo*.
-3. Enchufar un pendrive: aparece con letra; *Abrir* y *Expulsar* funcionan.
+1. Actualizar, **cerrar sesión y volver a entrar**.
+2. Abrir *Archivos* (o `Win+E`): muestra las unidades.
+3. Revisar los íconos del panel izquierdo.
+4. Enchufar un pendrive: aparece en *Este equipo* con letra y se abre.
