@@ -116,8 +116,8 @@ class ResetWindow(QWidget):
                              "Tus documentos, fotos, descargas y todo lo de tu carpeta quedan como están.",
                              lambda: self.choose("keep")))
         lay.addWidget(Choice("edit-delete", "Quitar todo",
-                             "Lo mismo, y además deja vacía tu carpeta personal, como recién comprada. Sirve para "
-                             "vender o regalar la PC. Tu usuario y tu contraseña se mantienen.",
+                             "Lo mismo, y además deja vacía tu carpeta personal. Las carpetas de otras cuentas "
+                             "de esta PC no se tocan. Tu usuario y tu contraseña se mantienen.",
                              lambda: self.choose("all")))
         lay.addWidget(label(
             "Antes de empezar se guarda una instantánea del sistema. Si algo sale mal, se puede volver atrás "
@@ -146,8 +146,9 @@ class ResetWindow(QWidget):
         self.desktop_box.setChecked(True)
         lay.addWidget(self.desktop_box)
         self.erase_hint = label(f"<span style='color:{BAD_RED}'><b>Se borra TODO lo de tu carpeta personal: "
-                                "documentos, fotos, descargas, escritorio.</b></span> Si querés guardar algo, "
-                                "hacé primero una copia de seguridad. Para confirmar, escribí <b>BORRAR</b>:")
+                                "documentos, fotos, descargas, escritorio.</b></span> Si hay otras cuentas en la PC, "
+                                "sus archivos quedan: antes de venderla o regalarla, borralas desde "
+                                "Configuración → Usuarios. Si querés guardar algo, hacé primero una copia de seguridad. Para confirmar, escribí <b>BORRAR</b>:")
         lay.addWidget(self.erase_hint)
         self.erase_edit = QLineEdit()
         self.erase_edit.setPlaceholderText("BORRAR")

@@ -9,3 +9,6 @@ Type=oneshot
 ExecStart=/usr/lib/nandios/nandios-update-helper auto
 Nice=19
 IOSchedulingClass=idle
+# on stop only the script is told (it waits for pacman), and it gets time
+KillMode=mixed
+TimeoutStopSec=30min

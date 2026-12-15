@@ -191,6 +191,8 @@ class Backup(QWidget):
             for path in copies[:12]:
                 stamp = os.path.basename(path)          # 2026-12-03_1015
                 nice = f"{stamp[8:10]}/{stamp[5:7]}/{stamp[0:4]} {stamp[11:13]}:{stamp[13:15]}"
+                if stamp.endswith("-incompleta"):
+                    nice += " (incompleta)"
                 row = QHBoxLayout()
                 row.addWidget(label(f"<b>{nice}</b>"), 1)
                 row.addWidget(button("Abrir", lambda _=False, p=path: QDesktopServices.openUrl(QUrl.fromLocalFile(p))))
@@ -203,7 +205,8 @@ class Backup(QWidget):
         if code != 0 or not mp.strip():
             return []
         base = os.path.join(mp.splitlines()[0], "NandiOS-Copias", f"{socket.gethostname()}-{getpass.getuser()}")
-        return sorted((p for p in glob.glob(os.path.join(base, "20??-??-??_????")) if os.path.isdir(p)), reverse=True)
+        return sorted((p for p in glob.glob(os.path.join(base, "20??-??-??_????*"))
+                       if os.path.isdir(p) and not p.endswith(".partial")), reverse=True)
 
     # ---------------------------------------------------------- actions
     def use_disk(self, uuid: str) -> None:

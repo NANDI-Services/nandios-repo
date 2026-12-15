@@ -37,13 +37,22 @@ def _pacman(args):
 
 
 def _install_now(wanted):
-    """Best effort: everything at once, else one by one. Never raises."""
+    """Best effort: everything at once, else one by one. Never raises.
+
+    Always on an up-to-date system: installing from a fresh database on top of
+    the ISO's older packages is a partial upgrade, which breaks apps and leaves
+    NVIDIA with a module for another kernel.
+    """
     for attempt in range(3):
         if target_env_call(["pacman", "-Sy", "--noconfirm"]) == 0:
             break
         warning("pacman -Sy failed (attempt %d)" % (attempt + 1))
     else:
         warning("no package database: the chosen apps install on the first boot")
+        return
+    keyrings = ["-S", "archlinux-keyring", "nandios-keyring"]
+    if _pacman(keyrings) != 0 or _pacman(["-Su"]) != 0:
+        warning("system upgrade failed: the chosen apps install on the first boot")
         return
     if _pacman(["-S"] + wanted) == 0:
         return

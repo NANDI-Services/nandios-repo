@@ -277,3 +277,15 @@ El servicio trabajaba en silencio.
   placa empieza solo, instala GNOME Minas y termina en "✔ Tus apps están
   listas";
 - la lista *Tu PC está lista* tilda "Tus apps instaladas" al terminar.
+
+## Nada preseleccionado y nunca una actualización parcial (`nandios-calamares` 1.0.1-18)
+
+- La pantalla de particiones no trae ninguna opción marcada
+  (`initialPartitioningChoice: none`): borrar el disco hay que elegirlo.
+- Antes de instalar las apps elegidas, `nandiosapps` actualiza los llaveros y
+  todo el sistema (`pacman -Su`). Si eso falla, no instala nada y queda para el
+  primer arranque.
+- `nandios-drivers` usa `pacman -Syu`: un driver de NVIDIA más nuevo que el
+  kernel instalado deja la pantalla en negro.
+
+Vale para las ISO armadas después del 15-12-2026. Falta probarlo en una PC real.

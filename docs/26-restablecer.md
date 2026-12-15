@@ -70,3 +70,10 @@ de fábrica (íconos, Chrome anclado, menú, Ctrl+Alt+Supr, Bienvenida).
 La revisión de integridad tardó ~6 minutos en la VM.
 
 Falta probar en una PC real: *Quitar todo*.
+
+## Solo la cuenta que lo pide (`nandios-tools` 1.13.1)
+
+"Quitar todo" y "volver el escritorio" actúan únicamente sobre la carpeta de
+quien pidió el restablecimiento. Las demás cuentas no se tocan, y tampoco los
+discos o particiones montados dentro de la carpeta. Antes de vender o regalar
+una PC con varias cuentas hay que borrar las otras desde Configuración.

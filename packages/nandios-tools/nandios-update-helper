@@ -25,7 +25,28 @@ STATE_DIR=/var/lib/nandios-update
 STATE=$STATE_DIR/state
 LOG=/var/log/nandios-update.log
 POLICY_URL=${NANDIOS_POLICY_URL:-https://repo.rettercorp.com/policy/updates.txt}
+
+# From the app (pkexec) the helper runs inside the desktop session: closing the
+# session would kill pacman halfway. Run apply/undo as their own system unit.
+if [[ ${1:-} == apply || ${1:-} == undo ]] && [ -z "${NANDIOS_UNIT:-}" ] && [ -d /run/systemd/system ]; then
+  exec systemd-run --quiet --collect --wait --pipe --unit="nandios-update-$1-$$" \
+    -p KillMode=mixed -p TimeoutStopSec=30min --setenv=NANDIOS_UNIT=1 "$(readlink -f "$0")" "$@"
+fi
+# asked to stop: finish the step in progress instead of dying in the middle
+STOP=0
+trap 'STOP=1' TERM HUP INT
 mkdir -p "$STATE_DIR"
+
+# A PC switched off while pacman writes the kernel may not boot again: hold
+# shutdown, suspend and the lid while the system is being changed.
+inhibit() {
+  if [ -d /run/systemd/system ] && command -v systemd-inhibit >/dev/null; then
+    systemd-inhibit --what=shutdown:sleep:handle-lid-switch --mode=block --who="NandiOS Update" \
+      --why="Instalando actualizaciones: no apagues la PC" "$@"
+  else
+    "$@"
+  fi
+}
 
 say() { echo "$*"; echo "$(date '+%F %T') $*" >> "$LOG"; }
 
@@ -87,7 +108,7 @@ update() {  # the actual update; stdout = progress for the app
   echo "@@phase sync"
   # keyrings first (Arch's documented order), then the whole system: never a
   # partial upgrade. snap-pac saves a snapshot before and after.
-  if ! pacman -Sy --noconfirm --needed archlinux-keyring nandios-keyring >> "$LOG" 2>&1; then
+  if ! inhibit pacman -Sy --noconfirm --needed archlinux-keyring nandios-keyring >> "$LOG" 2>&1; then
     write_state error 0 "No se pudo conectar con los servidores de actualización."
     say "sync failed"; echo "@@done error"; return 1
   fi
@@ -98,7 +119,7 @@ update() {  # the actual update; stdout = progress for the app
     say "== Instalando $count actualizaciones…"
     echo "@@phase download"
     # C locale: fixed words for the markers (the log stays readable either way)
-    LC_ALL=C pacman -Su --noconfirm 2>&1 | tee -a "$LOG" | awk '
+    LC_ALL=C inhibit pacman -Su --noconfirm 2>&1 | tee -a "$LOG" | awk '
       /^:: Processing package changes/      { print "@@phase install"; fflush(); next }
       /^:: Running post-transaction hooks/  { print "@@phase hooks"; fflush(); next }
       # "( 3/12) upgrading mesa   [###]": pacman pads the number with spaces
@@ -115,7 +136,7 @@ update() {  # the actual update; stdout = progress for the app
       say "pacman failed"; echo "@@done error"; return 1
     fi
   fi
-  if command -v flatpak >/dev/null; then
+  if command -v flatpak >/dev/null && [ "$STOP" = 0 ]; then
     say "== Actualizando apps de Flathub…"
     echo "@@phase apps"
     flatpak update -y --noninteractive >> "$LOG" 2>&1 || true
@@ -157,7 +178,7 @@ case "${1:-}" in
       | grep -qx "$3,post,$2" || { echo "No es un par de instantáneas válido."; exit 2; }
     say "== Volviendo atrás la actualización ($2..$3)…"
     echo "@@phase undo"
-    if snapper -c root undochange "$2..$3" >> "$LOG" 2>&1; then
+    if inhibit snapper -c root undochange "$2..$3" >> "$LOG" 2>&1; then
       write_state reverted 0 "Se volvió atrás la actualización. Reiniciá la computadora."
       sed -i 's/^reboot_needed=0/reboot_needed=1/' "$STATE"
       say "== Listo. Reiniciá la computadora."

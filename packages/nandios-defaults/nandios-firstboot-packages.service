@@ -14,6 +14,9 @@ ExecStart=/usr/lib/nandios/nandios-firstboot-apps
 Restart=on-failure
 RestartSec=120
 Nice=10
+# on stop only the script is told (it waits for pacman), and it gets time
+KillMode=mixed
+TimeoutStopSec=30min
 
 [Install]
 WantedBy=multi-user.target

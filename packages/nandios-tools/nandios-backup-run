@@ -10,7 +10,9 @@
 # Each copy is a plain dated folder on the disk:
 #   NandiOS-Copias/<host>-<user>/2026-12-03_1015/{Documentos,Imágenes,...}
 # On ext4/btrfs/xfs/NTFS unchanged files are hard links to the previous copy
-# (rsync --link-dest): they take no extra space. See docs/23-copias.md.
+# (rsync --link-dest): they take no extra space. A copy where something failed
+# keeps the "-incompleta" suffix and never replaces a good one. See
+# docs/23-copias.md.
 set -u
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/nandios-backup.conf"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nandios"
@@ -71,6 +73,9 @@ backup() {
   mp=$(mount_point "$uuid")
   [ -n "$mp" ] || { echo "El disco de copias no está conectado."; return 3; }
   fstype=$(findmnt -rn -S "UUID=$uuid" -o FSTYPE | head -1)
+  # one copy at a time: a second one would delete the first one's .partial
+  exec 9>"$STATE_DIR/backup.lock"
+  flock -n 9 || { echo "Ya hay una copia en curso."; return 5; }
   dest="$mp/NandiOS-Copias/$(uname -n)-$(id -un)"   # no `hostname` binary on Arch
   if ! mkdir -p "$dest" 2>/dev/null; then
     # fresh ext4 disk: its top folder belongs to root. From the app ("now"),
@@ -81,29 +86,67 @@ backup() {
     [ -d "$dest" ] || { echo "No se puede escribir en el disco. Abrí Copias de seguridad y hacé una copia ahora."; return 4; }
   fi
   stamp=$(date +%Y-%m-%d_%H%M)
-  prev=$(ls -1d "$dest"/20??-??-??_???? 2>/dev/null | tail -1)
-  echo "Copiando a $dest/$stamp…"
+  prev=$(ls -1d "$dest"/20??-??-??_????{,-incompleta} 2>/dev/null | sort | tail -1)
   local args=(-a --exclude='.cache/' --exclude='*.tmp' --exclude='*.part')
-  local links=1 name extra
+  local links=1 name extra err full big=0 srcs=()
   case "$fstype" in
     vfat|exfat) args=(-rt --modify-window=2 --exclude='*.tmp' --exclude='*.part'); keep=3; links=0 ;;   # no hard links
     *) keep=30 ;;
   esac
+  mapfile -t srcs < <(sources)
+  (( ${#srcs[@]} )) || { echo "No se encontraron carpetas para copiar. No se cambió nada en el disco."; return 6; }
+  if [ "$fstype" = vfat ]; then
+    args+=(--max-size=4294967295)   # FAT32 cannot hold 4 GB or more
+    big=$(find "${srcs[@]}" -type f -size +4294967295c 2>/dev/null | wc -l)
+  fi
+  echo "Copiando a $dest/$stamp…"
   rm -rf "$dest"/*.partial   # a copy interrupted before (disk unplugged)
   mkdir -p "$dest/$stamp.partial"
-  n=0
-  while read -r src; do
-    name=$(basename "$src")
-    extra=()
-    # unchanged files become hard links to the same folder of the previous copy
-    [ "$links" = 1 ] && [ -n "$prev" ] && [ -d "$prev/$name" ] && extra=(--link-dest="$prev/$name")
-    rsync "${args[@]}" "${extra[@]}" "$src/" "$dest/$stamp.partial/$name/" >> "$LOG" 2>&1 || n=$((n + 1))
-  done < <(sources)
+  err="$STATE_DIR/backup.err"
+  while :; do
+    n=0 full=0
+    for src in "${srcs[@]}"; do
+      name=$(basename "$src")
+      extra=()
+      # unchanged files become hard links to the same folder of the previous copy
+      [ "$links" = 1 ] && [ -n "$prev" ] && [ -d "$prev/$name" ] && extra=(--link-dest="$prev/$name")
+      rsync "${args[@]}" "${extra[@]}" "$src/" "$dest/$stamp.partial/$name/" >> "$LOG" 2>"$err"
+      case $? in
+        0|24) ;;   # 24: a file disappeared while copying, normal
+        *) n=$((n + 1)); grep -q "No space left on device" "$err" && full=1 ;;
+      esac
+      cat "$err" >> "$LOG"
+    done
+    (( full )) || break
+    # disk full: make room with the oldest copy, but never delete the last good one
+    local good=("$dest"/20??-??-??_????)
+    (( ${#good[@]} > 1 )) && [ -d "${good[0]}" ] || break
+    echo "Disco lleno: se borra la copia más vieja para hacer lugar."
+    rm -rf "${good[0]}"
+  done
+  rm -f "$err"
+  if (( full )); then
+    rm -rf "$dest/$stamp.partial"
+    echo "El disco de copias está lleno: no se pudo hacer la copia. La anterior sigue ahí."
+    return 7
+  fi
+  if (( n )); then
+    # keep what could be copied, apart: it never counts, and only two are kept
+    mv "$dest/$stamp.partial" "$dest/$stamp-incompleta"
+    ls -1d "$dest"/20??-??-??_????-incompleta | head -n -2 | while read -r old; do rm -rf "$old"; done
+    echo "La copia quedó incompleta ($n carpetas con errores). No se borró ninguna copia anterior."
+    return 8
+  fi
   # a copy only counts once complete
   mv "$dest/$stamp.partial" "$dest/$stamp"
   ls -1d "$dest"/20??-??-??_???? | head -n -"$keep" | while read -r old; do rm -rf "$old"; done
+  rm -rf "$dest"/20??-??-??_????-incompleta
   set_conf last "$(date +%s)"
-  [ "$n" -eq 0 ] && echo "Copia terminada." || echo "Copia terminada, con $n carpetas que no se pudieron copiar enteras."
+  if (( big )); then
+    echo "Copia terminada. $big archivos de 4 GB o más no entran en un disco FAT32 y no se copiaron."
+  else
+    echo "Copia terminada."
+  fi
 }
 
 case "${1:-}" in
@@ -131,6 +174,9 @@ case "${1:-}" in
     last=$(conf last); last=${last:-0}
     [ $(( $(date +%s) - last )) -lt 72000 ] && exit 0      # once a day (20 h)
     [ -e "/dev/disk/by-uuid/$uuid" ] || exit 0              # disk not connected
+    tried=$(conf tried); tried=${tried:-0}
+    [ $(( $(date +%s) - tried )) -lt 21600 ] && exit 0     # after a failure: every 6 h, not every 15 min
+    set_conf tried "$(date +%s)"
     notify "Copia de seguridad en curso" "Podés seguir usando la computadora."
     msg=$(backup | tail -1)
     notify "Copia de seguridad" "$msg"

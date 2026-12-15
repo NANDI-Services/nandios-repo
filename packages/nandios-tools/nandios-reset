@@ -11,7 +11,10 @@
 #
 # MODE: keep          programs back to factory + system repaired; files and desktop stay
 #       keep-desktop  the same + the desktop back to how it came (backup kept)
-#       all           the same + every home folder emptied (account and password stay)
+#       all           the same + the home folder emptied (account and password stay)
+#
+# Desktop and files are only those of the person who asked (by= in the pending
+# file, from PKEXEC_UID): other accounts on the PC are never touched.
 #
 # Programs keep their current versions (like Windows reinstalls today's
 # Windows): going back to old versions breaks an Arch system more than it fixes.
@@ -30,6 +33,28 @@ say() {   # on the boot screen (plymouth) and in the log
 }
 
 human_users() { awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /nologin|false/ { print $1 }' /etc/passwd; }
+
+has_mount_under() {   # dir: is something mounted somewhere inside it?
+  local m
+  while IFS= read -r m; do
+    m=$(printf '%b' "$m")   # findmnt -r writes spaces as \x20
+    [[ $m == "$1"/* ]] && return 0
+  done < <(findmnt -rn -o TARGET)
+  return 1
+}
+
+# Deletes what is inside a folder without ever going through a mount point: a
+# second disk or a Windows partition mounted in the home must survive.
+wipe_inside() {
+  local e
+  for e in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    if [ -L "$e" ]; then rm -f -- "$e"; continue; fi
+    if mountpoint -q -- "$e"; then say "No se toca $e: es un disco conectado ahí."; continue; fi
+    if [ -d "$e" ] && has_mount_under "$e"; then wipe_inside "$e"; continue; fi
+    rm -rf --one-file-system -- "$e" 2>>"$LOG"
+  done
+}
 
 to_remove() {   # explicit packages that did not come from the installer
   [ -s "$FACTORY" ] || return 0
@@ -91,6 +116,7 @@ case "${1:-}" in
   run)
     [ -f "$PENDING" ] || exit 0
     mode=$(sed -n 's/^mode=//p' "$PENDING")
+    by=$(sed -n 's/^by=//p' "$PENDING")
     echo "== $(date) restablecer: $mode" >> "$LOG"
     # never twice: whatever happens, the next boot is a normal one
     mv "$PENDING" "$PENDING.running"
@@ -134,10 +160,11 @@ case "${1:-}" in
       pacman -S --noconfirm $broken >> "$LOG" 2>&1
     fi
 
-    # 4. each person's desktop or files
+    # 4. desktop or files, only of who asked for the reset
     for u in $(human_users); do
-      home=$(getent passwd "$u" | cut -d: -f6)
-      [ -d "$home" ] || continue
+      [ "$(id -u "$u")" = "$by" ] || continue
+      home=$(realpath -e -- "$(getent passwd "$u" | cut -d: -f6)" 2>/dev/null) || continue
+      [ -d "$home" ] && [ "$home" != / ] && [ "$(stat -c %u -- "$home")" = "$by" ] || continue
       grp=$(id -gn "$u")
       case "$mode" in
         keep-desktop)
@@ -160,9 +187,9 @@ case "${1:-}" in
           ;;
         all)
           say "Restableciendo la PC: dejando vacía la carpeta de $u."
-          find "$home" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2>>"$LOG"
-          cp -a /etc/skel/. "$home/"
-          chown -R "$u:$grp" "$home"
+          wipe_inside "$home"
+          # as the user: right owner, and no recursive chown into mounted disks
+          runuser -u "$u" -- cp -r --preserve=mode,timestamps /etc/skel/. "$home/" 2>>"$LOG"
           chmod 700 "$home"
           ;;
       esac

@@ -158,3 +158,12 @@ Los paquetes de NandiOS tienen nombres fijos (`NANDIOS_NAMES`: *Mi celular*,
 *Modo juegos*, *Instalador de NandiOS*…) o el de su `.desktop` (las Craft
 apps). Los de Arch se agrupan como antes. El estado de arriba resume:
 "Hay 7 actualizaciones disponibles (4 de NandiOS, 3 del sistema)".
+
+## No se corta por la mitad (`nandios-tools` 1.13.1)
+
+- Mientras pacman o snapper cambian el sistema, `systemd-inhibit` frena el
+  apagado, la suspensión y el cierre de la tapa.
+- "Actualizar ahora" y "Deshacer" corren como unidad propia (`systemd-run`):
+  cerrar la sesión no mata a pacman.
+- Si systemd pide parar, el script termina el paso en curso (hasta 30 minutos).
+- El primer arranque (`nandios-defaults` 1.6.1) hace lo mismo.

@@ -27,6 +27,7 @@ import os
 import pty
 import re
 import select
+import signal
 import socket
 import subprocess
 import sys
@@ -45,6 +46,21 @@ ENV = dict(os.environ, LC_ALL="C.UTF-8", LANG="C.UTF-8", COLUMNS="120", TERM="xt
 PRETTY = {   # packages that may arrive without a catalog name
     "nandios-gaming": "Modo juegos",
 }
+
+
+busy = False       # pacman or flatpak is changing the system
+stop = False       # systemd asked us to stop while busy
+
+
+def on_term(_sig, _frame) -> None:
+    global stop
+    if not busy:
+        sys.exit(1)
+    stop = True     # finish the step in progress first
+
+
+INHIBIT = ["systemd-inhibit", "--what=shutdown:sleep:handle-lid-switch", "--mode=block",
+           "--who=NandiOS", "--why=Instalando tus apps: no apagues la PC"]
 
 
 def log(text: str) -> None:
@@ -218,10 +234,11 @@ def run_pty(cmd: list[str], on_output) -> int:
     """Run cmd on a pseudo-terminal (so it prints its progress), calling
     on_output(recent_text) every half second. Its last output stays in
     last_output."""
-    global last_output
+    global last_output, busy
     log(f"\n$ {' '.join(cmd)}\n")
     master, slave = pty.openpty()
-    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
+    busy = True
+    p = subprocess.Popen(INHIBIT + cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
                          env=ENV, close_fds=True)
     os.close(slave)
     recent = ""
@@ -242,7 +259,11 @@ def run_pty(cmd: list[str], on_output) -> int:
         on_output(recent)
     os.close(master)
     last_output = recent
-    return p.wait()
+    rc = p.wait()
+    busy = False
+    if stop:
+        sys.exit(1)     # the rest is installed on the next boot
+    return rc
 
 
 def mb(n: float) -> str:
@@ -335,6 +356,7 @@ def available(pkg: str) -> bool:
 
 # ------------------------------------------------------------------ main
 def main() -> int:
+    signal.signal(signal.SIGTERM, on_term)
     pkgs, flatpaks = read_list(PKG_LIST), read_list(FP_LIST)
     if not pkgs and not flatpaks:
         return 0
@@ -365,7 +387,7 @@ def main() -> int:
         # A full upgrade first, never a partial one: shown as its own row.
         upd = {"name": "Actualizaciones de NandiOS", "kind": "system", "items": [],
                "state": "pending", "progress": 0.0, "detail": ""}
-        if download_plan(["-Su"]):
+        if subprocess.run(["pacman", "-Qu"], capture_output=True).returncode == 0:
             st.rows.insert(0, upd)
             st.set("working", "Poniendo NandiOS al día antes de instalar tus apps…")
             if pacman_step(st, upd, ["-Su"]) != 0:

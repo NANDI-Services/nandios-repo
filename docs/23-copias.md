@@ -73,3 +73,12 @@ del usuario. Solo acepta un punto de montaje del propio usuario en
 `/run/media/<usuario>/<disco>`. La copia automática no pide contraseña: avisa
 que hay que abrir la app. Los discos que vienen de fábrica (exFAT o NTFS) no
 tienen este problema.
+
+## Copias con errores y disco lleno (`nandios-tools` 1.13.1)
+
+- Si `rsync` falla, la carpeta queda como `AAAA-MM-DD_HHMM-incompleta`: no
+  cuenta, no borra ninguna copia buena y se guardan como mucho dos.
+- Con el disco lleno se borran las copias más viejas para hacer lugar, pero
+  nunca la última buena.
+- En FAT32 los archivos de 4 GB o más no entran: se saltean y se avisa.
+- Después de un fallo, la copia automática reintenta a las 6 horas.
