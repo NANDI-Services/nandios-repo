@@ -34,8 +34,9 @@ fábrica. Con internet, el usuario elige libremente.
 1. **Bienvenida** (requisitos: 25 GB de disco, 2 GB de RAM; internet
    recomendado, no obligatorio)
 2. **Ubicación** (por defecto, Buenos Aires)
-3. **Teclado** (queda el de la sesión en vivo, latinoamericano; `guessLayout:
-   false` en `keyboard.conf`, porque adivinar desde `es_AR` elegía el de España)
+3. **Teclado** (con `es_AR` y el resto de Latinoamérica propone el
+   latinoamericano; Calamares elegía el de España y lo corrige
+   `nandios-fs-names.patch`. Con un teclado en inglés hay que elegir «English (US)»)
 4. **Disco** (por defecto: borrar disco con **btrfs**; también ext4,
    instalación al lado de Windows y particionado manual)
 5. **Usuario** (sin contraseña de root: el primer usuario administra con `sudo`)
