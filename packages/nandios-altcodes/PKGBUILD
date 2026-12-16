@@ -5,18 +5,22 @@
 # keyboard is not grabbed. See docs/34-codigos-alt.md.
 pkgname=nandios-altcodes
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="NandiOS: Windows-style Alt codes (Alt+164 = ñ)"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
 license=('GPL-2.0-or-later')
 depends=('fcitx5' 'fcitx5-lua' 'fcitx5-gtk' 'fcitx5-qt')
 source=("altcodes-main.lua"
-        "nandios-altcodes.conf")
+        "nandios-altcodes.conf"
+        "fcitx5-wayland.conf")
 sha256sums=('9ceb2ade41597c4a1ed7eb6ce673296bc2a3bda6859b57037e4d6257f5dbb1fd'
-            'a56246df7a1f0df4967f433e8d8bbf5a104ce5f7322b11c0581b61f1c428e6fb')
+            'a56246df7a1f0df4967f433e8d8bbf5a104ce5f7322b11c0581b61f1c428e6fb'
+            '0622bbf2627da3f800778393fcc23b6e444027005b4c3aab5d1d3fb37a2e1c0e')
+backup=('etc/xdg/fcitx5/conf/wayland.conf')
 
 package() {
   install -Dm644 altcodes-main.lua "$pkgdir/usr/share/fcitx5/lua/nandios-altcodes/main.lua"
   install -Dm644 nandios-altcodes.conf "$pkgdir/usr/share/fcitx5/addon/nandios-altcodes.conf"
+  install -Dm644 fcitx5-wayland.conf "$pkgdir/etc/xdg/fcitx5/conf/wayland.conf"
 }

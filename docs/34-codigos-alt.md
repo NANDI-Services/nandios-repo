@@ -22,6 +22,11 @@ KWin arranca (`/etc/xdg/kwinrc`, `[Wayland] InputMethod`, de `nandios-branding`)
 No corre nada como root ni captura el teclado. Cuando hubo un código, la
 aplicación no recibe el `Alt` soltado (si no, abriría su menú).
 
+`/etc/xdg/fcitx5/conf/wayland.conf` pone `Allow Overriding System XKB
+Settings=False`: sin eso fcitx5 reescribe `~/.config/kxkbrc` y deja el teclado
+en US (pasó con 1.0.0-1). Una PC afectada se arregla borrando ese archivo y
+volviendo a entrar.
+
 ## Límites
 
 - No funciona en la pantalla de inicio de sesión ni en la consola (TTY): no usar
