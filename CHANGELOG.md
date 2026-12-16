@@ -11,6 +11,8 @@ Primera versión pública.
 - «Mis VPN» ya no dice que encontró un WireGuard anterior en una PC nueva.
 - El ícono del Centro de control junto al reloj ahora arranca.
 - Códigos Alt como en Windows (Alt + 164 = ñ) para teclados sin ñ.
+- El antivirus usa menos procesador y no calienta la PC (la revisión
+  semanal tarda más).
 
 - "Quitar todo" borra solo la carpeta de quien lo pide.
 - Una copia de seguridad con errores ya no reemplaza a las buenas.

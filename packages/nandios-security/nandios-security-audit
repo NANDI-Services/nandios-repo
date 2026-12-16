@@ -27,7 +27,7 @@ if [ -e /var/lib/clamav/main.cvd ] || [ -e /var/lib/clamav/main.cld ]; then
         --exclude-dir='/\.local/share/Trash/' --exclude-dir='/\.var/app/[^/]+/cache/'
         --exclude-dir='/Games/' --exclude-dir='/\.wine/drive_c/windows/')
   if [ -S /run/nandios-security/clamd.sock ]; then
-    clamdscan --config-file=/usr/share/nandios-security/clamd.conf --multiscan --fdpass \
+    clamdscan --config-file=/usr/share/nandios-security/clamd.conf --fdpass \
       --infected --no-summary --move="$QUAR" /home > "$log" 2>&1   # clamd's VirusEvent logs each one
   else
     clamscan -r --infected --no-summary --move="$QUAR" "${excl[@]}" \

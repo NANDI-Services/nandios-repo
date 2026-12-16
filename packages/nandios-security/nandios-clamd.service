@@ -18,4 +18,8 @@ ExecStart=/usr/bin/clamd --config-file=/usr/share/nandios-security/clamd.conf
 Restart=on-failure
 # loading the signatures costs ~30 s of CPU: never retry in a tight loop
 RestartSec=60
-Nice=5
+# Scanning must not heat up the PC: at most one core and a half, and it gives
+# way to anything else.
+Nice=10
+CPUWeight=20
+CPUQuota=150%
