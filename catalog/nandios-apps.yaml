@@ -175,7 +175,7 @@ pasos:
           - { paquete: libreoffice-fresh-es, origen: extra }
       - id: craft
         nombre: Apps Craft
-        resumen: "WordCraft, GridCraft, DeckCraft, PdfCraft y MailCraft, del proyecto independiente ArtCraft (getartcraft.com), no asociado a NANDI."
+        resumen: "WordCraft, GridCraft, DeckCraft y PdfCraft, del proyecto ArtCraft (getartcraft.com), y MailCraft, de UCS Labs. Ninguno está asociado a NANDI."
         pros: ["Aspecto moderno, parecido a Microsoft 365", "Incluye PDF y correo", "Licencia libre MIT o Apache-2.0"]
         contras: ["Proyecto nuevo: menos funciones avanzadas", "Al elegirlas aceptás sus términos de uso"]
         paquetes:
@@ -250,7 +250,7 @@ pasos:
       - id: zoom
         nombre: Zoom
         resumen: "Videollamadas y reuniones."
-        pros: ["App oficial de Zoom (Flathub)"]
+        pros: ["Zoom, empaquetado por la comunidad de Flathub"]
         contras: ["No es software libre", "Meet y Teams funcionan en el navegador sin instalar nada"]
         paquetes:
           - { paquete: us.zoom.Zoom, origen: flatpak }

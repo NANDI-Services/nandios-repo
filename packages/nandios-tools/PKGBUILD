@@ -11,7 +11,7 @@
 #  - Compartir una carpeta with the other computers of the home (docs/33).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.13.2
+pkgver=1.13.3
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -63,6 +63,7 @@ source=("nandiui.py"
         "nandios-backup.timer"
         "nandios-backup.desktop"
         "50-nandios-backup-mount.rules"
+        "40-nandios-admin.rules"
         "kded_device_automounterrc"
         "nandios-vpn.py"
         "nandios-vpn.desktop"
@@ -127,6 +128,7 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '061814afb2626b71e01f96277d882103a6c9715cac8e8f0361778759be02e825'
             '783d3de0d62ee531efa076313f3c02b3434587298b6c191b308148d80ba6c548'
             '9f41cd13273bcf1d5c82d777fef813ec3cea3f68a0cbee21d37453fe5fe6b6e7'
+            '382a1274a26a011052c27ed66b8b6408b04ed023af14909d3fa0540c03d0d01d'
             '8e6b59cdd0d47ee0c920d0697b673faca747bd88242cee8f0c6e0b23ae66e5d3'
             'ea83d5c1de9c875bef159d9a6a28d8d18eb8111ed1b0303b6c9b2b5bcc90f51b'
             '85119b8db3a0b9f7f272f706b1a1caa55151052eebdda5391eafea3e4011bd2a'
@@ -207,6 +209,8 @@ package() {
   install -Dm644 nandios-backup.desktop "$pkgdir/usr/share/applications/nandios-backup.desktop"
   # the daily copy runs outside the session: let admins mount removable disks
   install -Dm644 50-nandios-backup-mount.rules "$pkgdir/usr/share/polkit-1/rules.d/50-nandios-backup-mount.rules"
+  # actions without a password: administrators only
+  install -Dm644 40-nandios-admin.rules "$pkgdir/usr/share/polkit-1/rules.d/40-nandios-admin.rules"
   # mount USB disks when plugged in, like Windows
   install -Dm644 kded_device_automounterrc "$pkgdir/etc/xdg/kded_device_automounterrc"
   # Mis VPN: icon next to the clock (user service, every user) + menu entry

@@ -23,7 +23,7 @@ _apps=(
 pkgname=(nandios-webapp)
 for _a in "${_apps[@]}"; do pkgname+=("nandios-webapp-${_a%%|*}"); done
 pkgver=1.0.2
-pkgrel=1
+pkgrel=2
 pkgdesc="NandiOS web apps"
 arch=('any')
 url="https://github.com/NANDI-Services/nandios-repo"
@@ -59,6 +59,9 @@ package_nandios-webapp() {
               'chromium: used if Chrome and Brave are not installed (NandiOS always has it)'
               'firefox: used, as a normal window, if there is no Chrome-like browser')
   install -Dm755 "$srcdir/nandios-webapp" "$pkgdir/usr/bin/nandios-webapp"
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  echo "Names and logos of the websites belong to their owners. NandiOS and NANDI are not affiliated with them." \
+    > "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
 }
 
 _install_app() {
@@ -84,7 +87,7 @@ EOF
 for _a in "${_apps[@]}"; do
   IFS='|' read -r _id _name _gen _url _cats <<< "$_a"
   eval "package_nandios-webapp-${_id}() {
-    pkgdesc='NandiOS web app: ${_name} (${_gen})'
+    pkgdesc='Shortcut to the ${_name} website (unofficial, not affiliated)'
     depends=('nandios-webapp')
     _install_app '${_id}' '${_name}' '${_gen}' '${_url}' '${_cats}'
   }"

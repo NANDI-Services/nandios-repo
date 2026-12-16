@@ -1,0 +1,10 @@
+// The "no password" actions of NandiOS are for the PC's administrators. Any
+// other account (a child's, a guest's) is asked for an administrator password.
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.nandios.update" ||
+         action.id == "org.nandios.support" ||
+         action.id == "org.nandios.network-trust") &&
+        !subject.isInGroup("wheel")) {
+        return polkit.Result.AUTH_ADMIN;
+    }
+});

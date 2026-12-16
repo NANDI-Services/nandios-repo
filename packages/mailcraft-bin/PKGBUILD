@@ -6,8 +6,8 @@
 pkgname=mailcraft-bin
 _pkgname=mailcraft
 pkgver=0.18.0
-pkgrel=1
-pkgdesc="Open-source native mail, calendar, contacts and tasks, Outlook-style (ArtCraft community app)"
+pkgrel=2
+pkgdesc="Open-source native mail, calendar, contacts and tasks, Outlook-style (by UCS Labs)"
 arch=('x86_64')
 url="https://github.com/UCSLabs/mailcraft"
 license=('MIT OR Apache-2.0')

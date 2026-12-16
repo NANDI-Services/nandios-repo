@@ -652,9 +652,15 @@ class About(QWidget):
             "para dejarles a nuestros hijos un poco más de lo que nuestros padres nos dejaron, porque "
             "es la única forma que conocemos de progresar."))
         c.addWidget(label(
-            "<b>NandiOS</b> es nuestro sistema: gratuito, pensado para quien viene de Windows, y "
-            "con la seguridad que aplicamos a diario en nuestro trabajo, encendida desde el primer "
-            "día.", css_class="muted"))
+            "<b>NandiOS</b> es nuestra distribución de Linux, basada en Arch Linux y KDE Plasma: "
+            "gratuita, pensada para quien viene de Windows, y con la seguridad que aplicamos a diario "
+            "en nuestro trabajo, encendida desde el primer día.", css_class="muted"))
+        c.addWidget(label(
+            "NandiOS reúne programas de miles de personas y proyectos, cada uno con su licencia "
+            "(Linux, KDE, Calamares, ClamAV y muchos más). Es una beta y se entrega sin garantías: "
+            "tené siempre una copia de tus archivos.", css_class="muted"))
+        c.addWidget(button("Privacidad, licencias y garantía", lambda: QDesktopServices.openUrl(QUrl(
+            "https://github.com/NANDI-Services/nandios-repo/blob/main/PRIVACIDAD.md"))))
         c.addWidget(label(
             f"<span style='color:{GOLD}'>Nuestra misión:</span> proteger y potenciar los activos "
             "digitales de nuestros clientes con soluciones confiables en ciberseguridad y tecnología.",

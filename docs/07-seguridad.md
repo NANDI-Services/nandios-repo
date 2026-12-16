@@ -21,14 +21,13 @@ DB que no esté firmado con la clave privada.
 | Vencimiento | ninguno |
 | Pública | `keys/nandios.asc` y `https://repo.rettercorp.com/nandios.asc` |
 | Distribución | Paquete `nandios-keyring` (`/usr/share/pacman/keyrings/nandios{.gpg,-trusted,-revoked}`) |
-| Privada | Secret `GPG_PRIVATE_KEY` + backup en el NAS de casa (ver abajo) |
+| Privada | Secret `GPG_PRIVATE_KEY` + copia fuera de línea |
 | Revocación | certificado generado al crear la clave (en el backup) |
 
 ### Backup (obligatorio)
 
 La privada, el keyring GPG y el certificado de revocación se generaron en la
-máquina del mantenedor, **fuera del repositorio**, y tienen copia en el NAS de
-casa (dataset `Backups_NandiOS`, solo accesible por el administrador).
+máquina del mantenedor, **fuera del repositorio**, y tienen copia fuera de línea, accesible solo por el administrador.
 Restaurar: `gpg --import nandios-signing-PRIVATE.asc`.
 
 Si se pierde la privada no se pueden firmar más paquetes: habría que rotar la

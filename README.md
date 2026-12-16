@@ -60,7 +60,8 @@ para juegos.
   seguridad** a un disco externo, **Modo juegos** (Steam, drivers), ayuda
   cuando abrís un `.exe` de Windows y **"Mi PC anda mal"** para diagnosticar.
 - **Seguridad de NANDI**: firewall, antivirus y navegación protegida de fábrica.
-- En español (Argentina), con soporte de NANDI por WhatsApp desde la misma PC.
+- En español (Argentina). Soporte técnico de NANDI (arancelado y opcional) por
+  WhatsApp desde la misma PC.
 
 ## Descargar
 
@@ -95,9 +96,23 @@ para juegos.
    **F8** o **Esc**). Se abre NandiOS en vivo: probala sin tocar tu disco y,
    si te gusta, tocá **Instalar NandiOS**.
 
+## Problemas conocidos de la Beta 1
+
+- **Secure Boot** tiene que estar desactivado.
+- El **dual boot con Windows** y las PCs con **BIOS antigua** están poco
+  probados: hacé una copia de todo antes. En Windows, desactivá el *Inicio
+  rápido* antes de instalar.
+- Si elegís un teclado distinto del latinoamericano, o **cifrar el disco**,
+  usá una contraseña solo con letras y números: la pantalla que la pide al
+  prender usa teclado en inglés.
+- Con muy poco disco (32 GB) las copias del sistema pueden llenarlo.
+
+[Privacidad, licencias y garantía](PRIVACIDAD.md) · [Cambios](CHANGELOG.md)
+
 ## Sumarte al proyecto
 
-NandiOS es software libre ([MIT](LICENSE)) y se arma a la vista de todos.
+El código propio de NandiOS es libre ([MIT](LICENSE)) y se arma a la vista de
+todos; los programas que incluye conservan sus licencias.
 Probándola y contando qué falla ya ayudás muchísimo.
 
 - **Encontraste un problema o tenés una idea:** abrí un
@@ -198,7 +213,7 @@ configurado.
 ├── packages/                     # un directorio por paquete
 │   ├── nandios-keyring/          # clave de firma del repo (ancla de confianza)
 │   ├── nandios-webapps/          # lanzador + una WebApp por servicio
-│   ├── unigetui-bin/ brave-bin/ jan-bin/ artcraft-launcher-bin/ ...
+│   ├── unigetui-bin/ rustdesk-bin/ artcraft-launcher-bin/ ...
 │   └── nandios-hello/            # paquete de prueba del pipeline
 ├── catalog/nandios-apps.yaml     # catálogo de software (ISO + instalador)
 ├── scripts/build-repo.sh         # compila, firma, arma la DB, sube a R2

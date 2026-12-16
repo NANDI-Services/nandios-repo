@@ -9,4 +9,9 @@ cfg="${XDG_DATA_HOME:-$HOME/.local/share}/UniGetUI/Configuration"
 if [ ! -e "$cfg/DisableAutoUpdateWingetUI" ]; then
   mkdir -p "$cfg" 2>/dev/null && : > "$cfg/DisableAutoUpdateWingetUI" 2>/dev/null
 fi
+# No usage statistics to the maker unless the person turns them on: set once,
+# so whoever enables them again in UniGetUI keeps them.
+if [ ! -e "$cfg/.nandios-telemetry-set" ]; then
+  mkdir -p "$cfg" 2>/dev/null && : > "$cfg/DisableTelemetry" 2>/dev/null && : > "$cfg/.nandios-telemetry-set" 2>/dev/null
+fi
 exec /opt/unigetui/UniGetUI "$@"

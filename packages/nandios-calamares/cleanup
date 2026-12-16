@@ -31,6 +31,7 @@ rm -f /etc/sudoers.d/live \
       /etc/systemd/system/livecd-alsa-unmuter.service \
       /etc/systemd/system/livecd-talk.service \
       /etc/systemd/system/pacman-init.service \
+      /etc/systemd/system/nandios-smoke.service \
       /etc/systemd/system/etc-pacman.d-gnupg.mount \
       /usr/local/bin/choose-mirror /usr/local/bin/Installation_guide /usr/local/bin/livecd-sound
 rm -rf /usr/local/share/livecd-sound

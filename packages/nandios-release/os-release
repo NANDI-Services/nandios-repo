@@ -1,5 +1,6 @@
 NAME="NandiOS"
 PRETTY_NAME="NandiOS"
+VERSION="Beta 1"
 ID=nandios
 ID_LIKE=arch
 BUILD_ID=rolling
