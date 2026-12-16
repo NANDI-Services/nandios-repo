@@ -5,11 +5,11 @@
 #   1. nvchecker reads updates/nvchecker.toml and finds the upstream versions,
 #   2. for each package where upstream is newer: pkgver=<new>, pkgrel=1, and
 #      updpkgsums downloads the new sources and writes their checksums,
-#   3. one commit per package is pushed to the current branch (main when
-#      scheduled); on main the build workflow is then dispatched (pushes made
-#      with GITHUB_TOKEN do not trigger workflows).
+#   3. one commit per package goes to the branch bot/updates and a pull request
+#      asks a person to approve them: upstream programs run as root on every
+#      NandiOS PC, so nothing is published until the PR is merged.
 #
-# Environment: GITHUB_TOKEN (nvchecker API quota, push, workflow dispatch)
+# Environment: GITHUB_TOKEN (nvchecker API quota, push, pull request)
 #              DRY_RUN=1 to only report what would change.
 set -euo pipefail
 
@@ -92,11 +92,23 @@ fi
 
 log "Publishing ${#UPDATED[@]} update(s)"
 printf '  %s\n' "${UPDATED[@]}"
-BRANCH="${GITHUB_REF_NAME:-main}"
-git push origin "HEAD:$BRANCH"
-# Publishing only happens from main; other branches are for testing the updater.
-if [[ "$BRANCH" == main ]]; then
-  gh workflow run build.yml --ref main
-else
-  warn "branch $BRANCH: pushed, build not dispatched (only main publishes)"
+BRANCH=bot/updates
+# same proposal as yesterday: leave the pull request alone
+if git fetch -q origin "$BRANCH" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD -- packages; then
+  log "Already proposed"; exit 0
+fi
+git push -f origin "HEAD:$BRANCH"
+# test build of the branch (builds only: publishing happens from main)
+gh workflow run build.yml --ref "$BRANCH" || warn "could not start the test build"
+
+body=$(printf 'Versiones nuevas de terceros:\n\n'; printf -- '- %s\n' "${UPDATED[@]}"
+       printf '\nAl aceptar (merge) se publican a todas las PC con NandiOS.\n')
+link="https://github.com/${GITHUB_REPOSITORY}/compare/main...$BRANCH?expand=1"
+if [[ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]]; then
+  gh pr edit "$BRANCH" --body "$body"
+elif ! gh pr create --base main --head "$BRANCH" --title "Actualizaciones de terceros" --body "$body"; then
+  warn "pull requests from Actions are not allowed: open an issue instead"
+  if [[ -z "$(gh issue list --state open --search 'Actualizaciones de terceros para aprobar in:title' --json number --jq '.[].number')" ]]; then
+    gh issue create --title "Actualizaciones de terceros para aprobar" --body "$body"$'\n\n'"$link"
+  fi
 fi

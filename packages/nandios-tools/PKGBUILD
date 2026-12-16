@@ -11,7 +11,7 @@
 #  - Compartir una carpeta with the other computers of the home (docs/33).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.13.1
+pkgver=1.13.2
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -92,7 +92,7 @@ source=("nandiui.py"
         "nandios-lugar-sistema.svg")
 sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'ee50c037f916df5ff0447c22ab73e0b0c0a22b83410d09afe61c7f3d3b6e50c5'
-            '359080f541f16a80254030f76bdbf513ca15794ee7197f4bcac49032f6adb713'
+            'c657c27a70b31f9a28f52ea8f38b0529328fd41338691b4d50805d824d0a53d6'
             '8b37e755c27355c6e4a19260459f435b80f5dc92b5e165a9d91206f7c29eeac1'
             '20cdde8f7e41a14a14a4a6f3d0115a65e71c9bf4dcac0e53fb919687d40126dc'
             'c6e3da01bb24f9dcd11b1aeaa6446718ab91f6baebfd8560c65ebdf67538bd4a'

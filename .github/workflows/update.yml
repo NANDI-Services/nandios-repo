@@ -14,8 +14,10 @@ on:
         default: false
 
 permissions:
-  contents: write   # push the version bumps
-  actions: write    # dispatch the build workflow
+  contents: write        # push the bot/updates branch
+  pull-requests: write   # propose the version bumps
+  issues: write          # fallback notice if pull requests are not allowed
+  actions: write         # test-build the branch
 
 concurrency:
   group: updater
@@ -29,7 +31,7 @@ jobs:
       - name: Install git
         run: pacman -Syu --noconfirm --needed git
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Bump packages to latest upstream
         env:

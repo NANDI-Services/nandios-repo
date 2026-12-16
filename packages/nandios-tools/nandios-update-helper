@@ -36,6 +36,7 @@ fi
 STOP=0
 trap 'STOP=1' TERM HUP INT
 mkdir -p "$STATE_DIR"
+KEYRING=/usr/share/pacman/keyrings/nandios.gpg
 
 # A PC switched off while pacman writes the kernel may not boot again: hold
 # shutdown, suspend and the lid while the system is being changed.
@@ -65,12 +66,21 @@ write_state() {  # result count message
 
 # NANDI can pause automatic updates on every NandiOS PC (an Arch update that
 # needs manual steps): policy file "hold=1" + "message=...".
+# The file is signed by the repo key: whoever gets into the storage must not be
+# able to pause every PC or show them a message.
 policy_hold() {
-  local p
-  p=$(curl -fsS --max-time 15 "$POLICY_URL" 2>/dev/null) || return 1
-  grep -qx 'hold=1' <<<"$p" || return 1
-  HOLD_MESSAGE=$(sed -n 's/^message=//p' <<<"$p" | head -1)
-  return 0
+  local d rc=1
+  d=$(mktemp -d) || return 1
+  if curl -fsS --max-time 15 --max-filesize 4096 -o "$d/p" "$POLICY_URL" 2>/dev/null &&
+     curl -fsS --max-time 15 --max-filesize 4096 -o "$d/p.sig" "$POLICY_URL.sig" 2>/dev/null &&
+     gpg --homedir "$d" --batch --dearmor < "$KEYRING" > "$d/key.gpg" 2>/dev/null &&
+     gpgv --homedir "$d" --keyring "$d/key.gpg" "$d/p.sig" "$d/p" 2>/dev/null &&
+     grep -qx 'hold=1' "$d/p"; then
+    HOLD_MESSAGE=$(sed -n 's/^message=//p' "$d/p" | head -1 | cut -c1-300)
+    rc=0
+  fi
+  rm -rf "$d"
+  return $rc
 }
 
 on_battery() {

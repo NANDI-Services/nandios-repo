@@ -73,3 +73,22 @@ docker run --rm -it -v "$PWD":/w -w /w archlinux:base-devel \
 
 Sin `GPG_PRIVATE_KEY`, los paquetes se generan sin firmar (sirve para probar
 que el PKGBUILD compila).
+
+## Publicación en cuatro pasos (desde 2026-12-15)
+
+Reemplaza lo anterior sobre un único job `build`.
+
+| Job | Qué hace | Secretos |
+|---|---|---|
+| `build` (`scripts/build-repo.sh`) | compila lo que falta y baja las fuentes copyleft | ninguno |
+| `sign` (`scripts/sign-repo.sh`) | revisa, firma y sube a `staging/` | clave GPG y R2 |
+| `verify` | instala desde `staging/` en un Arch limpio | ninguno |
+| `promote` (`scripts/promote-repo.sh`) | copia al repo público, solo si `verify` pasó | R2 |
+
+`sign` no ejecuta nada de los paquetes. Rechaza nombres ajenos, archivos
+setuid, scripts de instalación que no estén en git y archivos de sistema no
+previstos en paquetes de terceros (lista en `allowed_system_file`). Fuera de
+`main` solo corre `build`.
+
+La política `policy/updates.txt` se publica firmada (`updates.txt.sig`) en
+`sign`, aunque `verify` falle.

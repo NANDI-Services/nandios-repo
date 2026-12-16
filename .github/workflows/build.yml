@@ -27,19 +27,62 @@ env:
   R2_BUCKET: nandios-repo
   REPO_URL: https://repo.rettercorp.com
 
+# Publishing takes four jobs so that no single one has everything:
+#   build    compiles (runs third-party code): no secrets at all
+#   sign     signs and uploads to staging/: signing key + storage, runs no package code
+#   verify   installs from staging/ on a clean Arch: no secrets
+#   promote  only if verify passed, copies to the public repo: storage, no key
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
+    outputs:
+      ready: ${{ steps.build.outputs.ready }}
     steps:
       - name: Install git
         run: pacman -Syu --noconfirm --needed git
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
-      - name: Build packages and publish to R2
+      - name: Build packages
+        id: build
+        run: bash scripts/build-repo.sh
+
+      - name: Hand over to the next job
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: built
+          path: /build/out.tar
+          if-no-files-found: ignore
+          retention-days: 7
+
+  sign:
+    needs: build
+    # also when one package failed: the others still go out
+    if: ${{ !cancelled() && needs.build.outputs.ready == '1' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git rclone
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: built
+          path: /tmp/built
+
+      - name: Check, sign and upload to staging
         env:
-          PUBLISH: ${{ github.event_name == 'pull_request' && '0' || '1' }}
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           RCLONE_CONFIG_R2_TYPE: s3
           RCLONE_CONFIG_R2_PROVIDER: Cloudflare
@@ -48,30 +91,19 @@ jobs:
           RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
           RCLONE_CONFIG_R2_REGION: auto
           RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
-        run: bash scripts/build-repo.sh
+        run: bash scripts/sign-repo.sh /tmp/built/out.tar
 
-      # Artifact names can't contain ':' (epoch, e.g. brave-bin-1:1.2.3): ship one tar.
-      - name: Bundle built packages
-        if: always()
-        run: |
-          cd /build/repo 2>/dev/null || exit 0
-          ls *.pkg.tar.zst >/dev/null 2>&1 || exit 0
-          tar -cf /build/packages.tar *.pkg.tar.zst $(ls *.pkg.tar.zst.sig 2>/dev/null)
-
-      - name: Keep built packages as artifact
-        if: always()
-        uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: packages
-          path: /build/packages.tar
-          if-no-files-found: ignore
+          name: signed
+          path: /build/signed.tar
           retention-days: 7
 
   # End-to-end check: a clean Arch machine trusts the key, adds the repo
   # exactly as documented in the README and installs the test package.
   verify:
-    needs: build
-    if: github.event_name != 'pull_request'
+    needs: sign
+    if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
@@ -91,6 +123,7 @@ jobs:
 
           [$REPO_NAME]
           SigLevel = Required
+          Server = $REPO_URL/staging/\$arch
           Server = $REPO_URL/\$arch
           EOF
 
@@ -116,7 +149,7 @@ jobs:
           pacman -S --noconfirm nandios-hello
           echo "OK: [nandios] verified using only nandios-keyring"
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Every catalog package is published
         run: |
@@ -315,3 +348,32 @@ jobs:
           bash -n /usr/lib/nandios/nandios-drivers && bash -n /usr/bin/nandios-gaming-setup
           /usr/lib/nandios/nandios-drivers --check
           echo "OK: driver detection runs"
+
+  promote:
+    needs: [sign, verify]
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git rclone
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: signed
+          path: /tmp/signed
+
+      - name: Publish what passed the checks
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          RCLONE_CONFIG_R2_REGION: auto
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+        run: bash scripts/promote-repo.sh /tmp/signed/signed.tar

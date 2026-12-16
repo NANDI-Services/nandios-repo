@@ -1,32 +1,26 @@
 #!/usr/bin/env bash
-# NandiOS package repository builder.
+# NandiOS package repository builder: step 1 of 3, WITHOUT any secret.
 #
-# Runs inside an archlinux container (GitHub Actions). It:
-#   1. lists what is already published in R2 and fetches the current DB,
+# Runs inside an archlinux container (GitHub Actions). Compiling runs other
+# people's code (calamares, uxplay), so this step has no signing key and no
+# storage credentials; sign-repo.sh and promote-repo.sh do the rest. It:
+#   1. reads the public DB to know what is already published,
 #   2. orders packages/*/ by their dependencies on each other (tsort),
-#   3. builds only packages whose exact file is not published yet; each one is
-#      added to the DB right away, so the next build can depend on it,
-#   4. drops from the DB packages whose folder was deleted from packages/,
-#   5. uploads packages first, database last, then prunes stale files.
+#   3. builds only packages whose exact file is not published yet,
+#   4. downloads the source code of copyleft packages still missing,
+#   5. leaves everything in /build/out.tar for the signing step.
 #
 # Environment:
-#   PUBLISH=1            talk to R2 (otherwise: build everything, no upload)
 #   REPO_NAME            pacman repo name            (default: nandios)
 #   REPO_URL             public base URL             (default: https://repo.rettercorp.com)
-#   R2_BUCKET            bucket name                 (default: nandios-repo)
-#   GPG_PRIVATE_KEY      armored secret key; required when PUBLISH=1
-#   RCLONE_CONFIG_R2_*   rclone remote "r2" (set by the workflow)
 set -euo pipefail
 
 REPO_NAME="${REPO_NAME:-nandios}"
 REPO_URL="${REPO_URL:-https://repo.rettercorp.com}"
-R2_BUCKET="${R2_BUCKET:-nandios-repo}"
 ARCH="x86_64"
-PUBLISH="${PUBLISH:-0}"
 WORKSPACE="$(pwd)"
 WORK="/build"
 REPO_DIR="$WORK/repo"          # PKGDEST + DB: also served to pacman as file://
-REMOTE="r2:${R2_BUCKET}/${ARCH}"
 DB="$REPO_DIR/$REPO_NAME.db.tar.gz"
 PUBKEY="$WORKSPACE/keys/$REPO_NAME.asc"
 
@@ -46,17 +40,13 @@ if [[ -f "$WORKSPACE/packages/$REPO_NAME-keyring/$REPO_NAME-pubkey" ]]; then
   cmp -s "$PUBKEY" "$WORKSPACE/packages/$REPO_NAME-keyring/$REPO_NAME-pubkey" \
     || die "keys/$REPO_NAME.asc and packages/$REPO_NAME-keyring/$REPO_NAME-pubkey differ"
 fi
-if [[ "$PUBLISH" == 1 && -z "${GPG_PRIVATE_KEY:-}" ]]; then
-  die "PUBLISH=1 needs GPG_PRIVATE_KEY: the repo only serves signed packages"
-fi
-
 # ---------------------------------------------------------------- setup
 log "Preparing build environment"
 # multilib, like NandiOS itself: Steam and the 32-bit libraries (nandios-gaming)
 if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
 fi
-pacman -Syu --noconfirm --needed base-devel git rclone sudo python python-yaml >/dev/null
+pacman -Syu --noconfirm --needed base-devel git sudo python python-yaml >/dev/null
 id builder &>/dev/null || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 rm -rf "$WORK"; mkdir -p "$WORK/src" "$REPO_DIR"
@@ -76,39 +66,20 @@ pacman-key --init &>/dev/null || true
 pacman-key --add "$PUBKEY" >/dev/null
 pacman-key --lsign-key "$(gpg --show-keys --with-colons "$PUBKEY" | awk -F: '/^fpr/{print $10; exit}')" >/dev/null
 
-SIGN=""
-if [[ -n "${GPG_PRIVATE_KEY:-}" ]]; then
-  log "Importing signing key"
-  printf '%s\n' "$GPG_PRIVATE_KEY" | asb gpg --batch --import 2>&1 | grep -v '^gpg: key' || true
-  KEYID=$(asb gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr/{print $10; exit}')
-  [[ -n "$KEYID" ]] || die "could not import GPG key"
-  echo "GPGKEY=$KEYID" >> /etc/makepkg.conf.d/nandios.conf
-  SIGN=1
-  echo "  signing with $KEYID"
-else
-  warn "GPG_PRIVATE_KEY not set: packages and database will NOT be signed"
-fi
-
 # ---------------------------------------------------------- remote state
-REMOTE_FILES=""
-if [[ "$PUBLISH" == 1 ]]; then
-  log "Reading published state from R2 ($R2_BUCKET)"
-  # Listing the bucket root never fails on an empty bucket, so an error here
-  # is a real auth/network error and we abort instead of rebuilding a DB from
-  # scratch (which would drop every published package).
-  REMOTE_FILES=$(rclone lsf --files-only -R "r2:$R2_BUCKET" | sed -n "s|^$ARCH/||p")
-  echo "  $(grep -c . <<<"$REMOTE_FILES" || true) files published"
-  for f in "$REPO_NAME".db.tar.gz{,.sig} "$REPO_NAME".files.tar.gz{,.sig}; do
-    if grep -qxF "$f" <<<"$REMOTE_FILES"; then rclone copyto "$REMOTE/$f" "$REPO_DIR/$f"; fi
-  done
-else
-  # Pull requests: start from the public DB (+ signatures) so dependencies on
-  # already published packages resolve. Nothing is uploaded.
-  log "Fetching public DB (read-only)"
-  for f in "$REPO_NAME".db.tar.gz{,.sig} "$REPO_NAME".files.tar.gz{,.sig}; do
-    curl -fsSL "$REPO_URL/$ARCH/$f" -o "$REPO_DIR/$f" 2>/dev/null || rm -f "$REPO_DIR/$f"
-  done
-fi
+# Aborting on errors matters: an empty answer would rebuild every package and
+# publish different files under the same names.
+log "Fetching the published DB (read-only)"
+for f in "$REPO_NAME".db.tar.gz "$REPO_NAME".files.tar.gz; do
+  code=$(curl -sS --retry 3 -o "$REPO_DIR/$f" -w '%{http_code}' "$REPO_URL/$ARCH/$f") || die "cannot reach $REPO_URL"
+  case "$code" in
+    200) ;;
+    404) rm -f "$REPO_DIR/$f" ;;
+    *) die "HTTP $code fetching $f" ;;
+  esac
+done
+REMOTE_FILES=$(db_field "$DB" FILENAME)
+echo "  $(grep -c . <<<"$REMOTE_FILES" || true) packages published"
 for f in db files; do
   [[ -f "$REPO_DIR/$REPO_NAME.$f.tar.gz" ]] && ln -sf "$REPO_NAME.$f.tar.gz" "$REPO_DIR/$REPO_NAME.$f"
   [[ -f "$REPO_DIR/$REPO_NAME.$f.tar.gz.sig" ]] && ln -sf "$REPO_NAME.$f.tar.gz.sig" "$REPO_DIR/$REPO_NAME.$f.sig"
@@ -118,8 +89,7 @@ chown -R builder:builder "$WORK"
 # [nandios] for this container: local dir first (fresh builds), public repo as
 # fallback (published packages whose files are not downloaded).
 LOCAL_REPO_ON=0
-SIGLEVEL="PackageOptional DatabaseNever"   # unsigned PR builds: local DB has no .sig
-[[ -n "$SIGN" ]] && SIGLEVEL="Required"
+SIGLEVEL="PackageOptional DatabaseNever"   # local DB is unsigned here
 refresh_local_repo() {
   [[ -f "$DB" ]] || return 0
   if [[ "$LOCAL_REPO_ON" != 1 ]]; then
@@ -194,8 +164,8 @@ for name in $ORDER; do
   if (( ! missing )); then echo "  = $name: already published, skipping"; continue; fi
 
   log "Building $name"
-  if asb makepkg --syncdeps --noconfirm --clean --cleanbuild ${SIGN:+--sign}; then
-    asb repo-add -q ${SIGN:+--sign --verify} "$DB" "${files[@]}"
+  if asb makepkg --syncdeps --noconfirm --clean --cleanbuild; then
+    asb repo-add -q "$DB" "${files[@]}"
     BUILT+=("${files[@]}")
     refresh_local_repo
   else
@@ -204,90 +174,50 @@ for name in $ORDER; do
 done
 cd "$WORK"
 
-# -------------------------------------------------------------- database
-CHANGED=0
-if (( ${#BUILT[@]} )); then CHANGED=1; fi
+# --------------------------------------------------------------- output
+OUT="$WORK/out"
+mkdir -p "$OUT/pkgs" "$OUT/sources"
+for f in "${BUILT[@]}"; do cp "$f" "$OUT/pkgs/"; done
+printf '%s\n' "${!OWNER[@]}" | sort -u > "$OUT/pkgnames.txt"
+# the signing step never drops a package from the repo if something failed
+(( ${#FAILED[@]} )) && printf '%s\n' "${FAILED[@]}" > "$OUT/failed.txt"
 
-# Packages whose folder no longer exists in packages/ (only if nothing failed,
-# so a broken PKGBUILD never removes a working package from the repo).
-if (( ! ${#FAILED[@]} )); then
-  mapfile -t STALE < <(comm -23 <(db_field "$DB" NAME | sort -u) <(printf '%s\n' "${!OWNER[@]}" | sort -u))
-  if (( ${#STALE[@]} )); then
-    log "Removing from DB: ${STALE[*]}"
-    asb repo-remove -q ${SIGN:+--sign --verify} "$DB" "${STALE[@]}"
-    CHANGED=1
-  fi
-fi
-
-# pacman reads $REPO_NAME.db; repo-add makes it a symlink, which object
-# storage cannot hold, so upload real copies.
-for l in "$REPO_NAME".db "$REPO_NAME".files "$REPO_NAME".db.sig "$REPO_NAME".files.sig; do
-  if [[ -L "$REPO_DIR/$l" ]]; then cp --remove-destination "$(readlink -f "$REPO_DIR/$l")" "$REPO_DIR/$l"; fi
+# Copyleft (GPL/AGPL) programs we redistribute: the exact source code of each
+# published version, next to the repo (https://repo.rettercorp.com/sources/).
+# A PKGBUILD says where it is with _sourcecode=, plus _sourcecode_extra=(
+# "name|url" ) for git submodules. See docs/28-distribucion.md.
+log "Fetching source code of copyleft packages"
+published() { curl -sfI --retry 3 -o /dev/null "$REPO_URL/sources/$1"; }
+fetch_source() {  # file url
+  published "$1" && return 0
+  echo "  + $1"
+  curl -fsSL --retry 3 -o "$OUT/sources/$1" "$2" || { rm -f "$OUT/sources/$1"; FAILED+=("source:$1"); warn "could not download $2"; }
+}
+for dir in "$WORK"/src/*/; do
+  info=$(cd "$dir" && asb bash -c 'source ./PKGBUILD >/dev/null 2>&1; [ -n "${_sourcecode:-}" ] && { printf "%s %s %s\n" "${pkgbase:-$pkgname}" "$pkgver-$pkgrel" "$_sourcecode"; for x in "${_sourcecode_extra[@]}"; do echo "$x"; done; }') || continue
+  [[ -n "$info" ]] || continue
+  read -r pname pver purl <<<"$(head -1 <<<"$info")"
+  prefix="${pname%-bin}-$pver"
+  ext=$(sed -E 's/.*(\.tar\.[a-z0-9]+|\.zip)$/\1/' <<<"$purl")
+  [[ "$ext" == "$purl" ]] && ext=.tar.gz
+  fetch_source "$prefix-source$ext" "$purl"
+  while IFS='|' read -r xname xurl; do
+    [[ -n "$xurl" ]] && fetch_source "$prefix-source-$xname.tar.gz" "$xurl"
+  done < <(tail -n +2 <<<"$info")
+  # Our own changes (*.patch next to the PKGBUILD) go with the source.
+  for patchfile in "$dir"*.patch; do
+    [[ -f "$patchfile" ]] || continue
+    pfile="$prefix-$(basename "$patchfile")"
+    published "$pfile" || cp "$patchfile" "$OUT/sources/$pfile"
+  done
 done
 
-# ---------------------------------------------------------------- upload
-if [[ "$PUBLISH" == 1 && "$CHANGED" == 1 ]]; then
-  log "Uploading packages"
-  rclone copy "$REPO_DIR" "$REMOTE" --include '*.pkg.tar.zst' --include '*.pkg.tar.zst.sig' \
-    --header-upload 'Cache-Control: public, max-age=31536000, immutable' -v
-  log "Uploading database"
-  rclone copy "$REPO_DIR" "$REMOTE" \
-    --filter '- *.old' --filter '- *.old.sig' \
-    --filter "+ $REPO_NAME.db*" --filter "+ $REPO_NAME.files*" --filter '- *' \
-    --header-upload 'Cache-Control: no-cache, max-age=0' -v
+tar -C "$OUT" -cf "$WORK/out.tar" .
+[[ -n "${GITHUB_OUTPUT:-}" ]] && echo "ready=1" >> "$GITHUB_OUTPUT"
 
-  log "Pruning files no longer referenced by the DB"
-  KEEP=$(db_field "$DB" FILENAME)
-  { grep -E '\.pkg\.tar\.zst(\.sig)?$' <<<"$REMOTE_FILES" || true; } | while read -r f; do
-    base="${f%.sig}"
-    grep -qxF "$base" <<<"$KEEP" || { echo "  - $f"; rclone deletefile "$REMOTE/$f"; }
-  done
-  # repo-add's backups (*.old, *.old.sig) are never published.
-  { grep -E '\.old(\.sig)?$' <<<"$REMOTE_FILES" || true; } | while read -r f; do
-    echo "  - $f"; rclone deletefile "$REMOTE/$f"
-  done
-fi
-
-if [[ "$PUBLISH" == 1 ]]; then
-  rclone copyto "$PUBKEY" "r2:$R2_BUCKET/$REPO_NAME.asc" --header-upload 'Cache-Control: no-cache, max-age=0'
-  # fleet update policy (NANDI can pause automatic updates on every PC)
-  if [[ -f "$WORKSPACE/policy/updates.txt" ]]; then
-    rclone copyto "$WORKSPACE/policy/updates.txt" "r2:$R2_BUCKET/policy/updates.txt"       --header-upload 'Cache-Control: no-cache, max-age=0' --header-upload 'Content-Type: text/plain; charset=utf-8'
-  fi
-
-  # Copyleft (GPL/AGPL) programs we redistribute: the exact source code of each
-  # published version, next to the repo (https://repo.rettercorp.com/sources/).
-  # A PKGBUILD says where it is with _sourcecode=. See docs/28-distribucion.md.
-  log "Publishing source code of copyleft packages"
-  SOURCES=$(rclone lsf --files-only "r2:$R2_BUCKET/sources" 2>/dev/null || true)
-  for dir in "$WORK"/src/*/; do
-    info=$(cd "$dir" && bash -c 'source ./PKGBUILD >/dev/null 2>&1; [ -n "${_sourcecode:-}" ] && printf "%s %s %s\n" "${pkgbase:-$pkgname}" "$pkgver-$pkgrel" "$_sourcecode"') || continue
-    [[ -n "$info" ]] || continue
-    read -r pname pver purl <<<"$info"
-    ext=$(sed -E 's/.*(\.tar\.[a-z0-9]+|\.zip)$/\1/' <<<"$purl")
-    [[ "$ext" == "$purl" ]] && ext=.tar.gz
-    file="${pname%-bin}-$pver-source$ext"
-    if ! grep -qxF "$file" <<<"$SOURCES"; then
-      echo "  + $file"
-      if curl -fsSL --retry 3 -o "$WORK/$file" "$purl"; then
-        rclone copyto "$WORK/$file" "r2:$R2_BUCKET/sources/$file"
-        rm -f "$WORK/$file"
-      else
-        warn "could not download the source of $pname ($purl)"
-      fi
-    fi
-    # Our own changes (*.patch next to the PKGBUILD) go with the source.
-    for patchfile in "$dir"*.patch; do
-      [[ -f "$patchfile" ]] || continue
-      pfile="${pname%-bin}-$pver-$(basename "$patchfile")"
-      grep -qxF "$pfile" <<<"$SOURCES" || { echo "  + $pfile"; rclone copyto "$patchfile" "r2:$R2_BUCKET/sources/$pfile"; }
-    done
-  done
-fi
-
-log "Repository contents"
-db_field "$DB" FILENAME | sed 's/^/  /'
+log "Built"
+printf '  %s\n' "${BUILT[@]##*/}"
 
 if (( ${#FAILED[@]} )); then
-  echo; warn "Failed packages: ${FAILED[*]}"; exit 1
+  echo; warn "Failed: ${FAILED[*]}"; exit 1
 fi

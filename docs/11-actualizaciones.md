@@ -83,3 +83,15 @@ etc. Ver la [documentación de nvchecker](https://nvchecker.readthedocs.io/).
 
 Los paquetes propios (`nandios-*`) no están en el actualizador: se versionan a
 mano.
+
+## Las versiones de terceros se aprueban a mano (desde 2026-12-15)
+
+El bot ya no publica solo: deja los cambios en la rama `bot/updates` y abre un
+pull request ("Actualizaciones de terceros"). Al aceptarlo se publican.
+
+Para que pueda abrir el PR: GitHub → organización y repo → Settings → Actions →
+General → *Allow GitHub Actions to create and approve pull requests*. Sin eso
+abre un issue con el link para crearlo.
+
+Antes de aceptar `rustdesk-bin`, actualizar también el commit de `hbb_common`
+en `_sourcecode_extra`.

@@ -42,6 +42,9 @@ sha256sums=('8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef')
 sha256sums_x86_64=('f77ae8e958b41cc395b74c5f64536761e961cb19c421642fae3fd443045a3501')
 sha256sums_aarch64=('f2795deb6851b77a5df725252b938e71d3fed99d381772a8ddc0c56151acebb1')
 _sourcecode="https://github.com/rustdesk/rustdesk/archive/refs/tags/$pkgver.tar.gz"
+# git submodule of that release (GitHub's archive leaves it empty): the commit
+# libs/hbb_common points to; update it together with pkgver
+_sourcecode_extra=("hbb_common|https://github.com/rustdesk/hbb_common/archive/4aa4ed26519b15ede45ca3fa5b955c687b4cd3ae.tar.gz")
 
 install=$pkgname.install
 
