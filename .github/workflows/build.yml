@@ -116,7 +116,16 @@ jobs:
       - name: Report failing commands
         shell: sh
         run: |
-          echo "set -E; trap 'echo \"::error::failed: \$BASH_COMMAND\"' ERR" > /tmp/trace.sh
+          cat > /tmp/trace.sh <<'EOF'
+          set -E
+          exec > >(tee /tmp/step.log) 2>&1
+          report() {
+            local cmd=$1
+            sleep 1
+            echo "::error::failed: $cmd%0A$(tail -n 15 /tmp/step.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          }
+          trap 'report "$BASH_COMMAND"' ERR
+          EOF
 
       - name: Trust NandiOS key
         run: |
