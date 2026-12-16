@@ -38,6 +38,11 @@ guardada para siempre. *Quitar* la borra de esta PC (no toca nada en el
 servidor). *Ajustes de red* abre la configuración completa de Plasma para lo
 que no entre en lo simple (claves, DNS, rutas).
 
+La tarjeta «Encontré WireGuard de antes» sale solo si hay un servicio
+`wg-quick@…` habilitado o activo (1.13.4). Antes miraba si existía
+`/etc/wireguard`, que el paquete crea siempre, y aparecía en una PC recién
+instalada.
+
 > Un WireGuard hecho a mano con `wg-quick` **no** aparece: no está en
 > NetworkManager. Importando su `.conf` acá queda manejado desde el escudo (y
 > ya no hace falta `wg-quick`).

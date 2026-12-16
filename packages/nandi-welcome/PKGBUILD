@@ -7,7 +7,7 @@
 # Starts on login by default (/etc/xdg/autostart); the app's checkbox writes a
 # per-user override in ~/.config/autostart. See docs/16-bienvenida.md.
 pkgname=nandi-welcome
-pkgver=1.9.1
+pkgver=1.9.2
 pkgrel=1
 pkgdesc="NandiOS welcome app: first steps, quick guide and NANDI technical support"
 arch=('any')
@@ -42,7 +42,7 @@ sha256sums=('db0909188c5f09b599aa596bc7efd6e5e25cf5a6e4ce76f76903c758b86fa369'
             '0eb45cddcb42abda22d51fb432d4ca3205f673531f2df52987bac88cd0881eb0'
             '5b31ed93e2b3d50bb8654967db37fee2591a1a46598d670757c04d140ff9a0ec'
             '2733b52839d082d6e0d0629bfc07c1cc079005f8b4545a59e5dd992cba9ae6d7'
-            '55e0e1adcce80103cff35753a57aeb649690d678875d26db7e60ebcb55cc5302'
+            '5e3177a7a53fbf98789253f2129fac2023b33a8f2624390a3c4029ee2666622c'
             'd57cc509bfc2a8d90c7b47ea76feeacce937c01c17d55a1e09d3c83c9440a480')
 
 package() {

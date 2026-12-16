@@ -1,0 +1,28 @@
+diff -ru a/src/libcalamares/partition/FileSystem.cpp b/src/libcalamares/partition/FileSystem.cpp
+--- a/src/libcalamares/partition/FileSystem.cpp	2026-12-16 10:16:09.659921842 -0300
++++ b/src/libcalamares/partition/FileSystem.cpp	2026-12-16 10:16:09.675358199 -0300
+@@ -78,7 +78,9 @@
+     case FileSystem::Type::ReiserFS:
+         return QStringLiteral( "reiserfs" );
+     default:
+-        return FileSystem::nameForType( t, { QStringLiteral( "C" ) } );
++        // NandiOS: KPMCore 26.12 returns display names ("Btrfs", "Linux swap") from
++        // nameForType(); the installer modules expect the identifiers.
++        return FileSystem::untranslatedNameForType( t );
+     }
+     QT_WARNING_POP
+ }
+diff -ru a/src/modules/mount/main.py b/src/modules/mount/main.py
+--- a/src/modules/mount/main.py	2026-12-16 10:16:09.662649932 -0300
++++ b/src/modules/mount/main.py	2026-12-16 10:16:09.675504080 -0300
+@@ -346,8 +346,8 @@
+ 
+     # Find existing swap partitions that are part of the installation and enable them now
+     claimed_swap_partitions = [p for p in partitions if p["fs"] == "linuxswap" and p.get("claimed", False)]
+-    plain_swap = [p for p in claimed_swap_partitions if p["fsName"] == "linuxswap"]
+-    luks_swap = [p for p in claimed_swap_partitions if p["fsName"] == "luks" or p["fsName"] == "luks2"]
++    plain_swap = [p for p in claimed_swap_partitions if p["fsName"].lower().replace(" ", "") == "linuxswap"]
++    luks_swap = [p for p in claimed_swap_partitions if p["fsName"].lower().replace(" ", "") in ("luks", "luks2")]
+     swap_devices = [p["device"] for p in plain_swap] + ["/dev/mapper/" + p["luksMapperName"] for p in luks_swap]
+ 
+     enable_swap_partition(swap_devices)
