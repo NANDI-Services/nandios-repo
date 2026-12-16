@@ -132,6 +132,13 @@ done
 
 log "Uploading to staging"
 rclone delete "$STAGING" 2>/dev/null || true
+# staging holds the whole repo, so verify never needs the public one: with two
+# servers pacman resumes a download on top of the first one's "404" page.
+# Unchanged packages are copied inside the storage, without downloading them.
+( cd "$PUB/pkgs" && ls ) > "$WORK/new-files"
+db_field "$DB" FILENAME | while read -r f; do printf '%s\n%s.sig\n' "$f" "$f"; done \
+  | { grep -vxFf "$WORK/new-files" || true; } > "$WORK/kept-files"
+[[ ! -s "$WORK/kept-files" ]] || rclone copy "$REMOTE" "$STAGING/$ARCH" --files-from "$WORK/kept-files"
 rclone copy "$PUB/pkgs" "$STAGING/$ARCH" --header-upload "$NOCACHE"
 rclone copy "$PUB/db" "$STAGING/$ARCH" --header-upload "$NOCACHE"
 

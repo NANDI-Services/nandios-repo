@@ -124,7 +124,6 @@ jobs:
           [$REPO_NAME]
           SigLevel = Required
           Server = $REPO_URL/staging/\$arch
-          Server = $REPO_URL/\$arch
           EOF
 
       - name: Sync and install (pulls nandios-keyring as a dependency)

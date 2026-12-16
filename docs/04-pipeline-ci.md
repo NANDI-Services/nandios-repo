@@ -85,7 +85,8 @@ Reemplaza lo anterior sobre un único job `build`.
 | `verify` | instala desde `staging/` en un Arch limpio | ninguno |
 | `promote` (`scripts/promote-repo.sh`) | copia al repo público, solo si `verify` pasó | R2 |
 
-`sign` no ejecuta nada de los paquetes. Rechaza nombres ajenos, archivos
+`staging/` queda con el repositorio completo (lo que no cambió se copia dentro
+del bucket). `sign` no ejecuta nada de los paquetes. Rechaza nombres ajenos, archivos
 setuid, scripts de instalación que no estén en git y archivos de sistema no
 previstos en paquetes de terceros (lista en `allowed_system_file`). Fuera de
 `main` solo corre `build`.
