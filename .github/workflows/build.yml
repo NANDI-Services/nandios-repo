@@ -106,7 +106,18 @@ jobs:
     if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-latest
     container: archlinux:latest
+    # a failed check says which command it was, as an annotation on the run
+    env:
+      BASH_ENV: /tmp/trace.sh
+    defaults:
+      run:
+        shell: bash -e {0}
     steps:
+      - name: Report failing commands
+        shell: sh
+        run: |
+          echo "set -E; trap 'echo \"::error::failed: \$BASH_COMMAND\"' ERR" > /tmp/trace.sh
+
       - name: Trust NandiOS key
         run: |
           pacman-key --init
@@ -128,7 +139,7 @@ jobs:
 
       - name: Sync and install (pulls nandios-keyring as a dependency)
         run: |
-          pacman -Sy --noconfirm
+          pacman -Syu --noconfirm      # like a real PC: never a partial upgrade
           pacman -Sl "$REPO_NAME"
           pacman -S --noconfirm nandios-hello
           pacman -Qi nandios-keyring | grep -E '^(Name|Version|Required By)'
