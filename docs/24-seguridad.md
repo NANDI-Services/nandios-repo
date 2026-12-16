@@ -99,6 +99,17 @@ Errores encontrados y corregidos en la VM:
 | `clamd`: "socket could not be bound: Permission denied", reinicio en bucle (30 s de CPU cada vez) | `clamd` pasa a `clamav` antes de crear el socket en una carpeta de root | Servicio con `User=clamav` (dueño de `/run/nandios-security`), `RestartSec=60` |
 | `clamonacc` no vigilaba `/tmp` y llenó un log de 300 MB | `/tmp` era la carpeta temporal de `clamd` | `TemporaryDirectory /var/tmp`; mensajes al journal |
 
+### Consumo de procesador (1.2.3)
+
+La revisión semanal calentaba la PC: `clamdscan --multiscan` ponía a `clamd` a
+usar varios núcleos (la prioridad baja del servicio de revisión no alcanza a
+`clamd`, que es quien escanea). Ahora:
+
+- `nandios-clamd`: `CPUQuota=150%`, `CPUWeight=20`, `Nice=10`, `MaxThreads 2`.
+- La revisión semanal analiza de a un archivo y tiene `CPUQuota=100%`.
+
+Se analiza lo mismo que antes; la revisión semanal tarda más.
+
 ## Navegación protegida
 
 - `/etc/systemd/resolved.conf.d/50-nandios-quad9.conf` (copiado desde

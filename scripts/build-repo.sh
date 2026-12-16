@@ -102,6 +102,9 @@ Server = $REPO_URL/\$arch
 EOF
     LOCAL_REPO_ON=1
   fi
+  # A package built in this run exists only on disk. After a few "not on disk"
+  # errors pacman stops using the file:// server, so put them in its cache.
+  cp "$REPO_DIR"/*.pkg.tar.zst /var/cache/pacman/pkg/ 2>/dev/null || true
   pacman -Sy --noconfirm >/dev/null
 }
 refresh_local_repo

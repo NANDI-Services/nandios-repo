@@ -6,3 +6,7 @@ contrastEnabled=true
 [Effect-blur]
 BlurStrength=6
 NoiseStrength=0
+
+# Alt codes (nandios-altcodes) work through the fcitx5 input method.
+[Wayland]
+InputMethod=/usr/share/applications/org.fcitx.Fcitx5.desktop

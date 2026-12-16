@@ -6,7 +6,7 @@
 # settings always win. See docs/14-branding.md.
 pkgname=nandios-branding
 pkgver=1.6.1
-pkgrel=1
+pkgrel=2
 # Papirus folder colour: paleorange = muted amber (goes with Warm Gold).
 # For dark slate instead: bluegrey or nordic.
 _folder_color=paleorange
@@ -90,7 +90,7 @@ sha256sums=('2eb8c76d92e4daf07112925e36f4a7200d4c5b8ab521a2af04bf7c6c92113e09'
             'fea7bd273524748bdf6b2c5065dc75986eafd74ea367b2322affd6a753b8df6a'
             '0dbdcceed7ab7bdbee858b91513dfec8f7f436a93ac594108bb1a0356db546f9'
             'c01d7f69abf583087fb0df6698725cda082255f1c83f93991d13a732526bbf0e'
-            '24338b23a3e60c90641e37334f3dc6209599ebca81ba80cd390b0b9a4c5a4455'
+            'f2aec89dcdb2a63e273967aa3355f18c1dedbce2d6558628c5b4522234b58ba4'
             'e9784bf46fa192a175080ecf354549a0b856597e0d63728e73b1f0a03965dc4a'
             'd56d53e2e9074a69ab12bc5e5628b92b683064eabdea38c6903e4902e31586f0'
             '309d439a92be170e01b4efe7a51377a1e4fb8b1d156acb3e881da17173d5318a'

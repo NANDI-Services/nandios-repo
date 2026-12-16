@@ -10,7 +10,7 @@
 #  - The "Seguridad de NandiOS" window and plain-language notifications
 # See docs/24-seguridad.md.
 pkgname=nandios-security
-pkgver=1.2.2
+pkgver=1.2.3
 pkgrel=1
 pkgdesc="NandiOS security center: firewall, antivirus, protected browsing, hardening and integrity checks"
 arch=('any')
@@ -58,7 +58,7 @@ sha256sums=('68e830ae11f8c28be121c3a6628db3eaf9085324cb9e4d46bf8b810646b8fb59'
             '4134f3581828cf9df7097f65fe16975cdeb918bd4c4f1ac7f42cfa798538e550'
             'd283540c5b806ed29a13b501f4946a318f53df2067389d9856e047d831ebd22f'
             'cd812308e3081cf9535472e61c9e6953f05e76cab180576f70f65a1aed78fc2a'
-            '0121f899c8bfcc2756608dd7807f22ad2a5019b45de4e46eaa6e85b1d9170c6f'
+            '0fd5cc91f6362a5cd39a2f7c4bac0c92ebc9434e5f0717738ea2a9036965b891'
             '3d183a4607dab27ee464f7aa274547931a987369b288b40a497b24e68fb053f2'
             '1d20d93da9c1ac4fdd3eee082d149caa0d4ad9f4d1b44308e4529d834840bea0'
             '395a36a3eb5dcf9b031606b37d0bc65156ce454546a6f1bb8b8b2cf104278f4c'
@@ -68,13 +68,13 @@ sha256sums=('68e830ae11f8c28be121c3a6628db3eaf9085324cb9e4d46bf8b810646b8fb59'
             '3e6f368aa5d75e334a26d41968a41ad1d017876950fea05be005b58a7c728623'
             'be2bd907d35b71e5547cea11f035e875d54cae6ae8558a0f90f6a4ed45a1dbff'
             '647a373a8c3b5df0cf27556a8df9bdb4ec36a988f4be472f5fc42e1e5c3dd41b'
-            'fdb2d04764ab6434809d140123e221cd129a8159344683b1c3e4dfc59f45b026'
+            '793ebc6ed5c30654133529afdc117bec0d6b2b0ab89c7b154229b15a806b4464'
             'f60cd2e69b5ed720554aa75a69eaddc136ced30fdf563d245abcf4129ef03ebf'
             '03ccdcf7a15fca602251e0e5b92d2701735935a865a84aa5f21fb75981c1e518'
-            'fac4400e1fdba42a3eb36adbcd6214f7c888d0048e574fe3ef21c1eb278fed7d'
+            '6b4fc998b95e803654aa955af47aa46e5a57ebdaf185553cb556f1480ba0c28b'
             '98ca2a557ceabb425cc4b72b0877a873ee615d6ab5f3ca344f866d69eeb0550a'
             '1678b6155a807edd9c1999700b01aa112764f0f1ddb1cd65e8d91913f835f3e3'
-            '153b1e01f64c082c928cd96046869ab6c98cfdfbe6371f06bf3bf82d6fe540d1'
+            '381e04a1093421dbd16310592afad0ace21a967d068c46073ecaa67d78994359'
             'f1179fa68fcbe83f708dc776f21de9b1c2e50cefb75265a3486c2037c26d0d7c'
             '88c7d43fde3612a45cf9210cc8ec56eea0918913243842848c45360dc49b9187'
             'ce6c1ef292f14d8f95ef61ca3e7148ecc6bc76c35df53279c3c9ee7a665461e7'

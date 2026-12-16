@@ -9,3 +9,4 @@ ExecStart=/usr/lib/nandios/nandios-security-audit
 Nice=19
 IOSchedulingClass=idle
 CPUSchedulingPolicy=idle
+CPUQuota=100%
