@@ -1,0 +1,58 @@
+diff -ru a/src/libcalamares/partition/FileSystem.cpp b/src/libcalamares/partition/FileSystem.cpp
+--- a/src/libcalamares/partition/FileSystem.cpp	2026-12-16 10:55:29.381593754 -0300
++++ b/src/libcalamares/partition/FileSystem.cpp	2026-12-16 10:55:29.388810822 -0300
+@@ -78,7 +78,9 @@
+     case FileSystem::Type::ReiserFS:
+         return QStringLiteral( "reiserfs" );
+     default:
+-        return FileSystem::nameForType( t, { QStringLiteral( "C" ) } );
++        // NandiOS: KPMCore 26.12 returns display names ("Btrfs", "Linux swap") from
++        // nameForType(); the installer modules expect the identifiers.
++        return FileSystem::untranslatedNameForType( t );
+     }
+     QT_WARNING_POP
+ }
+diff -ru a/src/modules/keyboard/Config.cpp b/src/modules/keyboard/Config.cpp
+--- a/src/modules/keyboard/Config.cpp	2026-12-16 10:55:29.383065261 -0300
++++ b/src/modules/keyboard/Config.cpp	2026-12-16 10:55:29.398989937 -0300
+@@ -796,6 +796,26 @@
+         { "en_CA", "us" }, /* Canadian English */
+         { "el_CY", "gr" }, /* Greek in Cyprus */
+         { "el_GR", "gr" }, /* Greek in Greece */
++        /* NandiOS: Spanish in Latin America (no layout is called "ar", "es" is Spain) */
++        { "es_AR", "latam" },
++        { "es_BO", "latam" },
++        { "es_CL", "latam" },
++        { "es_CO", "latam" },
++        { "es_CR", "latam" },
++        { "es_CU", "latam" },
++        { "es_DO", "latam" },
++        { "es_EC", "latam" },
++        { "es_GT", "latam" },
++        { "es_HN", "latam" },
++        { "es_MX", "latam" },
++        { "es_NI", "latam" },
++        { "es_PA", "latam" },
++        { "es_PE", "latam" },
++        { "es_PR", "latam" },
++        { "es_PY", "latam" },
++        { "es_SV", "latam" },
++        { "es_UY", "latam" },
++        { "es_VE", "latam" },
+         { "ig_NG", "igbo_NG" }, /* Igbo in Nigeria */
+         { "ha_NG", "hausa_NG" }, /* Hausa */
+         { "en_IN", "us" }, /* India, US English keyboards are common in India */
+diff -ru a/src/modules/mount/main.py b/src/modules/mount/main.py
+--- a/src/modules/mount/main.py	2026-12-16 10:55:29.384242883 -0300
++++ b/src/modules/mount/main.py	2026-12-16 10:55:29.388893402 -0300
+@@ -346,8 +346,8 @@
+ 
+     # Find existing swap partitions that are part of the installation and enable them now
+     claimed_swap_partitions = [p for p in partitions if p["fs"] == "linuxswap" and p.get("claimed", False)]
+-    plain_swap = [p for p in claimed_swap_partitions if p["fsName"] == "linuxswap"]
+-    luks_swap = [p for p in claimed_swap_partitions if p["fsName"] == "luks" or p["fsName"] == "luks2"]
++    plain_swap = [p for p in claimed_swap_partitions if p["fsName"].lower().replace(" ", "") == "linuxswap"]
++    luks_swap = [p for p in claimed_swap_partitions if p["fsName"].lower().replace(" ", "") in ("luks", "luks2")]
+     swap_devices = [p["device"] for p in plain_swap] + ["/dev/mapper/" + p["luksMapperName"] for p in luks_swap]
+ 
+     enable_swap_partition(swap_devices)

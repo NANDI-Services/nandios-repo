@@ -12,6 +12,7 @@ Click = the window; right click = the same switches as a menu.
 `nandios-vpn` (the menu entry) also opens the window.
 See docs/29-vpn.md.
 """
+import glob
 import json
 import os
 import re
@@ -153,9 +154,20 @@ def save_state(**kw) -> None:
 
 
 def old_wireguard_maybe() -> bool:
-    """WireGuard set up by hand (wg-quick): its configs live in /etc/wireguard,
-    readable only by root, so the icon can only tell that the folder exists."""
-    return os.path.isdir("/etc/wireguard") and not state().get("wg_done")
+    """WireGuard set up by hand (wg-quick). Its configs in /etc/wireguard are
+    readable only by root, and the folder exists on every PC (the package
+    creates it), so look for what is visible: a wg-quick service that is
+    enabled or running. A clean install has neither."""
+    if state().get("wg_done"):
+        return False
+    if glob.glob("/etc/systemd/system/*.wants/wg-quick@*.service"):
+        return True
+    try:
+        out = subprocess.run(["systemctl", "list-units", "--plain", "--no-legend", "--state=active",
+                              "wg-quick@*.service"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return "wg-quick@" in out
 
 
 # ------------------------------------------------------------- icon

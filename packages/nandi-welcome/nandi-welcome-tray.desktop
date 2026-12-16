@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Centro de control (Ìcono junto al reloj)
-Comment=Acceso r·pido al Centro de control de NandiOS
+Name=Centro de control (√≠cono junto al reloj)
+Comment=Acceso r√°pido al Centro de control de NandiOS
 Exec=nandi-welcome --tray
 Icon=nandios-logo
 Terminal=false

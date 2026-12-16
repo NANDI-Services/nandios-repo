@@ -4,6 +4,13 @@
 
 Primera versión pública.
 
+- Corregido: la instalación quedaba sin la carpeta personal montada y no se
+  podía entrar al escritorio (ISO del 16/12; hay que instalar con una ISO
+  posterior).
+- El instalador deja el teclado latinoamericano, no el de España.
+- «Mis VPN» ya no dice que encontró un WireGuard anterior en una PC nueva.
+- El ícono del Centro de control junto al reloj ahora arranca.
+
 - "Quitar todo" borra solo la carpeta de quien lo pide.
 - Una copia de seguridad con errores ya no reemplaza a las buenas.
 - El instalador no trae "borrar disco" marcado y actualiza antes de instalar.

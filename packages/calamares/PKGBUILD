@@ -5,7 +5,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.3
-pkgrel=2
+pkgrel=3
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -35,15 +35,21 @@ _pkgext="tar.gz"
 # (docs/28-distribucion.md)
 _sourcecode="$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext"
 source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext"
-        "nandios-packagechooser-checkboxes.patch")
+        "nandios-packagechooser-checkboxes.patch"
+        "nandios-fs-names.patch")
 sha256sums=('144cbbf6bdcebfb21685950db4f0777218519df095f62f4aa392f28348110d18'
-            '6d9b8947514e216dc73da3795ebe46358ecc20ae762ff48788c4b4445621766b')
+            '6d9b8947514e216dc73da3795ebe46358ecc20ae762ff48788c4b4445621766b'
+            'a41a06c8df4c219553d1b6d1449c2c0e3beb0f75a51793ac596103b7aab45778')
 
 # NandiOS: the installer's "choose several" pages (packagechooser,
 # optionalmultiple) show a checkbox per app and a click toggles it; upstream
 # needs Ctrl+click. Published with the source (GPL). docs/15-instalador.md.
+# nandios-fs-names: with KPMCore 26.12 the installer wrote an fstab without
+# /home (filesystem names became "Btrfs", "Linux swap"...). It also makes
+# es_AR and the rest of Latin America preselect the "latam" keyboard.
 prepare() {
   patch -d "$srcdir/$_pkgname-$pkgver" -p1 < "$srcdir/nandios-packagechooser-checkboxes.patch"
+  patch -d "$srcdir/$_pkgname-$pkgver" -p1 < "$srcdir/nandios-fs-names.patch"
 }
 
 build() {

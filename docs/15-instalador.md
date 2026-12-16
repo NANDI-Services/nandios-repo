@@ -34,12 +34,26 @@ fábrica. Con internet, el usuario elige libremente.
 1. **Bienvenida** (requisitos: 25 GB de disco, 2 GB de RAM; internet
    recomendado, no obligatorio)
 2. **Ubicación** (por defecto, Buenos Aires)
-3. **Teclado**
+3. **Teclado** (con `es_AR` y el resto de Latinoamérica propone el
+   latinoamericano; Calamares elegía el de España y lo corrige
+   `nandios-fs-names.patch`. Con un teclado en inglés hay que elegir «English (US)»)
 4. **Disco** (por defecto: borrar disco con **btrfs**; también ext4,
    instalación al lado de Windows y particionado manual)
 5. **Usuario** (sin contraseña de root: el primer usuario administra con `sudo`)
 6. **Aplicaciones**: el catálogo agrupado, con lo "por defecto" tildado
 7. **Resumen** → instalación (slideshow) → **Terminado** (reiniciar)
+
+## Nombres de sistemas de archivos (kpmcore 26.12)
+
+Desde kpmcore 26.12 los nombres para mostrar son `Btrfs`, `Linux swap`,
+`FAT32`… Calamares 3.4.3 los usaba como identificadores y escribía un `fstab`
+sin `/home`: la instalación decía «Todo bien» y después no se podía entrar al
+escritorio. Nuestro paquete `calamares` lo corrige con
+`nandios-fs-names.patch`, y `build-iso.sh` corta si la ISO no lo trae.
+
+La prueba automática de la ISO solo arranca el sistema en vivo. **Antes de
+anunciar una ISO hay que instalarla en una máquina virtual y entrar al
+escritorio.**
 
 ## Aplicaciones (netinstall)
 
