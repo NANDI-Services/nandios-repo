@@ -2,8 +2,8 @@
 
 ## Actualización del 16 de diciembre de 2026
 
-- NandiOS Update pide reiniciar después de cada actualización que instala
-  programas, para que lo nuevo (por ejemplo los códigos Alt) empiece a andar.
+- NandiOS Update pide reiniciar solo cuando una actualización lo necesita
+  (núcleo, sistema, video, escritorio, códigos Alt), no en todas.
 
 ## Beta 1 (diciembre de 2026)
 
