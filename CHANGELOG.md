@@ -1,5 +1,10 @@
 # Cambios
 
+## Actualización del 16 de diciembre de 2026
+
+- NandiOS Update pide reiniciar después de cada actualización que instala
+  programas, para que lo nuevo (por ejemplo los códigos Alt) empiece a andar.
+
 ## Beta 1 (diciembre de 2026)
 
 Primera versión pública.

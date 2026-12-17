@@ -451,7 +451,7 @@ class UpdateWindow(QWidget):
     def refresh(self) -> None:
         st = read_state()
         busy = self.proc is not None
-        reboot = st.get("reboot_needed") == "1"
+        reboot = st.get("reboot_needed") == "1" or os.path.exists("/run/nandios-update-reboot")
         result = st.get("result", "")
         last = when(st.get("last_run", ""))
         if busy:

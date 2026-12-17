@@ -10,6 +10,7 @@ command -v notify-send >/dev/null || exit 0
 get() { sed -n "s/^$1=//p" "$STATE" | head -1; }
 
 last=$(get last_run) result=$(get result) count=$(get count) reboot=$(get reboot_needed) msg=$(get message)
+[ -e /run/nandios-update-reboot ] && reboot=1
 key="$last:$result:$reboot"
 mkdir -p "$(dirname "$SEEN")"
 [ "$(cat "$SEEN" 2>/dev/null)" = "$key" ] && exit 0
@@ -17,7 +18,7 @@ mkdir -p "$(dirname "$SEEN")"
 title="" body="" urgency=normal
 if [ "$reboot" = 1 ]; then
   title="Reiniciá para terminar de actualizar"
-  body="NandiOS instaló actualizaciones importantes. Reiniciá cuando te quede cómodo."
+  body="NandiOS instaló actualizaciones. Reiniciá cuando te quede cómodo para que todo funcione."
 elif [ "$result" = error ]; then
   title="No se pudo actualizar"; body="$msg"; urgency=critical
 elif [ "$result" = ok ] && [ "${count:-0}" -gt 0 ]; then

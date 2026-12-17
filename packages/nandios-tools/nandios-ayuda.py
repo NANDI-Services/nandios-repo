@@ -91,7 +91,7 @@ def check_updates() -> Check:
     except OSError:
         pass
     upd = ["nandios-update"]
-    if st.get("reboot_needed") == "1":
+    if st.get("reboot_needed") == "1" or os.path.exists("/run/nandios-update-reboot"):
         return Check("Actualizaciones", "warn", "Hay actualizaciones instaladas que necesitan reiniciar.",
                      open_cmd=upd, open_text="Abrir NandiOS Update")
     if st.get("result") == "error":

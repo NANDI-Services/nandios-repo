@@ -24,6 +24,8 @@ export LANG=es_AR.UTF-8 LC_ALL=es_AR.UTF-8
 STATE_DIR=/var/lib/nandios-update
 STATE=$STATE_DIR/state
 LOG=/var/log/nandios-update.log
+# something was installed and the PC has not restarted since (/run empties at boot)
+REBOOT_MARK=/run/nandios-update-reboot
 POLICY_URL=${NANDIOS_POLICY_URL:-https://repo.rettercorp.com/policy/updates.txt}
 
 # From the app (pkexec) the helper runs inside the desktop session: closing the
@@ -54,6 +56,7 @@ say() { echo "$*"; echo "$(date '+%F %T') $*" >> "$LOG"; }
 write_state() {  # result count message
   local reboot=0
   [ -d "/usr/lib/modules/$(uname -r)" ] || reboot=1   # running kernel was replaced
+  [ -e "$REBOOT_MARK" ] && reboot=1
   {
     echo "last_run=$(date +%s)"
     echo "result=$1"
@@ -145,6 +148,7 @@ update() {  # the actual update; stdout = progress for the app
       write_state error "$count" "La actualización no se pudo completar. El sistema quedó como estaba."
       say "pacman failed"; echo "@@done error"; return 1
     fi
+    touch "$REBOOT_MARK"   # some changes only start working after a restart
   fi
   if command -v flatpak >/dev/null && [ "$STOP" = 0 ]; then
     say "== Actualizando apps de Flathub…"
@@ -189,8 +193,8 @@ case "${1:-}" in
     say "== Volviendo atrás la actualización ($2..$3)…"
     echo "@@phase undo"
     if inhibit snapper -c root undochange "$2..$3" >> "$LOG" 2>&1; then
+      touch "$REBOOT_MARK"
       write_state reverted 0 "Se volvió atrás la actualización. Reiniciá la computadora."
-      sed -i 's/^reboot_needed=0/reboot_needed=1/' "$STATE"
       say "== Listo. Reiniciá la computadora."
       echo "@@done ok"
     else
