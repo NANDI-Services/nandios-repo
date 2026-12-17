@@ -1,6 +1,7 @@
 NAME="NandiOS"
-PRETTY_NAME="NandiOS"
-VERSION="Beta 1"
+PRETTY_NAME="NandiOS 1.0.0-beta.1"
+VERSION="1.0.0-beta.1"
+VERSION_ID="1.0.0-beta.1"
 ID=nandios
 ID_LIKE=arch
 BUILD_ID=rolling

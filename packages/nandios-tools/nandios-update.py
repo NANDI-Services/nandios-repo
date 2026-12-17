@@ -226,6 +226,18 @@ def read_state() -> dict:
         return {}
 
 
+def os_version() -> str:
+    """NandiOS version from /etc/os-release (VERSION_ID), '' if it is not there."""
+    try:
+        with open("/etc/os-release", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("VERSION_ID="):
+                    return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return ""
+
+
 def when(epoch: str) -> str:
     try:
         t = time.localtime(int(epoch))
@@ -488,6 +500,9 @@ class UpdateWindow(QWidget):
             details.append(st["message"])
         if last:
             details.append(f"Última actualización: {last}.")
+        ver = os_version()
+        if ver:
+            details.append(f"NandiOS {ver}.")
         details.append("Se instalan solas cuando la computadora está enchufada; antes se guarda "
                        "una instantánea para poder volver atrás.")
         self.detail.setText(" ".join(details))

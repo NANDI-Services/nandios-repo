@@ -1,13 +1,17 @@
 # Cambios
 
-## Actualización del 16 de diciembre de 2026
+Las versiones siguen [SemVer](docs/35-versiones.md): `1.0.0-beta.1` →
+`1.0.0` → `1.0.1` (arreglos) → `1.1.0` (cosas nuevas) → `2.0.0` (cambios grandes).
+Lo que se une a `main` llega a las PCs enseguida; cada versión es un punto
+marcado con su etiqueta.
+
+## 1.0.0-beta.1 (diciembre de 2026)
+
+Primera versión pública.
 
 - NandiOS Update pide reiniciar solo cuando una actualización lo necesita
   (núcleo, sistema, video, escritorio, códigos Alt), no en todas.
-
-## Beta 1 (diciembre de 2026)
-
-Primera versión pública.
+- La versión de NandiOS se ve en «Acerca de este sistema» y en NandiOS Update.
 
 - Corregido: la instalación quedaba sin la carpeta personal montada y no se
   podía entrar al escritorio (ISO del 16/12; hay que instalar con una ISO

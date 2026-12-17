@@ -1,0 +1,37 @@
+name: Release
+
+# Una etiqueta vX.Y.Z[-pre] crea la release de GitHub con las novedades del
+# CHANGELOG.md. No publica paquetes (eso lo hace build.yml al unir a main).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: La etiqueta coincide con VERSION, os-release y CHANGELOG
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [ "$(cat VERSION)" = "$v" ] || { echo "::error::VERSION dice $(cat VERSION), la etiqueta $v"; exit 1; }
+          grep -qx "VERSION_ID=\"$v\"" packages/nandios-release/os-release || { echo "::error::os-release no dice $v"; exit 1; }
+          grep -q "^## $v " CHANGELOG.md || { echo "::error::CHANGELOG.md no tiene una sección '## $v'"; exit 1; }
+
+      - name: Novedades de esta versión
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v h="## $v " 'index($0,h)==1 {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::la sección de $v está vacía"; exit 1; }
+          cat notes.md
+
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" --title "NandiOS ${GITHUB_REF_NAME#v}" --notes-file notes.md $pre
