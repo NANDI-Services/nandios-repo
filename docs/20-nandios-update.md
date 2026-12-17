@@ -24,8 +24,9 @@ Estado compartido: `/var/lib/nandios-update/state` (`last_run`, `result`,
    orden que recomienda Arch, y **nunca una actualización parcial**. snap-pac
    guarda una instantánea antes y otra después.
 3. `flatpak update` (Chrome y las demás apps de Flathub) y `paccache -rk2`.
-4. "Reiniciá" si pacman instaló algo (hay cosas, como los códigos Alt, que
-   recién andan en la próxima sesión). La marca es
+4. "Reiniciá" si el kernel que corre ya no está instalado o si pacman instaló
+   algo de la lista `RESTART_PKGS` del ayudante (sistema, video, escritorio,
+   códigos Alt: recién andan en la próxima sesión). La marca es
    `/run/nandios-update-reboot`: se borra sola al reiniciar. Las apps de
    Flathub no la ponen.
 

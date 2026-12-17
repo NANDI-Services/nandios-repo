@@ -24,8 +24,11 @@ export LANG=es_AR.UTF-8 LC_ALL=es_AR.UTF-8
 STATE_DIR=/var/lib/nandios-update
 STATE=$STATE_DIR/state
 LOG=/var/log/nandios-update.log
-# something was installed and the PC has not restarted since (/run empties at boot)
+# an update that needs a restart was installed and the PC has not restarted
+# since (/run empties at boot)
 REBOOT_MARK=/run/nandios-update-reboot
+# packages that only work after a restart (the running kernel is checked apart)
+RESTART_PKGS='(systemd|systemd-libs|glibc|dbus-broker|mesa|nvidia.*|kwin|plasma-workspace|sddm|fcitx5.*|nandios-altcodes|nandios-branding)'
 POLICY_URL=${NANDIOS_POLICY_URL:-https://repo.rettercorp.com/policy/updates.txt}
 
 # From the app (pkexec) the helper runs inside the desktop session: closing the
@@ -115,7 +118,7 @@ update() {  # the actual update; stdout = progress for the app
     fi
     rm -f /var/lib/pacman/db.lck   # stale lock (power cut in the middle of an update)
   fi
-  local before after count
+  local before after count pending
   before=$(pacman -Q | md5sum)
   say "== Buscando actualizaciones…"
   echo "@@phase sync"
@@ -126,6 +129,7 @@ update() {  # the actual update; stdout = progress for the app
     say "sync failed"; echo "@@done error"; return 1
   fi
   count=$(pacman -Qu 2>/dev/null | wc -l)
+  pending=$(LC_ALL=C pacman -Qu 2>/dev/null | awk '$3 == "->" { print $1 }')
   if [ "$count" -gt 0 ]; then
     # "name old -> new" -> "@@list name old new"
     LC_ALL=C pacman -Qu 2>/dev/null | awk '$3 == "->" { print "@@list", $1, $2, $4 }'
@@ -148,7 +152,8 @@ update() {  # the actual update; stdout = progress for the app
       write_state error "$count" "La actualización no se pudo completar. El sistema quedó como estaba."
       say "pacman failed"; echo "@@done error"; return 1
     fi
-    touch "$REBOOT_MARK"   # some changes only start working after a restart
+    # only what really needs it: asking after every update would train people to ignore it
+    grep -Eqx "$RESTART_PKGS" <<< "$pending" && touch "$REBOOT_MARK"
   fi
   if command -v flatpak >/dev/null && [ "$STOP" = 0 ]; then
     say "== Actualizando apps de Flathub…"

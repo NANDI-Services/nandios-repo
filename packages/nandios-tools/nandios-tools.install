@@ -20,9 +20,11 @@ post_install() {
 }
 post_upgrade() {
   post_install
-  # 1.14.0 asks for a restart after every update. The update that brings it is
-  # run by the old helper, so ask for that restart from here.
-  if (( $(vercmp "$2" 1.14.0) < 0 )) && ! systemd-detect-virt --chroot >/dev/null 2>&1; then
+  # 1.14.0 asks for a restart when an update needs it. The update that brings it
+  # is run by the old helper, so ask from here: only if the Alt codes (fcitx5)
+  # are not running yet, meaning this session started before they were installed.
+  if (( $(vercmp "$2" 1.14.0) < 0 )) && ! systemd-detect-virt --chroot >/dev/null 2>&1 \
+     && [ -e /usr/share/fcitx5/lua/nandios-altcodes/main.lua ] && ! pgrep -x fcitx5 >/dev/null 2>&1; then
     touch /run/nandios-update-reboot
   fi
   # 1.2.1 moved the timer to calendar times: reload so the new schedule takes
