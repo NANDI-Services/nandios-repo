@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 APP_ID = "nandios-programas"
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "nandios" / "programas-index-v2.json"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "nandios" / "programas-index-v3.json"
 HELPER = "/usr/lib/nandios/nandios-programas-helper"
 REMOTE_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 PAGE = 40                                   # programs shown at a time
@@ -76,7 +76,20 @@ RECOMMENDED = [
     "org.gimp.GIMP", "com.obsproject.Studio", "org.kde.kdenlive", "org.audacityteam.Audacity",
     "org.inkscape.Inkscape", "org.kde.krita", "org.mozilla.thunderbird", "org.qbittorrent.qBittorrent",
     "com.bitwarden.desktop", "org.blender.Blender", "us.zoom.Zoom", "com.heroicgameslauncher.hgl",
+    "pkg:doublecmd-qt6",
 ]
+
+# Programas de los repos de Arch cuyo texto viene solo en inglés: se muestran en español.
+# paquete -> (resumen, descripción)
+TEXTOS_ES = {
+    "doublecmd-qt6": (
+        "Explorador de archivos con dos paneles, para copiar y mover entre carpetas",
+        "Muestra dos carpetas lado a lado: arrastrás o copiás de una a la otra sin abrir ventanas nuevas.\n\n"
+        "• Pestañas, renombrar muchos archivos juntos y comparar o sincronizar carpetas.\n"
+        "• Se conecta a servidores FTP y SFTP, y trae su propio editor de texto.\n"
+        "• Se maneja con teclado, mouse o los dos, y funciona igual en Windows y en NandiOS.",
+    ),
+}
 
 # Programas que distribuimos en el repo [nandios] (que no trae AppStream). NO son
 # de NANDI: cada uno muestra a sus verdaderos autores (docs/10, "Autoría").
@@ -267,6 +280,8 @@ def build_index(flathub: Path | None, arch: list[Path]) -> list[dict]:
             twin = by_cid.get(a["cid"]) or by_name.get(plain(a["name"]))
             if twin and not twin["twin"]:              # the same program on both sides
                 twin["twin"], a["twin"] = a["id"], twin["id"]
+            if a["pkg"] in TEXTOS_ES:
+                a["summary"], a["desc"] = TEXTOS_ES[a["pkg"]]
             pac.append(a)
     apps = flat + pac
     apps.sort(key=lambda a: plain(a["name"]))
