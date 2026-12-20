@@ -99,8 +99,14 @@ las categorías en una **barra lateral con íconos**.
 - **Íconos de Arch:** vienen en **JPEG XL** (`.jxl`); Qt los lee con
   `qt6-imageformats` (ahora dependencia de `nandios-tools`). Si no se puede, se
   usa el ícono del tema y, al final, uno genérico.
-- **Caché** `programas-index-v2.json`, con clave = fecha y tamaño de **todos**
+- **Caché** `programas-index-v3.json`, con clave = fecha y tamaño de **todos**
   los catálogos.
+- **Textos en español para programas de Arch** (`TEXTOS_ES` en
+  `nandios-programas.py`): cuando el catálogo de Arch trae solo inglés se
+  reemplazan el resumen y la descripción. Hoy: Double Commander
+  (`pkg:doublecmd-qt6`), que además está en **Recomendados por NANDI**
+  (`nandios-tools` 1.14.3). Al cambiar esos textos hay que subir el número del
+  caché, porque su clave solo mira los catálogos.
 - **Se abre con pedidos:** `nandios-programas --search TEXTO`, `--open ID`
   o `appstream://ID` (con o sin `.desktop`, o nombre de paquete). Lo usan el
   ayudante de `.exe` («Ver en el Centro») y la bienvenida.

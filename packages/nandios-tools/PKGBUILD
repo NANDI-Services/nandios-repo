@@ -11,7 +11,7 @@
 #  - Compartir una carpeta with the other computers of the home (docs/33).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.14.2
+pkgver=1.14.3
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
