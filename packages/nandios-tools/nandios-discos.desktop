@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Un disco no abre
+GenericName=Reparar discos
+Comment=Arregla un disco o pendrive que dejó de abrir después de un corte de luz
+Exec=nandios-discos
+Icon=drive-harddisk
+Terminal=false
+Categories=System;Utility;
+Keywords=disco;pendrive;no abre;no monta;corte de luz;sucio;reparar;ntfs;contraseña incorrecta;chkdsk;

@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# nandios-disk-helper — parte con privilegios de "Reparar discos" (nandiOS).
+# Se ejecuta con pkexec. NUNCA formatea ni usa opciones destructivas.
+#
+# Uso:
+#   nandios-disk-helper check  /dev/XXX      diagnostica SIN modificar nada
+#   nandios-disk-helper repair /dev/XXX      aplica la reparación segura
+#
+# Salida de check/repair (una clave por línea, fácil de parsear):
+#   STATUS=<ok|dirty|hibernated|damaged|encrypted|busy|unsupported|smart|error>
+#   FSTYPE=<tipo>
+#   DETAIL=<texto técnico para el log>
+set -u
+export LC_ALL=C
+
+LOG_DIR=/var/log/nandios
+mkdir -p "$LOG_DIR" 2>/dev/null
+LOG="$LOG_DIR/reparar-discos.log"
+[ -w "$LOG_DIR" ] || LOG=/dev/null
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"; }
+
+# En modo prueba (solo sin root) se permiten archivos de imagen en vez de discos.
+ALLOW_FILES=0
+[ "${NANDIOS_ALLOW_FILES:-0}" = 1 ] && [ "$(id -u)" -ne 0 ] && ALLOW_FILES=1
+
+emit() { printf '%s=%s\n' "$1" "$2"; }
+finish() { emit STATUS "$1"; emit FSTYPE "${FSTYPE:-?}"; emit DETAIL "${2:-}"; log "$DEV: $1 ${2:-}"; exit 0; }
+
+validate_dev() {
+  DEV=${1:-}
+  if [ "$ALLOW_FILES" = 1 ]; then
+    [ -f "$DEV" ] || { emit STATUS error; emit DETAIL "no es un archivo de prueba"; exit 2; }
+    return
+  fi
+  case $DEV in
+    /dev/*) ;;
+    *) emit STATUS error; emit DETAIL "ruta no válida"; exit 2 ;;
+  esac
+  [ -b "$DEV" ] || { emit STATUS error; emit DETAIL "no es un dispositivo de bloques"; exit 2; }
+  # Solo particiones o discos sin tabla de particiones; nunca el disco entero con particiones.
+  local type; type=$(lsblk -dno TYPE "$DEV" 2>/dev/null)
+  case $type in part|loop|crypt|lvm) ;; disk)
+      if lsblk -nrpo NAME "$DEV" | grep -qv "^$DEV$"; then
+        emit STATUS error; emit DETAIL "es un disco completo con particiones"; exit 2
+      fi ;;
+    *) emit STATUS error; emit DETAIL "tipo de dispositivo no admitido: $type"; exit 2 ;;
+  esac
+  # Jamás tocar el sistema.
+  if findmnt -rn -S "$DEV" -o TARGET 2>/dev/null | grep -qE '^(/|/boot|/boot/efi|/home|/usr|/var)(/.*)?$'; then
+    emit STATUS error; emit DETAIL "partición del sistema"; exit 2
+  fi
+  [ "$(lsblk -dno FSTYPE "$DEV")" = swap ] && { emit STATUS error; emit DETAIL "swap"; exit 2; }
+}
+
+is_mounted() { [ "$ALLOW_FILES" = 1 ] && return 1; findmnt -rn -S "$DEV" >/dev/null 2>&1; }
+
+get_fstype() {
+  if [ "$ALLOW_FILES" = 1 ]; then blkid -o value -s TYPE "$DEV" 2>/dev/null
+  else lsblk -dno FSTYPE "$DEV" 2>/dev/null; fi
+}
+
+# Si SMART dice que el disco está fallando, no reparar: primero copiar datos.
+smart_failing() {
+  [ "$ALLOW_FILES" = 1 ] && return 1
+  local parent; parent=$(lsblk -no PKNAME "$DEV" 2>/dev/null | head -1)
+  [ -n "$parent" ] || parent=$(basename "$DEV")
+  local out; out=$(smartctl -H "/dev/$parent" 2>/dev/null) || true
+  echo "$out" | grep -qiE 'FAILED' && return 0
+  return 1
+}
+
+# Prueba de montaje en solo lectura: la prueba más honesta de si "monta".
+probe_ro() {
+  [ "$ALLOW_FILES" = 1 ] && return 0
+  local tmp; tmp=$(mktemp -d /run/nandios-probe.XXXXXX) || return 1
+  local out rc
+  out=$(mount -o ro "$DEV" "$tmp" 2>&1); rc=$?
+  PROBE_MSG="$out"
+  [ $rc -eq 0 ] && umount "$tmp" 2>/dev/null
+  rmdir "$tmp" 2>/dev/null
+  return $rc
+}
+
+# "Sin errores" solo vale si además monta de verdad (en solo lectura).
+ok_probe() {
+  if probe_ro; then finish ok "$1"; fi
+  if echo "$PROBE_MSG" | grep -qiE 'dirty|chkdsk|recovery|journal|unclean'; then
+    finish dirty "no monta: $(echo "$PROBE_MSG" | tr '\n' ' ' | cut -c1-200)"
+  fi
+  finish damaged "no monta: $(echo "$PROBE_MSG" | tr '\n' ' ' | cut -c1-200)"
+}
+
+dirty_in_kernel_log() { dmesg 2>/dev/null | tail -200 | grep -qiE 'volume is dirty|needs_recovery|unclean|not properly unmounted|dirty bit'; }
+
+# ---- diagnóstico (solo lectura) ----
+do_check() {
+  FSTYPE=$(get_fstype)
+  [ -n "$FSTYPE" ] || finish unsupported "sin sistema de archivos reconocible"
+  is_mounted && finish busy "ya está montada"
+  case $FSTYPE in
+    crypto_LUKS|BitLocker) finish encrypted "disco cifrado: necesita la clave real" ;;
+  esac
+  smart_failing && finish smart "SMART reporta fallo del disco"
+
+  PROBE_MSG=""
+  case $FSTYPE in
+    ntfs)
+      local o; o=$(ntfsfix -n "$DEV" 2>&1)
+      if echo "$o" | grep -qi 'hibernat'; then finish hibernated "Windows dejó el disco hibernado"; fi
+      if probe_ro && ! echo "$o" | grep -qiE 'does not match|FAILED|dirty'; then finish ok "monta sin problemas"; fi
+      if echo "$o" | grep -qiE 'does not match|dirty|inconsisten' || echo "$PROBE_MSG" | grep -qiE 'dirty|chkdsk' || dirty_in_kernel_log; then
+        finish dirty "ntfsfix -n: $(echo "$o" | tr '\n' ' ' | cut -c1-300)"
+      fi
+      finish damaged "$(echo "$PROBE_MSG $o" | tr '\n' ' ' | cut -c1-300)" ;;
+    ext2|ext3|ext4)
+      local o rc; o=$(e2fsck -fn "$DEV" 2>&1); rc=$?
+      if [ $rc -eq 0 ]; then
+        ok_probe "sin errores"
+      elif [ $rc -le 4 ]; then finish dirty "e2fsck -fn rc=$rc"
+      else finish damaged "e2fsck -fn rc=$rc: $(echo "$o" | tail -3 | tr '\n' ' ')"; fi ;;
+    vfat|exfat)
+      local o rc
+      if [ "$FSTYPE" = vfat ]; then o=$(fsck.fat -n "$DEV" 2>&1); rc=$?; else o=$(fsck.exfat -n "$DEV" 2>&1); rc=$?; fi
+      [ $rc -eq 0 ] && ok_probe "sin errores"
+      finish dirty "rc=$rc: $(echo "$o" | tail -3 | tr '\n' ' ')" ;;
+    xfs)
+      local o rc; o=$(xfs_repair -n "$DEV" 2>&1); rc=$?
+      [ $rc -eq 0 ] && ok_probe "sin errores"
+      if echo "$o" | grep -qi 'log'; then finish dirty "journal sin reproducir"; fi
+      finish damaged "$(echo "$o" | tail -3 | tr '\n' ' ')" ;;
+    btrfs)
+      local o rc; o=$(btrfs check --readonly "$DEV" 2>&1); rc=$?
+      [ $rc -eq 0 ] && ok_probe "sin errores"
+      finish damaged "btrfs check: $(echo "$o" | tail -3 | tr '\n' ' ')" ;;
+    *) finish unsupported "tipo no soportado: $FSTYPE" ;;
+  esac
+}
+
+# ---- reparación (solo acciones seguras) ----
+do_repair() {
+  FSTYPE=$(get_fstype)
+  [ -n "$FSTYPE" ] || finish unsupported "sin sistema de archivos reconocible"
+  is_mounted && finish busy "ya está montada"
+  smart_failing && finish smart "SMART reporta fallo del disco: no se repara"
+  log "$DEV ($FSTYPE): reparando"
+  local o rc
+  case $FSTYPE in
+    ntfs)
+      # -d limpia la marca de sucio y repara $MFTMirr. No borra la hibernación de Windows.
+      if ntfsfix -n "$DEV" 2>&1 | grep -qi hibernat; then finish hibernated "Windows dejó el disco hibernado"; fi
+      o=$(ntfsfix -d "$DEV" 2>&1); rc=$? ;;
+    ext2|ext3|ext4)
+      o=$(e2fsck -fp "$DEV" 2>&1); rc=$?       # -p: solo arreglos automáticos seguros
+      [ $rc -ge 4 ] && finish damaged "e2fsck -p no pudo arreglarlo solo (rc=$rc)"
+      rc=0 ;;
+    vfat)  o=$(fsck.fat -a "$DEV" 2>&1); rc=$?;  [ $rc -ge 2 ] && finish damaged "fsck.fat rc=$rc"; rc=0 ;;
+    exfat) o=$(fsck.exfat -p "$DEV" 2>&1); rc=$?; [ $rc -ne 0 ] && finish damaged "fsck.exfat rc=$rc"; rc=0 ;;
+    xfs)
+      # Montar y desmontar reproduce el journal; xfs_repair solo si eso falla y no con -L.
+      local tmp; tmp=$(mktemp -d /run/nandios-xfs.XXXXXX)
+      if mount "$DEV" "$tmp" 2>/dev/null; then umount "$tmp"; rmdir "$tmp"; rc=0
+      else rmdir "$tmp"; o=$(xfs_repair "$DEV" 2>&1); rc=$?; fi ;;
+    btrfs)
+      # Nunca "btrfs check --repair". Solo montar con root de respaldo.
+      local tmp; tmp=$(mktemp -d /run/nandios-btrfs.XXXXXX)
+      if mount -o ro,usebackuproot "$DEV" "$tmp" 2>/dev/null; then umount "$tmp"; rmdir "$tmp"; rc=0
+      else rmdir "$tmp"; finish damaged "btrfs necesita revisión manual; no se toca automáticamente"; fi ;;
+    crypto_LUKS|BitLocker) finish encrypted "disco cifrado" ;;
+    *) finish unsupported "tipo no soportado: $FSTYPE" ;;
+  esac
+  [ "${rc:-0}" -ne 0 ] && finish error "la reparación devolvió rc=$rc: $(echo "${o:-}" | tail -3 | tr '\n' ' ')"
+  finish ok "reparado: $(echo "${o:-}" | tail -2 | tr '\n' ' ' | cut -c1-200)"
+}
+
+case ${1:-} in
+  check)  validate_dev "${2:-}"; do_check ;;
+  repair) validate_dev "${2:-}"; do_repair ;;
+  *) echo "uso: $0 {check DEV|repair DEV}" >&2; exit 64 ;;
+esac
