@@ -5,13 +5,14 @@
 #    one-click "go back" (snapper) and a NANDI-wide pause (docs/20).
 #  - Programa de Windows: what to do when someone opens a .exe/.msi (docs/21).
 #  - Mi PC anda mal: one-click check-up, repairs and a support report (docs/22).
+#  - Un disco no abre: fixes disks left "dirty" by a power cut, one click (docs/36).
 #  - Centro de Programas: simple search/install of programs, Flathub (docs/30).
 #  - Mis VPN: tray icon to see and switch WireGuard/OpenVPN/WARP (docs/29).
 #  - Este equipo: drives with letters, network drives and tools (docs/31).
 #  - Compartir una carpeta with the other computers of the home (docs/33).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.14.3
+pkgver=1.15.0
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -21,7 +22,7 @@ depends=('python' 'pyside6' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'appstream'
          'rsync' 'udisks2' 'xdg-user-dirs' 'util-linux'   # backups
          'pacman-contrib' 'fakeroot'   # checkupdates (needs fakeroot), paccache
          'libnotify'        # notify-send
-         'nandios-equipo-kio>=1.1.0' 'dolphin' 'kio-extras' 'smbclient' 'samba' 'avahi' 'iproute2' 'curl' 'networkmanager' 'networkmanager-openvpn' 'wireguard-tools' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
+         'nandios-equipo-kio>=1.1.0' 'dolphin' 'kio-extras' 'smbclient' 'samba' 'avahi' 'iproute2' 'curl' 'ntfs-3g' 'e2fsprogs' 'dosfstools' 'exfatprogs' 'xfsprogs' 'btrfs-progs' 'smartmontools' 'networkmanager' 'networkmanager-openvpn' 'wireguard-tools' 'snapper' 'flatpak' 'wireplumber' 'pciutils')
 optdepends=('wine-staging: open Windows programs'
             'cups: printer repairs')
 backup=('etc/xdg/kded_device_automounterrc')
@@ -40,6 +41,9 @@ source=("nandiui.py"
         "nandios-ayuda.py"
         "nandios-fix"
         "nandios-ayuda.desktop"
+        "nandios-disk-helper"
+        "nandios-discos.py"
+        "nandios-discos.desktop"
         "nandios-juegos.py"
         "nandios-soporte"
         "nandios-ctrlaltdel.py"
@@ -105,6 +109,9 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'e331338a8ab3871f05a264f61d0862e03a510ab89dc999ba65b4a140d1b1558e'
             '0cb95ea9c9a9ac5915f53128ed74eeb6a2186080a28971aafb5fb503c01e0d59'
             '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
+            '211f9e745aeb6e0165be302a61374e89bb37c2116ad5f8cbede2aa728b27ec58'
+            '2c9643c44657abdfe0401e92b5cdc22ac9bb06ddd2e81fb0c84e83cc7017ffec'
+            '56c8e7a96ec89a013651a1d789e23c1865e173b2620ce5ed9090bc3ecd55fc91'
             'a624d981fd5b1cfe71068bf680113a4013d86c16b4754b5ebbbd01a834b7cddc'
             '67a36b37e16d3afe651c603c2f6bed69a471d2070c84c07b47705defdff295c7'
             '5440c4d41cde48554a9063f6d8098f494a37ffafebc00008b94a84069151b7ac'
@@ -121,7 +128,7 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             'b1f58de5a0378a3c6498085f2b39a5d7ae6ecfd283256be779f19bf7426d2f2a'
             '4b7c1f5b41a1e74c2c3dd304dc620c581064bed903f8ebb191e0dfb2972c4b19'
             'f1d39c541075763d43843cee285df3a2532844a57d680358a313d3ba1d589a7e'
-            '49a79e233b788a92a5d747198efb478f9c8640cced46071f799be928663b7ea1'
+            '9e822c78f3e4da1272e861dec9f3d2fc75d54735d9a54af3d9652936e6fd42e3'
             'e534db77507d0061be8a19ffdb33702055c2fac631f45c3e8ce01bf3753df561'
             'ae6ce33f8fe082df45830790b747fc0a658e3ea0a01a9aeb75c2203a25415bbe'
             '8bddb301aef260b03760940743863b36fead80013c0ab3f18c845704304dc350'
@@ -174,6 +181,10 @@ package() {
   install -Dm755 nandios-ayuda.py "$pkgdir/usr/bin/nandios-ayuda"
   install -Dm755 nandios-fix "$lib/nandios-fix"
   install -Dm644 nandios-ayuda.desktop "$pkgdir/usr/share/applications/nandios-ayuda.desktop"
+  # Un disco no abre: check/repair of disks left dirty by a power cut (polkit org.nandios.disk)
+  install -Dm755 nandios-discos.py "$pkgdir/usr/bin/nandios-discos"
+  install -Dm755 nandios-disk-helper "$lib/nandios-disk-helper"
+  install -Dm644 nandios-discos.desktop "$pkgdir/usr/share/applications/nandios-discos.desktop"
   # Modo juegos: window for nandios-gaming-setup (nandios-defaults), no terminal
   install -Dm755 nandios-juegos.py "$pkgdir/usr/bin/nandios-juegos"
   # Soporte remoto: RustDesk reachable only while it is open

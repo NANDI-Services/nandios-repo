@@ -5,6 +5,11 @@ Las versiones siguen [SemVer](docs/35-versiones.md): `1.0.0-beta.1` →
 Lo que se une a `main` llega a las PCs enseguida; cada versión es un punto
 marcado con su etiqueta.
 
+## Sin publicar
+
+- Nuevo: «Un disco no abre» arregla los discos y pendrives que dejaron de abrir
+  después de un corte de luz. Revisa sin tocar nada, explica qué pasó y repara con un clic.
+
 ## 1.0.0-beta.1 (diciembre de 2026)
 
 Primera versión pública.

@@ -115,4 +115,20 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-compartir-helper</annotate>
   </action>
+  <!-- «Un disco no abre»: revisar y reparar discos mal cerrados. El ayudante
+       solo acepta check/repair sobre particiones que no son del sistema y no
+       están montadas; nunca formatea. Contraseña una vez (se recuerda unos minutos). -->
+  <action id="org.nandios.disk">
+    <description>Repair a disk that does not open</description>
+    <description xml:lang="es">Reparar un disco que no abre</description>
+    <message>Authentication is required to check and repair a disk</message>
+    <message xml:lang="es">Se necesita tu contraseña para revisar y reparar el disco</message>
+    <icon_name>drive-harddisk</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/nandios/nandios-disk-helper</annotate>
+  </action>
 </policyconfig>
