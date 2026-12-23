@@ -116,9 +116,34 @@ def check_pacman_lock() -> Check | None:
     return None
 
 
-def check_services() -> Check:
+def failed_units() -> list[str]:
     code, out = run(["systemctl", "--failed", "--no-legend", "--plain"])
-    units = [line.split()[0] for line in out.splitlines() if line.strip()] if code == 0 else []
+    return [line.split()[0] for line in out.splitlines() if line.strip()] if code == 0 else []
+
+
+def disk_of(unit: str) -> str:
+    """Device behind a failed .mount unit, or "" (not a mount, network share, unplugged)."""
+    if not unit.endswith(".mount"):
+        return ""
+    code, out = run(["systemctl", "show", "-p", "What", "--value", "--", unit])
+    dev = out.strip()
+    return os.path.realpath(dev) if code == 0 and dev.startswith("/dev/") and os.path.exists(dev) else ""
+
+
+def check_mounts() -> Check | None:
+    # restarting the unit cannot fix a dirty volume: send the person to the disk tool
+    disks = [(u, d) for u in failed_units() if (d := disk_of(u))]
+    if not disks:
+        return None
+    unit, dev = disks[0]
+    where = run(["systemctl", "show", "-p", "Where", "--value", "--", unit])[1].strip()
+    more = f" Hay {len(disks) - 1} más sin abrir." if len(disks) > 1 else ""
+    return Check("Un disco no abre", "bad", f"No se pudo abrir {where or dev}.{more}",
+                 open_cmd=["nandios-discos", "--dispositivo", dev], open_text="Revisar el disco")
+
+
+def check_services() -> Check:
+    units = [u for u in failed_units() if not disk_of(u)]
     if units:
         return Check("Servicios del sistema", "warn", "Con fallas: " + ", ".join(units[:5]),
                      root_fix=["restart-failed"])
@@ -212,7 +237,7 @@ def check_battery() -> Check | None:
     return None
 
 
-CHECKS = [check_disk, check_internet, check_updates, check_pacman_lock, check_services, check_sound,
+CHECKS = [check_disk, check_internet, check_updates, check_pacman_lock, check_mounts, check_services, check_sound,
           check_printers, check_time, check_backup, check_memory, check_battery]
 
 

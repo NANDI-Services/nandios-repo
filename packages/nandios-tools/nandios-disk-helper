@@ -69,14 +69,28 @@ smart_failing() {
   return 1
 }
 
+# Monta y desmonta en un espacio de montaje privado: nadie más (antivirus, indexador,
+# explorador) ve el disco, y al salir el kernel lo suelta aunque el umount falle.
+mount_private() { # opciones_de_mount...  punto
+  unshare --mount --propagation private sh -c \
+    'for p; do :; done; mount "$@" || exit; umount "$p" 2>/dev/null; :' sh "$@"
+}
+
+# Versiones anteriores podían dejar montada la prueba: se limpia antes de seguir.
+drop_stale_probe() {
+  [ "$ALLOW_FILES" = 1 ] && return 0
+  local t
+  findmnt -rn -S "$DEV" -o TARGET 2>/dev/null | grep -E '^/run/nandios-(probe|xfs|btrfs)\.' |
+    while read -r t; do umount "$t" && rmdir "$t"; done
+}
+
 # Prueba de montaje en solo lectura: la prueba más honesta de si "monta".
 probe_ro() {
   [ "$ALLOW_FILES" = 1 ] && return 0
   local tmp; tmp=$(mktemp -d /run/nandios-probe.XXXXXX) || return 1
   local out rc
-  out=$(mount -o ro "$DEV" "$tmp" 2>&1); rc=$?
+  out=$(mount_private -o ro "$DEV" "$tmp" 2>&1); rc=$?
   PROBE_MSG="$out"
-  [ $rc -eq 0 ] && umount "$tmp" 2>/dev/null
   rmdir "$tmp" 2>/dev/null
   return $rc
 }
@@ -92,10 +106,15 @@ ok_probe() {
 
 dirty_in_kernel_log() { dmesg 2>/dev/null | tail -200 | grep -qiE 'volume is dirty|needs_recovery|unclean|not properly unmounted|dirty bit'; }
 
+# Marca de «sucio» del volumen NTFS. ntfsfix -n no la informa y ntfs3 deja montar
+# en solo lectura un volumen sucio, así que hay que leerla aparte. ntfsinfo solo lee.
+ntfs_dirty() { ntfsinfo -m -f "$DEV" 2>/dev/null | grep -qE 'Volume Flags:.*DIRTY'; }
+
 # ---- diagnóstico (solo lectura) ----
 do_check() {
   FSTYPE=$(get_fstype)
   [ -n "$FSTYPE" ] || finish unsupported "sin sistema de archivos reconocible"
+  drop_stale_probe
   is_mounted && finish busy "ya está montada"
   case $FSTYPE in
     crypto_LUKS|BitLocker) finish encrypted "disco cifrado: necesita la clave real" ;;
@@ -107,6 +126,7 @@ do_check() {
     ntfs)
       local o; o=$(ntfsfix -n "$DEV" 2>&1)
       if echo "$o" | grep -qi 'hibernat'; then finish hibernated "Windows dejó el disco hibernado"; fi
+      ntfs_dirty && finish dirty "el volumen NTFS tiene la marca de sucio"
       if probe_ro && ! echo "$o" | grep -qiE 'does not match|FAILED|dirty'; then finish ok "monta sin problemas"; fi
       if echo "$o" | grep -qiE 'does not match|dirty|inconsisten' || echo "$PROBE_MSG" | grep -qiE 'dirty|chkdsk' || dirty_in_kernel_log; then
         finish dirty "ntfsfix -n: $(echo "$o" | tr '\n' ' ' | cut -c1-300)"
@@ -140,6 +160,7 @@ do_check() {
 do_repair() {
   FSTYPE=$(get_fstype)
   [ -n "$FSTYPE" ] || finish unsupported "sin sistema de archivos reconocible"
+  drop_stale_probe
   is_mounted && finish busy "ya está montada"
   smart_failing && finish smart "SMART reporta fallo del disco: no se repara"
   log "$DEV ($FSTYPE): reparando"
@@ -148,7 +169,8 @@ do_repair() {
     ntfs)
       # -d limpia la marca de sucio y repara $MFTMirr. No borra la hibernación de Windows.
       if ntfsfix -n "$DEV" 2>&1 | grep -qi hibernat; then finish hibernated "Windows dejó el disco hibernado"; fi
-      o=$(ntfsfix -d "$DEV" 2>&1); rc=$? ;;
+      o=$(ntfsfix -d "$DEV" 2>&1); rc=$?
+      [ $rc -eq 0 ] && ntfs_dirty && finish error "ntfsfix terminó pero el disco sigue marcado como sucio" ;;
     ext2|ext3|ext4)
       o=$(e2fsck -fp "$DEV" 2>&1); rc=$?       # -p: solo arreglos automáticos seguros
       [ $rc -ge 4 ] && finish damaged "e2fsck -p no pudo arreglarlo solo (rc=$rc)"
@@ -158,12 +180,12 @@ do_repair() {
     xfs)
       # Montar y desmontar reproduce el journal; xfs_repair solo si eso falla y no con -L.
       local tmp; tmp=$(mktemp -d /run/nandios-xfs.XXXXXX)
-      if mount "$DEV" "$tmp" 2>/dev/null; then umount "$tmp"; rmdir "$tmp"; rc=0
+      if mount_private "$DEV" "$tmp" 2>/dev/null; then rmdir "$tmp"; rc=0
       else rmdir "$tmp"; o=$(xfs_repair "$DEV" 2>&1); rc=$?; fi ;;
     btrfs)
       # Nunca "btrfs check --repair". Solo montar con root de respaldo.
       local tmp; tmp=$(mktemp -d /run/nandios-btrfs.XXXXXX)
-      if mount -o ro,usebackuproot "$DEV" "$tmp" 2>/dev/null; then umount "$tmp"; rmdir "$tmp"; rc=0
+      if mount_private -o ro,usebackuproot "$DEV" "$tmp" 2>/dev/null; then rmdir "$tmp"; rc=0
       else rmdir "$tmp"; finish damaged "btrfs necesita revisión manual; no se toca automáticamente"; fi ;;
     crypto_LUKS|BitLocker) finish encrypted "disco cifrado" ;;
     *) finish unsupported "tipo no soportado: $FSTYPE" ;;
