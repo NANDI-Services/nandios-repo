@@ -57,17 +57,21 @@ discos lo hace la ventana, como usuario. Registro en
 
 ## Pruebas
 
-`scripts/test-nandios-disk-helper.sh` corre 14 pruebas sin root con imágenes
+`scripts/test-nandios-disk-helper.sh` corre 17 pruebas sin root con imágenes
 de disco (incluye el desfase de `$MFTMirr` de un corte de luz) y las
 validaciones de seguridad.
 
-**Sin probar todavía en una PC con NandiOS:** `pkexec` con la regla real, un
-NTFS sucio por un corte de luz de verdad, el montaje final con `udisksctl`,
-y los casos de disco hibernado, cifrado y SMART con falla.
+**Probado en una PC con NandiOS** (23/12/2026): un disco de datos NTFS interno
+que no montaba se revisó y reparó con `pkexec` y quedó montado.
+
+La prueba de montaje se hace en un espacio de montaje privado (`unshare`): si el
+`umount` falla, el disco no queda montado ni bloquea la reparación. La marca de
+sucio se lee con `ntfsinfo`, porque `ntfsfix -n` no la informa.
+
+**Sin probar todavía:** disco hibernado, cifrado y SMART con falla.
 
 ## Para después
 
 - Aviso automático cuando un montaje falle por volumen sucio («Tu disco no se
   cerró bien. ¿Reparar?»), escuchando `udisks2`.
-- Botón «Reparar» en *Este equipo* (docs/31) y una revisión «Discos que no
-  abren» en *Mi PC anda mal* (docs/22) que abra `nandios-discos --dispositivo`.
+- Botón «Reparar» en *Este equipo* (docs/31).

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pruebas de nandios-disk-helper SIN root, con imágenes de disco. Uso: scripts/test-nandios-disk-helper.sh
 cd "$(dirname "$0")/../packages/nandios-tools" || exit 1
-H=$PWD/nandios-disk-helper; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+H="bash $PWD/nandios-disk-helper"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 fail=0
 expect() { # descripción, estado esperado, salida
   if grep -q "^STATUS=$2$" <<<"$3"; then echo "ok   $1"; else echo "FALLA $1 (esperaba $2)"; echo "$3" | sed 's/^/     /'; fail=1; fi
@@ -27,6 +27,11 @@ PY
 expect "ntfs con espejo MFT distinto" dirty "$($H check "$T/ntfs.img")"
 expect "reparar ntfs"       ok          "$($H repair "$T/ntfs.img")"
 expect "ntfs tras reparar"  ok          "$($H check "$T/ntfs.img")"
+# NTFS con la marca de sucio y nada más roto (ntfsfix sin -d la pone).
+ntfsfix "$T/ntfs.img" >/dev/null 2>&1
+expect "ntfs marcado sucio"   dirty       "$($H check "$T/ntfs.img")"
+expect "reparar ntfs sucio"   ok          "$($H repair "$T/ntfs.img")"
+expect "ntfs sucio reparado"  ok          "$($H check "$T/ntfs.img")"
 unset NANDIOS_ALLOW_FILES
 for d in /etc/passwd ../x /dev/null; do expect "rechaza $d" error "$($H check $d)"; done
 for d in $(lsblk -nrpo NAME,MOUNTPOINTS | awk '$2 ~ /^\/(boot|home|usr|var)?(\/|$)/ {print $1}' | head -3); do

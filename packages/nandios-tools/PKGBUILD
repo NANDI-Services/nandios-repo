@@ -12,7 +12,7 @@
 #  - Compartir una carpeta with the other computers of the home (docs/33).
 #  - Copias de seguridad: daily copies to an external disk, like File History (docs/23).
 pkgname=nandios-tools
-pkgver=1.15.0
+pkgver=1.15.1
 pkgrel=1
 pkgdesc="NandiOS Update, backups, Windows program helper and 'Mi PC anda mal' troubleshooter"
 arch=('any')
@@ -106,11 +106,11 @@ sha256sums=('83ff5d7c6cdbd3fca0003c644a584525e1d3aa7cd6d7ff8a66e07525dcb6643e'
             '69c68fad5bff5f83cf9a092aebe61a283888fd3c4ebd552347d38d02b7a99b2c'
             '6d21cbe10498ee9fbb301040321741e8e10746f969ceb55555e900e0754a84a8'
             '34a1284c8766fe51d5c440c0b9eae97f0e5c91d74fe050e12e1ac7f9621599e9'
-            'e331338a8ab3871f05a264f61d0862e03a510ab89dc999ba65b4a140d1b1558e'
-            '0cb95ea9c9a9ac5915f53128ed74eeb6a2186080a28971aafb5fb503c01e0d59'
+            '25a84c4534e819233a61ed8e3c5649c9cc3349994da996ddddad40561ccb4d99'
+            '22385e8ec925ee9be30180a8bad6df6f3b33bc6bbf2e0368e1fc1b08ca9db17f'
             '1b3e1d97384b503c491289db9ade2483be214776c50d8b3c8e51e8cb83400c7c'
-            '211f9e745aeb6e0165be302a61374e89bb37c2116ad5f8cbede2aa728b27ec58'
-            '2c9643c44657abdfe0401e92b5cdc22ac9bb06ddd2e81fb0c84e83cc7017ffec'
+            '8ad59fd1ebeeb381fb56cfeda44c0e4ed36d691c66ba30eb6d73dbeddd80d015'
+            'eff366d52de4ba8046862d590a08aaeb6075113a58b779717a7497134703113b'
             '56c8e7a96ec89a013651a1d789e23c1865e173b2620ce5ed9090bc3ecd55fc91'
             'a624d981fd5b1cfe71068bf680113a4013d86c16b4754b5ebbbd01a834b7cddc'
             '67a36b37e16d3afe651c603c2f6bed69a471d2070c84c07b47705defdff295c7'

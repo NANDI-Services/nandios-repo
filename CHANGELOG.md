@@ -7,6 +7,10 @@ marcado con su etiqueta.
 
 ## Sin publicar
 
+- Corregido: «Un disco no abre» podía dar por bueno un disco marcado como sucio, o dejarlo
+  montado al revisarlo y después no repararlo. Ahora avisa que puede demorar y que puede
+  volver a pedir la contraseña.
+- «Mi PC anda mal» ofrece «Revisar el disco» cuando un disco no abre.
 - Nuevo: «Un disco no abre» arregla los discos y pendrives que dejaron de abrir
   después de un corte de luz. Revisa sin tocar nada, explica qué pasó y repara con un clic.
 

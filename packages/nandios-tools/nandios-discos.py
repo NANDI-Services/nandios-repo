@@ -20,7 +20,7 @@ for _p in ("/usr/lib/nandios", os.path.dirname(os.path.abspath(__file__))):
     sys.path.insert(0, _p)
 from nandiui import BAD_RED, OK_GREEN, WARN_AMBER, button, card, dot, header, label, make_app, scrollable  # noqa: E402
 from PySide6.QtCore import QObject, Signal  # noqa: E402
-from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget  # noqa: E402
+from PySide6.QtWidgets import QHBoxLayout, QProgressBar, QVBoxLayout, QWidget  # noqa: E402
 
 APP_ID = "nandios-discos"
 HELPER = os.environ.get("NANDIOS_DISK_HELPER", "/usr/lib/nandios/nandios-disk-helper")
@@ -53,6 +53,14 @@ MENSAJES = {
                     "Por seguridad no lo toco.", False),
     "error": (BAD_RED, "No pude revisar el disco", "", False),
 }
+
+
+def barra() -> QProgressBar:
+    """Barra en movimiento, sin porcentaje: muestra que la ventana no se colgó."""
+    b = QProgressBar()
+    b.setRange(0, 0)
+    b.setTextVisible(False)
+    return b
 
 
 def parse(salida: str) -> dict:
@@ -183,8 +191,9 @@ class Ventana(QWidget):
         self.limpiar()
         c, l = card()
         l.addWidget(label("Revisando el disco…", "cardTitle"))
-        l.addWidget(label("Solo se mira, no se cambia nada. Puede tardar unos minutos en discos grandes.",
-                          css_class="muted"))
+        l.addWidget(label("Solo se mira, no se cambia nada. Puede demorar unos minutos: tené paciencia, "
+                          "no se colgó.", css_class="muted"))
+        l.addWidget(barra())
         self.cuerpo.addWidget(c)
         self.cuerpo.addStretch(1)
         self.worker.run("check", dev)
@@ -211,7 +220,11 @@ class Ventana(QWidget):
         self.limpiar()
         c, l = card()
         l.addWidget(label("Reparando…", "cardTitle"))
-        l.addWidget(label("No apagues la PC ni desconectes el disco.", css_class="muted"))
+        l.addWidget(label("Puede demorar unos minutos: tené paciencia, no se colgó. No apagues la PC ni "
+                          "desconectes el disco.", css_class="muted"))
+        l.addWidget(label("Al terminar te puede pedir la contraseña de la PC otra vez, para abrir el disco.",
+                          css_class="muted"))
+        l.addWidget(barra())
         self.cuerpo.addWidget(c)
         self.cuerpo.addStretch(1)
         self.worker.run("repair", dev)

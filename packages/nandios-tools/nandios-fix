@@ -62,6 +62,12 @@ while [ $# -gt 0 ]; do
       ;;
     restart-failed)
       for unit in $(systemctl --failed --no-legend --plain | awk '{print $1}'); do
+        if [[ $unit == *.mount ]]; then
+          # no reset-failed: if it still fails it must stay listed, so the disk tool is offered
+          systemctl restart "$unit" >/dev/null 2>&1 && echo "restart-failed: $unit reiniciado" \
+            || echo "restart-failed: $unit no abre: usá «Un disco no abre»"
+          continue
+        fi
         systemctl reset-failed "$unit"
         systemctl restart "$unit" >/dev/null 2>&1 && echo "restart-failed: $unit reiniciado" \
                                                 || echo "restart-failed: $unit sigue fallando"
