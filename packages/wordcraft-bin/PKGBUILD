@@ -5,7 +5,7 @@
 # leaves its updates to pacman ([nandios] + the daily updater).
 pkgname=wordcraft-bin
 _pkgname=wordcraft
-pkgver=0.21.0
+pkgver=0.22.0
 pkgrel=1
 pkgdesc="Open-source native word processor, compatible with Word documents (ArtCraft)"
 arch=('x86_64')
@@ -20,7 +20,7 @@ provides=("$_pkgname")
 conflicts=("$_pkgname" "ai.storyteller.$_pkgname")
 options=('!strip' '!debug')
 source=("$_pkgname-$pkgver-x86_64.deb::$url/releases/download/v$pkgver/$_pkgname-$pkgver-linux-x86_64.deb")
-sha256sums=('139cc656e75fb1a4c945dece297877d0c24c09138f58e58a0431965ff4b7b356')
+sha256sums=('ca0923d20b50fe2d56a7ac2b663d11375200068e4d8e58816267c4759defa19b')
 
 package() {
   bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
